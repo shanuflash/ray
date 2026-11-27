@@ -2268,6 +2268,13 @@ const checks = {
       assert(work.name === "Work" && work.icon === "💼" && work.color === "#2F6BEA" && work.accent === "#FF8800",
         `Work ${JSON.stringify(work)}`);
       assert(spaces(s).dockShown, "two Spaces and no icons in the footer");
+      // Work is empty: ⌘W closes nothing (not the window), ⌘1 and ⇧⌘] stay in Work.
+      await it.ok("menu closeTab");
+      await it.ok("key 1 cmd keywin");
+      await it.ok("menu nextTab");
+      s = await it.now();
+      assert(spaces(s).current === 1 && spaces(s).list.length === 2 && s.activeEntry === null,
+        `an empty Space's ⌘W/⌘1/⇧⌘]: current ${spaces(s).current}, active ${s.activeEntry}`);
       // A tab in Work, then back and forth: each Space shows its own tab.
       await it.ok("menu newTab");
       await it.ok(`type ${origin}/c?n=work`);
@@ -2461,6 +2468,9 @@ const checks = {
       s = await it.until("deleted", (x) => spaces(x).profiles.length === 1 && spaces(x).list[1].profile === null
         && spaces(x).deletedProfiles.some((d) => d.directory === directory && d.deleted), 20000);
       assert(spaces(s).list[1].name === "Clients", "Clients went with its profile");
+      // Its tabs closed to change profile, but their rows stay (they open on Default on their next use).
+      const kept = spaces(s).list[1].today.filter((e) => e.url.includes("n=other"));
+      assert(kept.length === 3 && kept.every((e) => !e.live), `Clients' tabs after the move ${JSON.stringify(spaces(s).list[1].today.map((e) => e.url))}`);
       // After a relaunch: Clients on Default, one profile.
       await it.stop().catch(() => {});
       it = ownInstance("profiles-2", { RAY_DATA_DIR: dir });
@@ -8927,6 +8937,25 @@ const checks = {
     await command("navhistory pick 0 cmd");
     await until("background tab", () => state().tabs.length === tabs + 1 && state().tabs.some((t) => t.id !== tabId && t.url.endsWith("step=1")));
     assert(state().active === tabId && activeTabState().url.endsWith("step=2"), "⌘-click moved the tab or switched to the new one");
+  },
+  async library() {
+    // The sidebar footer's Library (pick A): one button for Downloads and Bookmarks, the Space icons centred between
+    // it and the +; it opens on the tab it was on last, its control switches tabs, and it closes again.
+    const lib = async () => { await command("state"); return state().library; };
+    let l = await lib();
+    assert(l.button === "Library" && Math.abs(l.dockOffset) <= 0.5 && l.open === null, `footer ${JSON.stringify(l)}`);
+    await command("library toggle");
+    await until("downloads tab", async () => (await lib()).open === "downloads");
+    await command("library tab bookmarks");
+    await until("bookmarks tab", async () => (await lib()).open === "bookmarks" && state().panels.open?.name === "bookmarks");
+    await command("library toggle");
+    await until("closed", async () => (await lib()).open === null);
+    await command("library toggle");
+    l = await until("opens where it was", async () => { const x = await lib(); return x.open === "bookmarks" && x; });
+    await command("library tab downloads");
+    await until("back on downloads", async () => (await lib()).open === "downloads");
+    await command("library toggle");
+    await until("closed again", async () => (await lib()).open === null);
   },
   async bookmarks() {
     // Bookmarks (Chrome's model, through ac_bookmarks_*): the sidebar's bookmark button opens the panel over the

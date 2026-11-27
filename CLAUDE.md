@@ -310,7 +310,11 @@ publicly or create accounts.
   icon button (`SpaceIconPicker`, a `Panels` panel: Emoji / Icon, search by Unicode name, category tabs, trash), the
   Profile pop-up (New Profile… opens `NewProfileCard`), Theme (`SpaceThemePanel` beside the sidebar: Light / Auto /
   Dark as `Space.mode`, applied by `applySpaceMode`; the Window colour and its `strength`; the Accent); live preview;
-  Cancel or Escape removes a new one; Create pops its icon (`SpacePop`). Settings › Spaces edits with Settings rows. Menus: the footer icon's and the name's (Edit Space…, Move Left/Right, New Space…,
+  Cancel or Escape removes a new one (tabs opened meanwhile go to Recently Closed); leaving the Space or deleting
+  it ends the form as Done; Create pops its icon (`SpacePop`). ⌘1–9 and ⇧⌘]/[ stay in the Space on screen
+  (`state.shownEntries`); ⌘W in an empty Space closes nothing while the window has more; a Space with only pinned
+  tabs shows its first; Today rows whose tab closes to change profile stay (`keepOnRemove`); Delete Space tags live
+  tabs so ⇧⌘T keeps their history and lands on a loaded neighbour first. Settings › Spaces edits with Settings rows. Menus: the footer icon's and the name's (Edit Space…, Move Left/Right, New Space…,
   Delete Space…, which asks, `PanelQuestion`, Delete dead 0.5 s, its tabs to Recently Closed in one batch), Move to ›
   a Space in row menus, the Spaces menu (⌃1–9, ⌥⌘→/←). Today folders are Chrome groups only on the default profile
   (`TabGroupSync.today(of:)`). `ClosedTab.spaceID` reopens into its Space. The command bar's tab rows of another
@@ -352,6 +356,12 @@ publicly or create accounts.
   onChange:)`; a click elsewhere, Escape or Return closes it). Every `SwatchRow` with `onCustomHex` uses it (Space
   theme, Settings › Spaces, Appearance, profile colours, the welcome) instead of macOS's colour window. Test command
   `colorpad state|hue <h>|pick <s> <b>|close`; state log `sidebar.spaces.colorPad`.
+- Library (`Host/Library.swift`, `BrowserWindowController` `// MARK: Library`; owner's pick A, 2026-11-27, Arc's
+  Library spot): one footer button (`books.vertical`, the download ring on it) where Downloads and Bookmarks were, so
+  the Space icons sit centred between it and the + (both 13 pt in). Its panel is the downloads list or the bookmarks
+  panel (still named "downloads" / "bookmarks") inside `LibraryTabsView`, a Downloads | Bookmarks control on top;
+  the button opens Downloads while a file comes in, else the tab it was on last (`libraryTab`). Test command `library
+  toggle|tab downloads|bookmarks`; state log `library` (`open`, `last`, `dockOffset`); check `library`.
 - `TileSelection` (`Host/TileSelection.swift`, from Ardia's `DockSelection`, Apache-2.0): Arc's selected favorite, a
   3 pt ring and a 22 % wash, both the tile's favicon blurred (`BlurredIcon`, cached per image); none for the globe.
   Favorite icons are 16 pt. State log `sidebarFrames.tileRing`; check `tile-hover`. Sidebar icons (rows, tiles, folder
@@ -418,7 +428,7 @@ publicly or create accounts.
   dropped on a page installs through it (the engine's `ac_extension_drop.mm`), and one that fails says why in a top
   note, `engine:extensionInstallFailed:tab:`; test commands `crxdrop <path>` (a real AppKit drop on the page's
   `WebContentsViewCocoa`), `extfailed <message>`; check `extension-crx-drop`, which builds a signed CRX3 itself),
-  `Downloads` (button in the sidebar footer, ⌥⌘L; the list is a `Panels` panel above that button, over the sidebar,
+  `Downloads` (the footer's Library button, ⌥⌘L; the list is a `Panels` panel above that button, over the sidebar,
   a peeking sidebar kept out while it's open; cancel/keep/pause/resume/remove go through `ac_downloads_command`; a held dangerous download's Keep and Discard are `PanelButton`s,
   Discard leading, Keep dead 0.5 s, Return nothing; test command `dlhold <id>` fakes one, state log
   `downloadAnswer`, check `download-held`), `FindBar` (⌘F,
@@ -782,8 +792,8 @@ publicly or create accounts.
   commands are AppController's, so Shortcuts and the bar list them: Bookmark This Tab…, Bookmark All Tabs…, Show
   Bookmarks ⌥⌘B, Bookmark Manager = chrome://bookmarks), then the bar's bookmarks and Other Bookmarks, folders as
   submenus ending in Open All / Add to Pinned, rebuilt only after a change. `BookmarksPanel.swift`: the owner's pick
-  (`docs/mocks/bookmarks.html` B), a `Panels` panel over the sidebar from the bookmark button beside downloads in its
-  footer, leading edge on the footer's: search (it has the keys; ↑ ↓ Return, → ← open and close folders, Escape clears
+  (`docs/mocks/bookmarks.html` B), a `Panels` panel over the sidebar from the footer's Library button, leading edge on
+  the footer's: search (it has the keys; ↑ ↓ Return, → ← open and close folders, Escape clears
   then closes, so the spec leaves Escape out of `closesOn`), rows with Ray's folder icon, a click opens a new Today tab
   and closes it, ⌘-click behind; row menus (Open in New Tab, Copy Link, Add to Pinned, Rename… in the row, Delete with an Undo
   note; folders Open All, which asks past 15, and Add to Pinned). `BrowserWindowController` `// MARK: Bookmarks`:

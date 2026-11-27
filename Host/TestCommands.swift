@@ -51,7 +51,7 @@ enum TestCommands {
   }
 
   private static let keyCodes: [String: UInt16] = ["s": 1, "t": 17, "w": 13, "l": 37, "r": 15, "d": 2, "c": 8, "f": 3, "g": 5, "n": 45, "esc": 53, "tab": 48, ",": 43, "=": 24, "-": 27,
-                                                     "0": 29, "p": 35, "u": 32, "y": 16, "z": 6, "k": 40, "j": 38, "q": 12, "h": 4, "m": 46,
+                                                     "0": 29, "1": 18, "p": 35, "u": 32, "y": 16, "z": 6, "k": 40, "j": 38, "q": 12, "h": 4, "m": 46,
                                                      "e": 14, "o": 31, "b": 11, "space": 49, "left": 123, "right": 124, "return": 36, "delete": 51, "fwddelete": 117, "f5": 96, "3": 20,
                                                      "up": 126, "down": 125, "v": 9]
 
@@ -710,6 +710,17 @@ enum TestCommands {
       }
       if result == "ok", let data = try? JSONSerialization.data(withJSONObject: ColorPadPopup.debug),
          let text = String(data: data, encoding: .utf8) { result = text }
+    case "library":
+      // `library toggle|tab downloads|bookmarks` (the sidebar footer's Library button and its tabs).
+      let parts = argument.split(separator: " ").map(String.init)
+      guard let controller = AppController.shared.current else { result = "no window"; break }
+      switch parts.first {
+      case "toggle": controller.toggleLibrary()
+      case "tab":
+        guard parts.count == 2, let tab = LibraryTabsView.Tab(rawValue: parts[1]), controller.chooseLibraryTab(tab)
+        else { result = "no library"; break }
+      default: result = "usage: library toggle|tab downloads|bookmarks"
+      }
     case "space":
       // `space switch <n>|click <n>|next|previous|new|edit|delete|deletenow|menu <n> [title]|swipe <dx> [steps]
       // [hold]|release|editor …|question cancel|delete|move <entry> <n>|state` (Spaces, `// MARK: Spaces`).

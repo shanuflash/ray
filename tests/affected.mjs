@@ -88,6 +88,7 @@ export const areas = {
   "Host/SpaceSlide.swift": [...spaceChecks, "sidebar-follows-active", "icons-on-pixels"],
   "Host/SpaceEditor.swift": spaceChecks,
   "Host/SpaceCreate.swift": spaceChecks,
+  "Host/Library.swift": ["library", "downloads", "download-held", "bookmarks"],
   "Host/ProfileCopy.swift": ["profiles"],
   "Host/ColorPad.swift": [...spaceChecks, "settings-colours", "settings-theme", "onboarding"],
   "Host/SettingsSpaces.swift": [...spaceChecks, "settings-window", "settings-panes", "settings-catalog", "settings-search"],
@@ -311,7 +312,8 @@ export const areas = {
   // Bookmarks: the store and the menu bar's menu, the panel, and the window's part (open, pin, Open All, ⌘D's twin).
   "Host/Bookmarks.swift": ["bookmarks"],
   "Host/BookmarksPanel.swift": ["bookmarks"],
-  "Host/BrowserWindowController.swift#Bookmarks": ["bookmarks"],
+  "Host/BrowserWindowController.swift#Bookmarks": ["bookmarks", "library"],
+  "Host/BrowserWindowController.swift#Library": ["library", "downloads", "bookmarks"],
   "Host/Extensions.swift": ["extensions", "extension-prompt", "extension-crx-drop", "site-controls", "panels"],
   "Host/FindBar.swift": ["find-in-page", "notes"],
   // Which page the engine is told the user sees (`noteShown(byHost:)`): automatic picture in picture and the

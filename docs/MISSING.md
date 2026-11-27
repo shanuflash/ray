@@ -525,7 +525,11 @@ Smaller gaps found while building the items above. Each says where the fix goes.
     Space. Arc's profiles import into the default profile; Air Traffic Control (#12) and "Turn into Space" (#10)
     wait. Hidden test instances draw no rows (AppKit skips an off-screen window), so whether a switch's rows draw
     is checked by hand. Hidden test instances can't swipe with a trackpad: `spaces` drives the swipe through its code path
-    (`space swipe`), so the feel of a real two-finger swipe is checked by hand.
+    (`space swipe`), so the feel of a real two-finger swipe is checked by hand. Fixed 2026-11-27 (audit against
+    Circa, Open Arc, Phi): ⌘1–9/⇧⌘] crossing Spaces, ⌘W in an empty Space closing the window, tabs lost moving to or
+    changing a profile, a cancelled new Space leaving tabs running, the form staying over another Space, Delete Space
+    losing history. Still open: a switch mid-drag or mid-rename; a page in a background Space opening a tab pulls
+    you there; Delete Space isn't undoable with ⌘Z; a cancelled swipe's colour ignores Light/Dark and strength.
 79. **Profiles leftovers** (2026-11-25, owner's picks of `docs/mocks/profiles.html`). Not built, by the owner's
     choice: a private window per profile (⇧⌘N is always Default's private side), extensions per profile in site
     controls and their toolbar (they follow the first profile used), the command bar ranking the profile you're on

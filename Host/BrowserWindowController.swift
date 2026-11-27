@@ -432,6 +432,10 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     list.onClose = { [weak self] in self?.closeDownloads() }
     list.show(downloads.items)
     downloadsList = list
+    let tabs = LibraryTabsView(tab: .downloads, content: list)
+    tabs.onSwitch = { [weak self] _ in self?.showBookmarks() }
+    downloadsTabs = tabs
+    libraryTab = .downloads
     sizeDownloadsList()
     let button = sidebar.downloadsAnchor
     let anchor = PanelAnchor(rect: { [weak self] in
@@ -440,7 +444,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       return button.convert(button.bounds, to: self.root)
     }, below: false, align: .leading, button: button, hold: { [weak button] held in (button as? HoverIconButton)?.isHeld = held })
     downloadsPanel = panels.open(PanelSpec(
-      name: "downloads", content: list, anchor: anchor, closesOn: [.outsideClick, .escape, .windowInactive],
+      name: "downloads", content: tabs, anchor: anchor, closesOn: [.outsideClick, .escape, .windowInactive],
       overSidebar: true, onClose: { [weak self, weak list] in
         guard let self, self.downloadsList === list else { return }
         self.downloadsList = nil
@@ -453,7 +457,43 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   /// As tall as its rows, up to the window's height less some room.
   private func sizeDownloadsList() {
     guard let list = downloadsList else { return }
-    list.setFrameSize(NSSize(width: Self.downloadsWidth, height: min(list.fittingSize.height, max(160, root.bounds.height - 140))))
+    list.setFrameSize(NSSize(width: Self.downloadsWidth, height: min(list.fittingSize.height, max(160, root.bounds.height - 180))))
+    downloadsTabs?.fit()
+  }
+
+  // MARK: Library
+
+  /// The Library's tabs around the downloads list while it's open.
+  private var downloadsTabs: LibraryTabsView?
+  private var bookmarksTabs: LibraryTabsView?
+  /// The tab the Library opened on last: the button opens there again (Downloads while a file comes in).
+  private(set) var libraryTab: LibraryTabsView.Tab = .downloads
+
+  /// The footer's Library button: closes it when open, else opens Downloads while a file comes in or one waits for
+  /// an answer, else the tab it was on last.
+  func toggleLibrary() {
+    if downloadsOpen || bookmarksOpen {
+      closeDownloads()
+      closeBookmarks()
+      return
+    }
+    if downloads.items.contains(where: { $0.active || $0.waiting }) || libraryTab == .downloads {
+      showDownloads()
+    } else {
+      showBookmarks()
+    }
+  }
+
+  /// For tests: the open Library's other tab, as a click on it.
+  func chooseLibraryTab(_ tab: LibraryTabsView.Tab) -> Bool {
+    guard let tabs = downloadsOpen ? downloadsTabs : bookmarksOpen ? bookmarksTabs : nil else { return false }
+    tabs.choose(tab)
+    return true
+  }
+
+  var libraryDebug: [String: Any] {
+    ["open": (downloadsOpen ? "downloads" : bookmarksOpen ? "bookmarks" : nil) as Any? ?? NSNull(), "last": libraryTab.rawValue,
+     "button": sidebar.downloadsAnchor.accessibilityLabel() ?? "", "dockOffset": sidebar.spaceDockOffset]
   }
 
   func closeDownloads() {
@@ -487,7 +527,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if state.sidebarHidden && !peeking { beginPeek() }
     sidebar.layoutSubtreeIfNeeded()
     let list = BookmarksPanelView(frame: .zero)
-    list.maxHeight = max(220, root.bounds.height - 120)
+    list.maxHeight = max(220, root.bounds.height - 120 - LibraryTabsView.bar)
     list.canPin = !isPrivate
     list.canBookmarkTab = { [weak self] in self?.bookmarkableURL != nil }
     list.onOpen = { [weak self] node, foreground in
@@ -522,9 +562,16 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       AppController.shared.openPage("ray://bookmarks")
     }
     list.onClose = { [weak self] in self?.closeBookmarks() }
-    list.onResize = { [weak self] in self?.bookmarksPanel?.contentChanged() }
+    list.onResize = { [weak self] in
+      self?.bookmarksTabs?.fit()
+      self?.bookmarksPanel?.contentChanged()
+    }
     list.onChange = { [weak self] in self?.logState("bookmarks") }
     bookmarksList = list
+    let tabs = LibraryTabsView(tab: .bookmarks, content: list)
+    tabs.onSwitch = { [weak self] _ in self?.showDownloads() }
+    bookmarksTabs = tabs
+    libraryTab = .bookmarks
     let button = sidebar.bookmarksAnchor
     // Its leading edge on the footer's (the downloads button's), as the downloads list's: over the sidebar.
     let anchor = PanelAnchor(rect: { [weak self] in
@@ -533,7 +580,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       return marks.convert(marks.bounds, to: self.root).union(footer.convert(footer.bounds, to: self.root))
     }, below: false, align: .leading, button: button, hold: { [weak button] held in (button as? HoverIconButton)?.isHeld = held })
     bookmarksPanel = panels.open(PanelSpec(
-      name: "bookmarks", content: list, anchor: anchor, closesOn: [.outsideClick, .tabSwitch, .windowInactive],
+      name: "bookmarks", content: tabs, anchor: anchor, closesOn: [.outsideClick, .tabSwitch, .windowInactive],
       overSidebar: true, onClose: { [weak self, weak list] in
         guard let self, self.bookmarksList === list else { return }
         list?.endRename(commit: true)
@@ -554,7 +601,12 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   /// For tests: a click on the sidebar's bookmark button.
   func pressBookmarksButton() -> Bool {
     guard let button = sidebar.bookmarksAnchor as? NSButton, !button.isHiddenOrHasHiddenAncestor else { return false }
-    button.performClick(nil)
+    // The Library button, then its Bookmarks tab (or, open on Bookmarks, closed as the old button did).
+    if bookmarksOpen {
+      button.performClick(nil)
+    } else {
+      showBookmarks()
+    }
     return true
   }
 
@@ -1739,7 +1791,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   func closeActive() {
     if sidebar.selection.count > 1 { return performOnSelection(.close) }
     guard let entry = activeEntry else {
-      window.performClose(nil)
+      // An empty Space while the window has others, or tabs it isn't showing: nothing to close (Circa's). Only a
+      // window with nothing left closes, as Chrome's does.
+      if isPrivate || (state.spaces.count == 1 && state.shownEntries.isEmpty) { window.performClose(nil) }
       return
     }
     if entry.isLive {
@@ -2068,14 +2122,16 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   }
 
   func cycleTab(by step: Int) {
-    let live = state.allEntries.filter { $0.isLive }
+    // The Space on screen only (Arc's): ⇧⌘] never walks into another Space.
+    let live = state.shownEntries.filter { $0.isLive && !$0.isFolder }
     guard !live.isEmpty else { return }
     let index = live.firstIndex { $0.id == state.activeEntryID } ?? 0
     select(live[(index + step + live.count) % live.count])
   }
 
   func selectTab(number: Int) {
-    let entries = state.allEntries.filter { !$0.isFolder }
+    // ⌘1–9 count the shown Space's favorites, pinned and Today (Arc's), never another Space's.
+    let entries = state.shownEntries.filter { !$0.isFolder }
     guard !entries.isEmpty else { return }
     select(number >= 9 ? entries[entries.count - 1] : entries[min(number, entries.count) - 1])
   }
@@ -3661,7 +3717,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   func sidebarSiteControls(_ sidebar: SidebarView) { toggleSiteControls() }
 
   func sidebarDownloads(_ sidebar: SidebarView, anchor: NSView) {
-    toggleDownloads()
+    toggleLibrary()
   }
 
   func sidebarBookmarks(_ sidebar: SidebarView, anchor: NSView) {
@@ -3723,6 +3779,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     }
   }
 
+  /// Rows whose tab Ray closes only to open it again elsewhere (another profile): they stay, unloaded.
+  private var keepOnRemove: Set<UUID> = []
+
   func window(_ window: RayCoreWindow, didRemove tab: RayCoreTab) {
     if tab === pageFullscreenTab { self.window(window, tab: tab, didChangeFullscreen: false) }
     ScreenShares.shared.forget(tab)
@@ -3747,9 +3806,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     // entry still has its place for the nearest-neighbour tie.
     let next = state.activeEntryID == entry.id ? successor(closing: entry) : nil
     let wasActive = state.activeEntryID == entry.id
-    if entry.kind == .today {
+    if entry.kind == .today, keepOnRemove.remove(entry.id) == nil {
       state.remove(entry)
-    } else if let pinnedURL = entry.pinnedURL {
+    } else if entry.kind != .today, let pinnedURL = entry.pinnedURL {
       entry.url = pinnedURL
     }
     if wasActive {
@@ -4245,6 +4304,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       return false
     }
     guard space !== state.current else { return true }
+    // The Space form belongs to the Space on screen: leaving it keeps what's there (Done).
+    if spaceEditor != nil { finishSpaceEditor(keep: true) }
     if let left = activeEntry { tabPictures.capture(left) }
     state.currentSpaceID = space.id
     profile = coreProfile(of: space) ?? mainProfile
@@ -4270,7 +4331,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     let shown = state.shownEntries
     let remembered = space.activeEntryID.flatMap { id in shown.first { $0.id == id && !$0.isFolder } }
     space.activeEntryID = nil
-    if let entry = remembered ?? space.today.first(where: { !$0.isFolder }) {
+    if let entry = remembered ?? space.today.first(where: { !$0.isFolder }) ?? space.pinned.first(where: { !$0.isFolder }) {
       select(entry)
     } else {
       pages.showNothing()
@@ -4528,7 +4589,12 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       // A new Space cancelled is gone, with nothing in it yet; back to the Space you were on.
       let back = editing.previous.flatMap(state.space(id:)) ?? state.spaces.first { $0 !== space }
       if let back { switchSpace(to: back) }
-      state.spaces.removeAll { $0 === space }
+      // Tabs opened while the form was up go to Recently Closed, never left running with no row.
+      if (space.pinned + space.today).contains(where: { !$0.isFolder }), state.spaces.count > 1 {
+        deleteSpace(space)
+      } else {
+        state.spaces.removeAll { $0 === space }
+      }
     } else {
       preview(editing.original, on: space)
     }
@@ -4546,6 +4612,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     }
     for entry in space.pinned + space.today where entry.isLive {
       entry.remember()
+      keepOnRemove.insert(entry.id)
       entry.tab?.close()
     }
     space.profile = directory
@@ -4568,6 +4635,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   private func askDeleteSpace(_ space: Space) {
     guard !isPrivate, state.spaces.count > 1, spaceQuestion == nil else { return }
+    if spaceEditing?.space === space { finishSpaceEditor(keep: true) }
     let tabs = (space.pinned + space.today).filter { !$0.isFolder }.count
     let title = "Delete “\(space.name)”?"
     let message = tabs == 0 ? "" : "Its \(tabs == 1 ? "tab closes" : "\(tabs) tabs close"). ⇧⌘T brings them back."
@@ -4596,12 +4664,30 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   /// Gone, with its tabs in Recently Closed (one batch: ⇧⌘T brings them all back, into the Space you're on).
   func deleteSpace(_ space: Space) {
     guard state.spaces.count > 1, let index = state.spaces.firstIndex(where: { $0 === space }) else { return }
+    if spaceEditing?.space === space { finishSpaceEditor(keep: true) }
     if space === state.current {
-      switchSpace(to: state.spaces[index > 0 ? index - 1 : index + 1])
+      // A neighbour whose profile is loaded, so the switch happens now, before this Space goes.
+      let neighbour = state.spaces[index > 0 ? index - 1 : index + 1]
+      let ready = { (other: Space) in other !== space && (other.profile == nil || self.spaceProfiles[other.profile!] != nil) }
+      let target = ready(neighbour) ? neighbour : state.spaces.first(where: ready) ?? neighbour
+      switchSpace(to: target)
+      if state.current === space {
+        state.currentSpaceID = target.id
+        showSpaceTab()
+      }
     }
     let batch = UUID()
     let entries = (space.pinned + space.today).filter { !$0.isFolder }
-    for entry in entries.reversed() { rememberClosed(entry, key: nil, favicon: nil, batch: batch) }
+    for entry in entries.reversed() {
+      // Live tabs keep their back/forward history for ⇧⌘T, as a closed tab's does.
+      var key: String?
+      if let tab = entry.tab, !(tab.profile?.offTheRecord ?? false) {
+        let tag = "ray-closed-" + UUID().uuidString
+        EngineCalls.call("ac_tab_restore_tag", profile: coreProfile(for: entry), args: ["tab": Int(tab.tabId), "key": tag]) { _ in }
+        key = tag
+      }
+      rememberClosed(entry, key: key, favicon: entry.tab?.favicon, batch: batch)
+    }
     state.spaces.removeAll { $0 === space }
     for entry in entries where entry.isLive {
       guard let tab = entry.tab else { continue }
@@ -4626,6 +4712,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if target.profile != from.profile {
       for item in block where item.isLive {
         item.remember()
+        keepOnRemove.insert(item.id)
         item.tab?.close()
       }
     }
@@ -4971,6 +5058,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
         "keepReady": downloadsList?.row(for: $0.id)?.keepReady ?? false,
       ] },
       "downloadsOpen": downloadsOpen,
+      "library": libraryDebug,
       "downloadAnswer": downloads.lastAnswer ?? NSNull(),
       "bookmarks": bookmarksState,
       "downloadsButton": {

@@ -176,8 +176,9 @@ final class SidebarView: NSView {
   private let backButton = HoverIconButton.make("arrow.left", label: "Back", size: 15, history: true)
   private let forwardButton = HoverIconButton.make("arrow.right", label: "Forward", size: 15, history: true)
   private let reloadButton = HoverIconButton.make("arrow.clockwise", label: "Reload", size: 15)
-  private let downloadsButton = HoverIconButton.make("arrow.down.circle", label: "Downloads", size: 15)
-  private let bookmarksButton = HoverIconButton.make("bookmark", label: "Bookmarks", size: 15)
+  /// Arc's Library spot (owner's pick A, 2026-11-27): one button for Downloads and Bookmarks, so the Space icons sit
+  /// centred between it and the +.
+  private let downloadsButton = HoverIconButton.make("books.vertical", label: "Library", size: 15)
   private let privateBadge = PrivateBadge()
   /// Settings › Show the sidebar button: off, the top row has none (⌘S still toggles the sidebar).
   var showsToggle = true {
@@ -279,16 +280,13 @@ final class SidebarView: NSView {
     reloadButton.action = #selector(reload)
     downloadsButton.target = self
     downloadsButton.action = #selector(showDownloads)
-    bookmarksButton.target = self
-    bookmarksButton.action = #selector(showBookmarks)
-    bookmarksButton.setAccessibilityLabel("Bookmarks")
     downloadsRing.fillColor = nil
     downloadsRing.lineWidth = 2
     downloadsRing.lineCap = .round
     downloadsRing.strokeEnd = 0
     downloadsButton.wantsLayer = true
     downloadsButton.layer?.addSublayer(downloadsRing)
-    [windowLights, toggleButton, downloadsButton, bookmarksButton, backButton, forwardButton, reloadButton, addressPill, tilesView, scrollView,
+    [windowLights, toggleButton, downloadsButton, backButton, forwardButton, reloadButton, addressPill, tilesView, scrollView,
      slideView, spaceDock, newSpaceButton]
       .forEach(addSubview)
     slideView.isHidden = true
@@ -523,12 +521,12 @@ final class SidebarView: NSView {
     backButton.frame = forwardButton.frame.offsetBy(dx: -34, dy: 0)
     // Downloads sit in the sidebar's footer, bottom left, where Arc keeps its footer buttons.
     downloadsButton.frame = NSRect(x: 13, y: bounds.height - 8 - 32, width: 32, height: 32)
-    bookmarksButton.frame = downloadsButton.frame.offsetBy(dx: 34, dy: 0)
     // The Spaces' icons between the footer's buttons, Arc's + at its right end. A private window has no Spaces.
     newSpaceButton.isHidden = isPrivate
-    newSpaceButton.frame = NSRect(x: bounds.width - inset - 32 - 2, y: downloadsButton.frame.minY, width: 32, height: 32)
+    // Mirrors the Library button (13 pt in), so the Space icons between them sit in the sidebar's middle.
+    newSpaceButton.frame = NSRect(x: bounds.width - 13 - 32, y: downloadsButton.frame.minY, width: 32, height: 32)
     spaceDock.isHidden = isPrivate || !spaceDock.shows
-    let dockLeft = bookmarksButton.frame.maxX + 4
+    let dockLeft = downloadsButton.frame.maxX + 4
     spaceDock.frame = NSRect(x: dockLeft, y: downloadsButton.frame.minY + 3, width: max(0, newSpaceButton.frame.minX - 4 - dockLeft),
                              height: 26)
     CATransaction.begin()
@@ -1890,9 +1888,9 @@ final class SidebarView: NSView {
   /// The back or forward button, for its history list.
   func historyButton(forward: Bool) -> HistoryButton? { (forward ? forwardButton : backButton) as? HistoryButton }
 
-  var bookmarksAnchor: NSView { bookmarksButton }
-
-  @objc private func showBookmarks() { delegate?.sidebarBookmarks(self, anchor: bookmarksButton) }
+  var bookmarksAnchor: NSView { downloadsButton }
+  /// How far the Space icons' middle sits from the sidebar's (tests: centred is 0).
+  var spaceDockOffset: CGFloat { spaceDock.frame.midX - bounds.midX }
 
   /// The footer's +: Arc's menu (New Space…, New Folder, New Tab).
   @objc private func newSpace() {
