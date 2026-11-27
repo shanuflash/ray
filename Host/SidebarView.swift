@@ -536,6 +536,7 @@ final class SidebarView: NSView {
     CATransaction.commit()
 
     addressPill.frame = NSRect(x: inset, y: rowCenter + 24, width: width, height: 36)
+    librarySheet?.frame = libraryFrame
     if let spaceForm {
       spaceForm.frame = NSRect(x: 0, y: contentTop, width: bounds.width, height: max(0, downloadsButton.frame.minY - 6 - contentTop))
     }
@@ -1928,6 +1929,25 @@ final class SidebarView: NSView {
   @objc private func menuNewSpace() { delegate?.sidebarNewSpace(self) }
   @objc private func menuNewFolder() { NSApp.sendAction(#selector(AppController.newFolder(_:)), to: nil, from: self) }
   @objc private func menuNewTab() { delegate?.sidebarNewTab(self) }
+
+  /// The Library sheet (`LibrarySheetView`), risen out of the footer over the list; nil when closed.
+  var librarySheet: LibrarySheetView? {
+    didSet {
+      guard oldValue !== librarySheet else { return }
+      if let librarySheet {
+        addSubview(librarySheet, positioned: .above, relativeTo: scrollView)
+        librarySheet.frame = libraryFrame
+      }
+      needsLayout = true
+    }
+  }
+
+  /// Where the Library sits: the list's width, a fixed height (at most 440 pt), its bottom 6 pt above the footer.
+  var libraryFrame: NSRect {
+    let bottom = downloadsButton.frame.minY - 6
+    let height = min(440, max(160, bottom - contentTop))
+    return NSRect(x: Self.inset, y: bottom - height, width: bounds.width - Self.inset * 2, height: height).integral
+  }
 
   /// New Space's and Edit Space's form, over the list from under the address field to above the footer.
   var spaceForm: NSView? {

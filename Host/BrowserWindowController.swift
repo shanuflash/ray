@@ -367,7 +367,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if let downloadsList {
       downloadsList.show(items)
       sizeDownloadsList()
-      downloadsPanel?.contentChanged()
     }
     if newlyWaiting {
       // A held download needs an answer: open the list where it can be given.
@@ -412,71 +411,120 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     notes.update(key: "download") { $0 = downloadNote(item) }
   }
 
-  /// The downloads panel slides up from the sidebar's footer; with the sidebar hidden, the sidebar comes out first
-  /// and stays out while the panel is open.
-  /// The downloads list as a panel above the sidebar's downloads button (over the sidebar; a peeking sidebar stays
-  /// out while it's open).
-  private var downloadsPanel: PanelHandle?
-  var downloadsOpen: Bool { downloadsPanel?.isOpen == true }
-  static let downloadsWidth: CGFloat = 280
+  /// The downloads list in the Library sheet, which rises out of the sidebar's footer (`// MARK: Library`); with the
+  /// sidebar hidden, it comes out first and stays out while the sheet is open.
+  var downloadsOpen: Bool { librarySheet?.tab == .downloads && downloadsList != nil }
 
   func showDownloads() {
     guard !downloadsOpen else { return }
     notes.dismiss(key: "download")
     downloads.loadHistory()
-    if state.sidebarHidden && !peeking { beginPeek() }
-    sidebar.layoutSubtreeIfNeeded()
+    let sheet = openLibrarySheet()
+    bookmarksList?.endRename(commit: true)
+    bookmarksList = nil
     let list = DownloadsListView(frame: .zero)
-    list.width = Self.downloadsWidth
+    list.width = sheet.bodySize.width
+    list.showsHeader = false
     list.controller = downloads
-    list.onClose = { [weak self] in self?.closeDownloads() }
+    list.onClose = { [weak self] in self?.closeLibrary() }
     list.show(downloads.items)
     downloadsList = list
-    let tabs = LibraryTabsView(tab: .downloads, content: list)
-    tabs.onSwitch = { [weak self] _ in self?.showBookmarks() }
-    downloadsTabs = tabs
     libraryTab = .downloads
+    sheet.show(.downloads, content: downloadsScroll(list, in: sheet))
     sizeDownloadsList()
-    let button = sidebar.downloadsAnchor
-    let anchor = PanelAnchor(rect: { [weak self] in
-      guard let self else { return .zero }
-      let button = self.sidebar.downloadsAnchor
-      return button.convert(button.bounds, to: self.root)
-    }, below: false, align: .leading, button: button, hold: { [weak button] held in (button as? HoverIconButton)?.isHeld = held })
-    downloadsPanel = panels.open(PanelSpec(
-      name: "downloads", content: tabs, anchor: anchor, closesOn: [.outsideClick, .escape, .windowInactive],
-      overSidebar: true, onClose: { [weak self, weak list] in
-        guard let self, self.downloadsList === list else { return }
-        self.downloadsList = nil
-        self.downloadsPanel = nil
-        self.logState("downloads")
-      }))
     logState("downloads")
   }
 
-  /// As tall as its rows, up to the window's height less some room.
+  /// The downloads list scrolls inside the sheet's fixed body.
+  private func downloadsScroll(_ list: DownloadsListView, in sheet: LibrarySheetView) -> NSView {
+    let scroll = NSScrollView(frame: NSRect(origin: .zero, size: sheet.bodySize))
+    scroll.drawsBackground = false
+    scroll.hasVerticalScroller = true
+    scroll.autohidesScrollers = true
+    scroll.scrollerStyle = .overlay
+    scroll.autoresizingMask = [.width, .height]
+    let document = FlippedView()
+    document.addSubview(list)
+    scroll.documentView = document
+    return scroll
+  }
+
+  /// The list as tall as its rows, at the top of its scroll view.
   private func sizeDownloadsList() {
-    guard let list = downloadsList else { return }
-    list.setFrameSize(NSSize(width: Self.downloadsWidth, height: min(list.fittingSize.height, max(160, root.bounds.height - 180))))
-    downloadsTabs?.fit()
+    guard let list = downloadsList, let sheet = librarySheet else { return }
+    let height = list.fittingSize.height
+    list.frame = NSRect(x: 0, y: 0, width: sheet.bodySize.width, height: height)
+    list.superview?.setFrameSize(NSSize(width: sheet.bodySize.width, height: max(height, sheet.bodySize.height)))
   }
 
   // MARK: Library
 
-  /// The Library's tabs around the downloads list while it's open.
-  private var downloadsTabs: LibraryTabsView?
-  private var bookmarksTabs: LibraryTabsView?
+  var libraryOpen: Bool { librarySheet != nil }
+
+  /// The open sheet (nil: closed).
+  private var librarySheet: LibrarySheetView? { sidebar.librarySheet }
+  private var libraryMonitor: Any?
   /// The tab the Library opened on last: the button opens there again (Downloads while a file comes in).
-  private(set) var libraryTab: LibraryTabsView.Tab = .downloads
+  private(set) var libraryTab: LibrarySheetView.Tab = .downloads
+
+  /// The sheet, made and risen if it isn't open. Panels close (the sheet takes the sidebar's bottom); a hidden
+  /// sidebar peeks and stays out.
+  private func openLibrarySheet() -> LibrarySheetView {
+    if let sheet = librarySheet { return sheet }
+    panels.close()
+    if state.sidebarHidden && !peeking { beginPeek() }
+    sidebar.layoutSubtreeIfNeeded()
+    let sheet = LibrarySheetView(frame: sidebar.libraryFrame)
+    sheet.onSwitch = { [weak self] tab in tab == .downloads ? self?.showDownloads() : self?.showBookmarks() }
+    sheet.onAccessory = { [weak self] tab, button in
+      if tab == .downloads { self?.downloadsList?.openFolder() } else { self?.bookmarksList?.showAddMenu(under: button) }
+    }
+    sidebar.librarySheet = sheet
+    sheet.layoutSubtreeIfNeeded()
+    (sidebar.downloadsAnchor as? HoverIconButton)?.isHeld = true
+    sheet.animate(in: true)
+    // A click outside the sidebar (the page) or Escape outside a text field closes it.
+    libraryMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .keyDown]) { [weak self] event in
+      guard let self, event.window === self.window, let sheet = self.librarySheet else { return event }
+      if event.type == .keyDown {
+        if event.keyCode == 53, !(self.window.firstResponder is NSTextView) {
+          self.closeLibrary()
+          return nil
+        }
+        return event
+      }
+      let point = self.sidebar.convert(event.locationInWindow, from: nil)
+      if !self.sidebar.bounds.contains(point) || (!sheet.frame.contains(point) && point.y < sheet.frame.minY - 1
+        && !self.sidebar.downloadsAnchor.frame.contains(point)) {
+        self.closeLibrary()
+      }
+      return event
+    }
+    return sheet
+  }
+
+  /// Sinks back into the footer.
+  func closeLibrary() {
+    guard let sheet = librarySheet else { return }
+    if let libraryMonitor { NSEvent.removeMonitor(libraryMonitor) }
+    libraryMonitor = nil
+    bookmarksList?.endRename(commit: true)
+    bookmarksList = nil
+    downloadsList = nil
+    sidebar.librarySheet = nil
+    (sidebar.downloadsAnchor as? HoverIconButton)?.isHeld = false
+    sidebar.addSubview(sheet, positioned: .above, relativeTo: nil)
+    sheet.animate(in: false) { sheet.removeFromSuperview() }
+    if let tab = activeTab, window.firstResponder === window || window.firstResponder == nil { focusPage(tab) }
+    logState("downloads")
+    logState("bookmarks")
+    if state.sidebarHidden, peeking { schedulePeekEnd() }
+  }
 
   /// The footer's Library button: closes it when open, else opens Downloads while a file comes in or one waits for
   /// an answer, else the tab it was on last.
   func toggleLibrary() {
-    if downloadsOpen || bookmarksOpen {
-      closeDownloads()
-      closeBookmarks()
-      return
-    }
+    if librarySheet != nil { return closeLibrary() }
     if downloads.items.contains(where: { $0.active || $0.waiting }) || libraryTab == .downloads {
       showDownloads()
     } else {
@@ -485,32 +533,30 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   }
 
   /// For tests: the open Library's other tab, as a click on it.
-  func chooseLibraryTab(_ tab: LibraryTabsView.Tab) -> Bool {
-    guard let tabs = downloadsOpen ? downloadsTabs : bookmarksOpen ? bookmarksTabs : nil else { return false }
-    tabs.choose(tab)
+  func chooseLibraryTab(_ tab: LibrarySheetView.Tab) -> Bool {
+    guard let sheet = librarySheet else { return false }
+    sheet.choose(tab)
     return true
   }
 
   var libraryDebug: [String: Any] {
-    ["open": (downloadsOpen ? "downloads" : bookmarksOpen ? "bookmarks" : nil) as Any? ?? NSNull(), "last": libraryTab.rawValue,
-     "button": sidebar.downloadsAnchor.accessibilityLabel() ?? "", "dockOffset": sidebar.spaceDockOffset]
+    ["open": librarySheet.map { $0.tab.rawValue as Any } ?? NSNull(), "last": libraryTab.rawValue,
+     "button": sidebar.downloadsAnchor.accessibilityLabel() ?? "", "dockOffset": sidebar.spaceDockOffset,
+     "sheet": librarySheet?.debug ?? NSNull()]
   }
 
-  func closeDownloads() {
-    downloadsPanel?.close()
-  }
+  func closeDownloads() { if downloadsOpen { closeLibrary() } }
 
   func toggleDownloads() {
-    downloadsOpen ? closeDownloads() : showDownloads()
+    downloadsOpen ? closeLibrary() : showDownloads()
   }
 
   // MARK: Bookmarks
 
   /// The bookmarks panel above the sidebar's bookmark button, over the sidebar as the downloads list is
   /// (`BookmarksPanel.swift`); a peeking sidebar stays out while it's open.
-  private var bookmarksPanel: PanelHandle?
   private(set) var bookmarksList: BookmarksPanelView?
-  var bookmarksOpen: Bool { bookmarksPanel?.isOpen == true }
+  var bookmarksOpen: Bool { librarySheet?.tab == .bookmarks && bookmarksList != nil }
   /// For the state log: what the panel and the menu last opened, and how many tabs Open All last asked about.
   private var lastBookmarkOpened: [String: Any]?
   private var openAllAsked: Int?
@@ -524,10 +570,12 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       if let id { list.reveal(id, rename: rename) }
       return
     }
-    if state.sidebarHidden && !peeking { beginPeek() }
-    sidebar.layoutSubtreeIfNeeded()
+    let sheet = openLibrarySheet()
+    downloadsList = nil
     let list = BookmarksPanelView(frame: .zero)
-    list.maxHeight = max(220, root.bounds.height - 120 - LibraryTabsView.bar)
+    list.width = sheet.bodySize.width
+    list.maxHeight = sheet.bodySize.height
+    list.inSheet = true
     list.canPin = !isPrivate
     list.canBookmarkTab = { [weak self] in self?.bookmarkableURL != nil }
     list.onOpen = { [weak self] node, foreground in
@@ -561,40 +609,18 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       self?.closeBookmarks()
       AppController.shared.openPage("ray://bookmarks")
     }
-    list.onClose = { [weak self] in self?.closeBookmarks() }
-    list.onResize = { [weak self] in
-      self?.bookmarksTabs?.fit()
-      self?.bookmarksPanel?.contentChanged()
-    }
+    list.onClose = { [weak self] in self?.closeLibrary() }
     list.onChange = { [weak self] in self?.logState("bookmarks") }
     bookmarksList = list
-    let tabs = LibraryTabsView(tab: .bookmarks, content: list)
-    tabs.onSwitch = { [weak self] _ in self?.showDownloads() }
-    bookmarksTabs = tabs
     libraryTab = .bookmarks
-    let button = sidebar.bookmarksAnchor
-    // Its leading edge on the footer's (the downloads button's), as the downloads list's: over the sidebar.
-    let anchor = PanelAnchor(rect: { [weak self] in
-      guard let self else { return .zero }
-      let marks = self.sidebar.bookmarksAnchor, footer = self.sidebar.downloadsAnchor
-      return marks.convert(marks.bounds, to: self.root).union(footer.convert(footer.bounds, to: self.root))
-    }, below: false, align: .leading, button: button, hold: { [weak button] held in (button as? HoverIconButton)?.isHeld = held })
-    bookmarksPanel = panels.open(PanelSpec(
-      name: "bookmarks", content: tabs, anchor: anchor, closesOn: [.outsideClick, .tabSwitch, .windowInactive],
-      overSidebar: true, onClose: { [weak self, weak list] in
-        guard let self, self.bookmarksList === list else { return }
-        list?.endRename(commit: true)
-        self.bookmarksList = nil
-        self.bookmarksPanel = nil
-        self.logState("bookmarks")
-      }))
+    sheet.show(.bookmarks, content: list)
     // Typing searches at once; Escape clears it, then closes (the panel's own keys, not Panels').
     window.makeFirstResponder(list.field)
     if let id { list.reveal(id, rename: rename) }
     logState("bookmarks")
   }
 
-  func closeBookmarks() { bookmarksPanel?.close() }
+  func closeBookmarks() { if bookmarksOpen { closeLibrary() } }
 
   func toggleBookmarks() { bookmarksOpen ? closeBookmarks() : showBookmarks() }
 
@@ -3030,11 +3056,11 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   }
 
   private func schedulePeekEnd() {
-    guard peekEndWork == nil, !forcedOpen, !sidebar.isDragging, !sidebar.hasExternalDrag, !isResizingSidebar, !downloadsOpen, !panels.holdsSidebar else { return }
+    guard peekEndWork == nil, !forcedOpen, !sidebar.isDragging, !sidebar.hasExternalDrag, !isResizingSidebar, !libraryOpen, !panels.holdsSidebar else { return }
     let work = DispatchWorkItem { [weak self] in
       guard let self else { return }
       self.peekEndWork = nil
-      if self.sidebar.isDragging || self.sidebar.hasExternalDrag || self.isResizingSidebar || self.downloadsOpen || self.panels.holdsSidebar { return }
+      if self.sidebar.isDragging || self.sidebar.hasExternalDrag || self.isResizingSidebar || self.libraryOpen || self.panels.holdsSidebar { return }
       self.endPeek(animated: true)
     }
     peekEndWork = work

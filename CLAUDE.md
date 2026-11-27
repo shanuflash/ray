@@ -360,12 +360,17 @@ publicly or create accounts.
   onChange:)`; a click elsewhere, Escape or Return closes it). Every `SwatchRow` with `onCustomHex` uses it (Space
   theme, Settings › Spaces, Appearance, profile colours, the welcome) instead of macOS's colour window. Test command
   `colorpad state|hue <h>|pick <s> <b>|close`; state log `sidebar.spaces.colorPad`.
-- Library (`Host/Library.swift`, `BrowserWindowController` `// MARK: Library`; owner's pick A, 2026-11-27, Arc's
+- Library (`Host/Library.swift`, `BrowserWindowController` `// MARK: Library`; owner's picks 2026-11-27/28, Arc's
   Library spot): one footer button (`books.vertical`, the download ring on it) where Downloads and Bookmarks were, so
-  the Space icons sit centred between it and the + (both 13 pt in). Its panel is the downloads list or the bookmarks
-  panel (still named "downloads" / "bookmarks") inside `LibraryTabsView`, a Downloads | Bookmarks control on top;
-  the button opens Downloads while a file comes in, else the tab it was on last (`libraryTab`). Test command `library
-  toggle|tab downloads|bookmarks`; state log `library` (`open`, `last`, `dockOffset`); check `library`.
+  the Space icons sit centred between it and the + (both 13 pt in). It raises `LibrarySheetView` out of the footer
+  (`SidebarView.librarySheet`, `libraryFrame`: the list's width, a fixed height up to 440 pt, 6 pt above the footer,
+  over the tab list; spring in, 140 ms out): Downloads | Bookmarks on top with the tab's button at the right (the
+  downloads folder, Bookmarks' +), then `DownloadsListView` (`showsHeader` off, in a scroll view) or
+  `BookmarksPanelView` (`inSheet`: its width, exactly the body's height, no title or +). Switching tabs crossfades the
+  list; the sheet never changes size. It closes on the button, Escape outside a text field, a click on the page or the
+  tab list, and keeps a peeking sidebar out (`libraryOpen`). The button opens Downloads while a file comes in, else
+  the tab it was on last (`libraryTab`). Test command `library toggle|tab downloads|bookmarks`; state log `library`
+  (`open`, `last`, `dockOffset`, `sheet`); check `library`.
 - `TileSelection` (`Host/TileSelection.swift`, from Ardia's `DockSelection`, Apache-2.0): Arc's selected favorite, a
   3 pt ring and a 22 % wash, both the tile's favicon blurred (`BlurredIcon`, cached per image); none for the globe.
   Favorite icons are 16 pt. State log `sidebarFrames.tileRing`; check `tile-hover`. Sidebar icons (rows, tiles, folder
@@ -432,7 +437,7 @@ publicly or create accounts.
   dropped on a page installs through it (the engine's `ac_extension_drop.mm`), and one that fails says why in a top
   note, `engine:extensionInstallFailed:tab:`; test commands `crxdrop <path>` (a real AppKit drop on the page's
   `WebContentsViewCocoa`), `extfailed <message>`; check `extension-crx-drop`, which builds a signed CRX3 itself),
-  `Downloads` (the footer's Library button, ⌥⌘L; the list is a `Panels` panel above that button, over the sidebar,
+  `Downloads` (the footer's Library button, ⌥⌘L; the list is the Library sheet's Downloads tab, over the sidebar,
   a peeking sidebar kept out while it's open; cancel/keep/pause/resume/remove go through `ac_downloads_command`; a held dangerous download's Keep and Discard are `PanelButton`s,
   Discard leading, Keep dead 0.5 s, Return nothing; test command `dlhold <id>` fakes one, state log
   `downloadAnswer`, check `download-held`), `FindBar` (⌘F,
@@ -796,8 +801,7 @@ publicly or create accounts.
   commands are AppController's, so Shortcuts and the bar list them: Bookmark This Tab…, Bookmark All Tabs…, Show
   Bookmarks ⌥⌘B, Bookmark Manager = chrome://bookmarks), then the bar's bookmarks and Other Bookmarks, folders as
   submenus ending in Open All / Add to Pinned, rebuilt only after a change. `BookmarksPanel.swift`: the owner's pick
-  (`docs/mocks/bookmarks.html` B), a `Panels` panel over the sidebar from the footer's Library button, leading edge on
-  the footer's: search (it has the keys; ↑ ↓ Return, → ← open and close folders, Escape clears
+  (`docs/mocks/bookmarks.html` B), the Library sheet's Bookmarks tab (above): search (it has the keys; ↑ ↓ Return, → ← open and close folders, Escape clears
   then closes, so the spec leaves Escape out of `closesOn`), rows with Ray's folder icon, a click opens a new Today tab
   and closes it, ⌘-click behind; row menus (Open in New Tab, Copy Link, Add to Pinned, Rename… in the row, Delete with an Undo
   note; folders Open All, which asks past 15, and Add to Pinned). `BrowserWindowController` `// MARK: Bookmarks`:

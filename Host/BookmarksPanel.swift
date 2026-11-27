@@ -33,6 +33,10 @@ final class BookmarksPanelView: NSView, NSTextFieldDelegate {
   var onChange: (() -> Void)?
   /// The tallest it may be (the window's height less some room).
   var maxHeight: CGFloat = 520 { didSet { if oldValue != maxHeight { rebuild() } } }
+  /// In the Library sheet: its width, exactly `maxHeight` tall whatever the rows, and no title or + (the sheet has
+  /// its tabs and the +).
+  var width: CGFloat = BookmarksPanelView.width { didSet { if oldValue != width { rebuild() } } }
+  var inSheet = false { didSet { titleLabel.isHidden = inSheet; addButton.isHidden = inSheet; rebuild() } }
 
   private let titleLabel = NSTextField(labelWithString: "Bookmarks")
   private let addButton = DownloadsListView.iconButton("plus", "Add")
@@ -58,7 +62,7 @@ final class BookmarksPanelView: NSView, NSTextFieldDelegate {
     titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
     titleLabel.textColor = .secondaryLabelColor
     addButton.target = self
-    addButton.action = #selector(showAddMenu)
+    addButton.action = #selector(addButtonPressed)
     searchBox.wantsLayer = true
     searchBox.layer?.cornerRadius = 7
     searchBox.layer?.cornerCurve = .continuous
@@ -183,36 +187,38 @@ final class BookmarksPanelView: NSView, NSTextFieldDelegate {
 
   // MARK: Layout
 
-  private static let top: CGFloat = 8
-  private static let listTop: CGFloat = 74
   private static let footer: CGFloat = 38
+  private var top: CGFloat { inSheet ? -24 : 8 }
+  private var listTop: CGFloat { inSheet ? 44 : 74 }
 
   private var listHeight: CGFloat {
+    if inSheet { return max(64, maxHeight - listTop - Self.footer) }
     let wanted = rows.isEmpty ? 64 : CGFloat(rows.count) * Self.rowHeight + 8
-    return max(64, min(wanted, maxHeight - Self.listTop - Self.footer))
+    return max(64, min(wanted, maxHeight - listTop - Self.footer))
   }
 
   private func layoutContent() {
-    let width = Self.width
-    let height = Self.listTop + listHeight + Self.footer
+    let width = self.width
+    let top = self.top, listTop = self.listTop
+    let height = listTop + listHeight + Self.footer
     let resized = frame.size != NSSize(width: width, height: height)
     setFrameSize(NSSize(width: width, height: height))
-    titleLabel.frame = NSRect(x: 16, y: Self.top + 6, width: 160, height: ceil(titleLabel.intrinsicContentSize.height))
-    addButton.frame = NSRect(x: width - 10 - 26, y: Self.top + 2, width: 26, height: 24)
-    searchBox.frame = NSRect(x: 10, y: Self.top + 32, width: width - 20, height: 28)
+    titleLabel.frame = NSRect(x: 16, y: top + 6, width: 160, height: ceil(titleLabel.intrinsicContentSize.height))
+    addButton.frame = NSRect(x: width - 10 - 26, y: top + 2, width: 26, height: 24)
+    searchBox.frame = NSRect(x: 10, y: top + 32, width: width - 20, height: 28)
     searchIcon.frame = NSRect(x: 8, y: 6, width: 16, height: 16)
     let fieldHeight = ceil(field.intrinsicContentSize.height)
     field.frame = NSRect(x: 26, y: ((28 - fieldHeight) / 2).rounded(), width: searchBox.frame.width - 32, height: fieldHeight)
-    scroll.frame = NSRect(x: 0, y: Self.listTop, width: width, height: listHeight)
+    scroll.frame = NSRect(x: 0, y: listTop, width: width, height: listHeight)
     document.frame = NSRect(x: 0, y: 0, width: width, height: max(listHeight, CGFloat(rows.count) * Self.rowHeight + 8))
     for (index, view) in rowViews.enumerated() {
       view.frame = NSRect(x: 6, y: 4 + CGFloat(index) * Self.rowHeight, width: width - 12, height: Self.rowHeight)
     }
     let emptyHeight = ceil(empty.intrinsicContentSize.height)
-    empty.frame = NSRect(x: 0, y: Self.listTop + (listHeight - emptyHeight) / 2, width: width, height: emptyHeight)
-    footerLine.frame = NSRect(x: 0, y: Self.listTop + listHeight + 4, width: width, height: 1)
+    empty.frame = NSRect(x: 0, y: listTop + (listHeight - emptyHeight) / 2, width: width, height: emptyHeight)
+    footerLine.frame = NSRect(x: 0, y: listTop + listHeight + 4, width: width, height: 1)
     manager.sizeToFit()
-    manager.frame = NSRect(x: 16, y: Self.listTop + listHeight + 12, width: manager.frame.width + 4, height: 18)
+    manager.frame = NSRect(x: 16, y: listTop + listHeight + 12, width: manager.frame.width + 4, height: 18)
     tintSearchBox()
     if resized { onResize?() }
   }
@@ -267,7 +273,17 @@ final class BookmarksPanelView: NSView, NSTextFieldDelegate {
 
   private var selectedNode: Bookmark? { selectedID.flatMap(Bookmarks.shared.node) }
 
-  @objc private func showAddMenu() {
+  /// The + menu (Bookmark This Tab, New Folder), under a view of the caller's (the Library sheet's +).
+  func showAddMenu(under view: NSView) {
+    let point = convert(NSPoint(x: view.bounds.minX, y: view.bounds.maxY + 4), from: view)
+    addMenu().popUp(positioning: nil, at: point, in: self)
+  }
+
+  @objc private func addButtonPressed() {
+    addMenu().popUp(positioning: nil, at: NSPoint(x: addButton.frame.minX, y: addButton.frame.maxY + 4), in: self)
+  }
+
+  private func addMenu() -> NSMenu {
     let menu = NSMenu()
     let tab = NSMenuItem(title: "Bookmark This Tab", action: #selector(addTab), keyEquivalent: "")
     tab.target = self
@@ -277,7 +293,7 @@ final class BookmarksPanelView: NSView, NSTextFieldDelegate {
     let folder = NSMenuItem(title: "New Folder", action: #selector(addFolder), keyEquivalent: "")
     folder.target = self
     menu.addItem(folder)
-    menu.popUp(positioning: nil, at: NSPoint(x: addButton.frame.minX, y: addButton.frame.maxY + 4), in: self)
+    return menu
   }
 
   @objc func addTab() { onBookmarkTab?() }

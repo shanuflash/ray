@@ -717,7 +717,7 @@ enum TestCommands {
       switch parts.first {
       case "toggle": controller.toggleLibrary()
       case "tab":
-        guard parts.count == 2, let tab = LibraryTabsView.Tab(rawValue: parts[1]), controller.chooseLibraryTab(tab)
+        guard parts.count == 2, let tab = LibrarySheetView.Tab(rawValue: parts[1]), controller.chooseLibraryTab(tab)
         else { result = "no library"; break }
       default: result = "usage: library toggle|tab downloads|bookmarks"
       }

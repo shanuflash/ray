@@ -2748,8 +2748,8 @@ const checks = {
     await command("dlopen");
     await until("list open", () => state().downloadsOpen);
     await command("state");
-    assert(state().panels.open?.name === "downloads" && state().panels.open.overSidebar && !state().panels.open.below,
-      `the list is a panel over its button: ${JSON.stringify(state().panels.open)}`);
+    assert(state().library.open === "downloads" && state().library.sheet && !state().panels.open,
+      `the list is the Library sheet over the sidebar's footer: ${JSON.stringify(state().library)}`);
     if (process.env.SNAP_DIR) { await sleep(300); await command(`dlsnap ${join(process.env.SNAP_DIR, "downloads.png")}`); }
     // The button sits bottom left in the sidebar's footer.
     const [bx, by] = state().downloadsButton.split(",").map(Number);
@@ -8987,7 +8987,14 @@ const checks = {
     await command("library toggle");
     await until("downloads tab", async () => (await lib()).open === "downloads");
     await command("library tab bookmarks");
-    await until("bookmarks tab", async () => (await lib()).open === "bookmarks" && state().panels.open?.name === "bookmarks");
+    await until("bookmarks tab", async () => (await lib()).open === "bookmarks");
+    // The sheet never changes size between its tabs.
+    const sizes = [];
+    for (const tab of ["downloads", "bookmarks"]) {
+      await command(`library tab ${tab}`);
+      sizes.push((await until(`on ${tab}`, async () => { const x = await lib(); return x.open === tab && x; })).sheet.frame);
+    }
+    assert(sizes[0] === sizes[1], `the sheet changed size: ${sizes.join(" vs ")}`);
     await command("library toggle");
     await until("closed", async () => (await lib()).open === null);
     await command("library toggle");
@@ -9026,10 +9033,10 @@ const checks = {
 
       // The sidebar's button: the panel over the sidebar, the search field has the keys.
       await command("bookmarks toggle");
-      await until("panel open", async () => (await live()) && bm().open && state().panels.open?.name === "bookmarks" && bm().panel?.rows.length);
-      assert(state().panels.open.overSidebar === true, `not over the sidebar: ${JSON.stringify(state().panels.open)}`);
-      // Its leading edge on the footer's, as the downloads list's (not on the bookmark button, over the page).
-      assert(Number(state().panels.open.frame.split(",")[0]) < 20, `panel frame: ${state().panels.open.frame}`);
+      await until("panel open", async () => (await live()) && bm().open && state().library.open === "bookmarks" && bm().panel?.rows.length);
+      // In the Library sheet, over the sidebar (its left edge on the list's).
+      const sheetX = Number(state().library.sheet.frame.match(/-?[\d.]+/g)[0]);
+      assert(sheetX < 20, `sheet frame: ${state().library.sheet.frame}`);
       assert(bm().panel.searchFocused === true, "the search field doesn't have the keys");
       if (row(folder)?.open) await command(`bookmarks click ${folder}`);
       await until("folder closed", async () => (await live()) && row(folder)?.open === false && !row(one));

@@ -196,6 +196,8 @@ final class DownloadsListView: NSView {
   weak var controller: DownloadsController?
   var onClose: (() -> Void)?
   var width: CGFloat = 251
+  /// In the Library sheet: no header row (the sheet has the tabs, the folder button and closing).
+  var showsHeader = true
 
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -224,7 +226,7 @@ final class DownloadsListView: NSView {
 
   @objc private func close() { onClose?() }
 
-  @objc private func openFolder() {
+  @objc func openFolder() {
     guard let folder = controller?.folder else { return }
     NSWorkspace.shared.open(folder)
   }
@@ -239,9 +241,11 @@ final class DownloadsListView: NSView {
     titleLabel.frame = NSRect(x: 8, y: 6, width: 150, height: 17)
     closeButton.frame = NSRect(x: header.frame.width - 28, y: 2, width: 26, height: 24)
     folderButton.frame = closeButton.frame.offsetBy(dx: -28, dy: 0)
-    stack.addArrangedSubview(header)
-    header.widthAnchor.constraint(equalToConstant: width - 12).isActive = true
-    header.heightAnchor.constraint(equalToConstant: 28).isActive = true
+    if showsHeader {
+      stack.addArrangedSubview(header)
+      header.widthAnchor.constraint(equalToConstant: width - 12).isActive = true
+      header.heightAnchor.constraint(equalToConstant: 28).isActive = true
+    }
     var kept: [String: DownloadRowView] = [:]
     for item in shown {
       let row = rows[item.id] ?? DownloadRowView()
