@@ -2281,7 +2281,11 @@ const checks = {
       await it.ok("enter");
       s = await it.until("Work's tab", (x) => spaces(x).list[1].today.some((e) => e.live && e.url.includes("n=work")));
       const workTab = spaces(s).list[1].today.find((e) => e.url.includes("n=work"));
+      // A rename in progress ends (keeping what's typed) when the Space changes, never left over the other list.
+      await it.ok(`rowaction rename ${workTab.id}`);
+      await it.until("renaming", (x) => x.sidebarFrames?.renaming);
       await it.ok("space switch 1");
+      await it.until("rename ended", (x) => !x.sidebarFrames?.renaming);
       s = await it.until("back in Personal", (x) => spaces(x).current === 0 && x.activeEntry === home.id);
       assert(spaces(s).look.window === null && spaces(s).look.accent === null, `Personal's look ${JSON.stringify(spaces(s).look)}`);
       assert(s.sidebar.today.every((e) => e.id !== workTab.id), "Work's tab shows in Personal");
@@ -2353,6 +2357,13 @@ const checks = {
       await sleep(600);
       await it.ok("space question delete");
       s = await it.until("deleted", (x) => spaces(x).list.length === 2 && spaces(x).current === 1);
+      // ⌘Z brings Side back where it was, its tab with it (unloaded); ⇧⌘Z deletes it again.
+      assert(s.undo?.title === "Undo Delete Space", `Edit › Undo ${JSON.stringify(s.undo)}`);
+      await it.ok("key z cmd keywin");
+      s = await it.until("undone", (x) => spaces(x).list.length === 3 && spaces(x).list[2].name === "Side"
+        && spaces(x).list[2].today.some((e) => e.url.includes("n=side") && !e.live));
+      await it.ok("key z cmd shift keywin");
+      s = await it.until("deleted again", (x) => spaces(x).list.length === 2);
       await it.ok("menu reopenClosedTab");
       await it.until("its tab back, in the Space you're on", (x) => spaces(x).list[1].today.some((e) => e.url.includes("n=side")));
       // After a relaunch: the Spaces, their looks and tabs, and the one you were on.
@@ -8937,6 +8948,35 @@ const checks = {
     await command("navhistory pick 0 cmd");
     await until("background tab", () => state().tabs.length === tabs + 1 && state().tabs.some((t) => t.id !== tabId && t.url.endsWith("step=1")));
     assert(state().active === tabId && activeTabState().url.endsWith("step=2"), "⌘-click moved the tab or switched to the new one");
+  },
+  async "space-background-open"() {
+    // A page in a Space you aren't on opens a tab: it lands in that Space, unseen, with a note; you stay where you are.
+    const sp = async () => { await command("state"); return state().sidebar.spaces; };
+    await send("Target.createTarget", { url: `${origin}/c?n=bgopener` });
+    await until("opener tab", () => state().sidebar.today.some((e) => e.live && e.url.includes("n=bgopener")));
+    const { sessionId, target } = await session("n=bgopener");
+    await command("space new");
+    await command("space editor name Elsewhere");
+    await command("space editor confirm");
+    await until("in Elsewhere", async () => { const x = await sp(); return x.current === 1 && x.editor === null; });
+    const before = (await sp()).offSpaceOpens;
+    await evaluate(sessionId, `window.open(${JSON.stringify(`${origin}/c?n=fromback`)}); true`);
+    const x = await until("opened in Personal", async () => {
+      const x = await sp();
+      return x.list[0].today.some((e) => e.url.includes("n=fromback")) && x;
+    });
+    assert(x.current === 1 && x.offSpaceOpens === before + 1, `pulled out of Elsewhere: current ${x.current}`);
+    assert(state().noteText.includes("Opened in Personal"), `note ${state().noteText}`);
+    await command("space deletenow");
+    await until("Elsewhere gone", async () => (await sp()).list.length === 1);
+    for (const t of await targets()) {
+      if (t.url.includes("n=fromback") || t.targetId === target.targetId) await send("Target.closeTarget", { targetId: t.targetId });
+    }
+    await until("its tabs gone", async () => {
+      await command("state");
+      return !state().sidebar.today.some((e) => e.url.includes("n=fromback") || e.url.includes("n=bgopener"));
+    });
+    await settle();
   },
   async library() {
     // The sidebar footer's Library (pick A): one button for Downloads and Bookmarks, the Space icons centred between

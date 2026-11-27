@@ -47,9 +47,25 @@ struct SidebarSnapshot {
   /// Every list a row can be in, by key: each profile's favorites (`fav:<profile>`), each Space's pinned
   /// (`pin:<space>`) and Today (`today:<space>`), in a fixed order.
   let lists: [(key: String, rows: [Row])]
+  /// The Spaces themselves, in order (Delete Space is an edit too): what a deleted one needs to come back.
+  struct SpaceRow: Equatable {
+    let id: UUID
+    let name: String
+    let icon: String?
+    let color: String?
+    let accent: String?
+    let profile: String?
+    let mode: String?
+    let strength: Double?
+  }
+  let spaces: [SpaceRow]
 
   init(_ state: SidebarState) {
     lists = Self.lists(of: state).map { ($0.key, $0.entries.map(Row.init)) }
+    spaces = state.spaces.map {
+      SpaceRow(id: $0.id, name: $0.name, icon: $0.icon, color: $0.color, accent: $0.accent, profile: $0.profile,
+               mode: $0.mode, strength: $0.strength)
+    }
   }
 
   static func lists(of state: SidebarState) -> [(key: String, entries: [SidebarEntry])] {
@@ -78,7 +94,7 @@ struct SidebarSnapshot {
 
   func sameShape(_ other: SidebarSnapshot) -> Bool {
     func same(_ a: [Row], _ b: [Row]) -> Bool { a.count == b.count && zip(a, b).allSatisfy { $0.sameShape($1) } }
-    return lists.count == other.lists.count
+    return spaces.map(\.id) == other.spaces.map(\.id) && lists.count == other.lists.count
       && zip(lists, other.lists).allSatisfy { $0.key == $1.key && same($0.rows, $1.rows) }
   }
 
@@ -88,17 +104,45 @@ struct SidebarSnapshot {
   /// since comes back unloaded; a Today tab that's gone was closed, and ⇧⌘T (or ⌘Z) is what brings it back. A list
   /// whose Space was deleted since is left out. `leavingToday`: a Today folder that leaves Today, before it does (its
   /// Chrome group is taken apart).
-  func restore(into state: SidebarState, leaving other: SidebarSnapshot, leavingToday: (SidebarEntry) -> Void) {
+  func restore(into state: SidebarState, leaving other: SidebarSnapshot, leavingToday: (SidebarEntry) -> Void,
+               revived: (UUID) -> Void = { _ in }, dropped: (SidebarEntry) -> Void = { _ in }) {
+    // Spaces first: one this shape has that's gone (deleted) comes back where it was, with its look; one the edit
+    // made goes if nothing in it is open. Their lists are then put back below like any other.
+    var reborn: Set<String> = []
+    for (index, row) in spaces.enumerated() where state.space(id: row.id) == nil {
+      let space = Space(name: row.name, id: row.id)
+      space.icon = row.icon
+      space.color = row.color
+      space.accent = row.accent
+      space.profile = row.profile
+      space.mode = row.mode
+      space.strength = row.strength
+      state.spaces.insert(space, at: min(index, state.spaces.count))
+      reborn.insert("today:" + row.id.uuidString)
+    }
+    let keep = Set(spaces.map(\.id))
+    let currentID = state.currentSpaceID
+    let gone = state.spaces.filter { space in
+      !keep.contains(space.id) && other.spaces.contains { $0.id == space.id } && space.id != currentID
+        && !(space.pinned + space.today).contains { $0.isLive }
+    }.map(\.id)
+    for id in gone where state.spaces.count > 1 {
+      // Its Today tabs go to Recently Closed again, as Delete Space put them there.
+      for entry in state.space(id: id)?.today ?? [] where !entry.isFolder { dropped(entry) }
+      state.spaces.removeAll { $0.id == id }
+    }
     var current: [UUID: SidebarEntry] = [:]
     for entry in state.allEntries { current[entry.id] = entry }
     let made = other.ids.subtracting(ids)
     var placed: Set<UUID> = []
-    func entry(_ row: Row) -> SidebarEntry? {
+    func entry(_ row: Row, in key: String) -> SidebarEntry? {
       let entry: SidebarEntry
       if let existing = current[row.id] {
         entry = existing
       } else {
-        if row.kind == .today { return nil }
+        // A Today tab that's gone was closed (⇧⌘T has it), unless its whole Space comes back: then it does too.
+        if row.kind == .today && !reborn.contains(key) { return nil }
+        if row.kind == .today { revived(row.id) }
         entry = SidebarEntry(kind: row.kind, url: row.url, title: row.title, id: row.id)
         entry.isOpen = row.isOpen
       }
@@ -117,7 +161,7 @@ struct SidebarSnapshot {
     var built: [String: [SidebarEntry]] = [:]
     var order: [String] = now.map(\.key)
     for (key, rows) in lists where now.contains(where: { $0.key == key }) || key.hasPrefix("fav:") {
-      built[key] = rows.compactMap(entry)
+      built[key] = rows.compactMap { entry($0, in: key) }
       if !order.contains(key) { order.append(key) }
     }
     // Rows this shape doesn't know: made by the edit (gone unless live), or opened since (kept in place).

@@ -1299,6 +1299,27 @@ final class SidebarView: NSView {
     layoutSubtreeIfNeeded()
   }
 
+  /// A Space switch while the list is being worked on: a rename keeps what's typed (Done), a dragged row goes back
+  /// where it was (nothing moves), so neither lands in the other Space's list.
+  func endInteractionsForSpaceSwitch() {
+    pendingRename = nil
+    for (row, _) in renameRows { row.pressDone() }
+    if let drag, drag.entry !== dropPlaceholder {
+      self.drag = nil
+      springOpen?.cancel()
+      springOpen = nil
+      autoscroll?.invalidate()
+      autoscroll = nil
+      drag.ghost?.removeFromSuperview()
+      drag.view.alphaValue = 1
+      cancelledDrags += 1
+      pendingShow?()
+      needsLayout = true
+    }
+  }
+  /// Drags a Space switch put back (state log).
+  private(set) var cancelledDrags = 0
+
   // MARK: Drops from elsewhere
 
   /// A link dragged from a page, a file from Finder or text from anywhere: the same gap a dragged tab opens shows where

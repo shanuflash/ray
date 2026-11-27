@@ -2292,7 +2292,10 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   private func restoreSidebar(_ shape: SidebarSnapshot, leaving other: SidebarSnapshot) {
     iconPicker?.close()
     sidebar.animateNextChange()
-    shape.restore(into: state, leaving: other) { self.groups.release($0) }
+    let batch = UUID()
+    shape.restore(into: state, leaving: other, leavingToday: { self.groups.release($0) },
+                  revived: { self.closedTabs.forget(entry: $0) },
+                  dropped: { self.rememberClosed($0, key: nil, favicon: nil, batch: batch) })
     if let active = state.activeEntryID, state.entry(id: active) == nil { state.activeEntryID = nil }
     changed("undo")
   }
@@ -3766,6 +3769,15 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     let openerEntry = opener.flatMap(state.entry(for:))
     entry.openerID = openerEntry?.id
     insertToday(entry, after: openerEntry)
+    // A page in a Space you aren't on opened it: it waits in that Space, unseen, and a note says where; you're never
+    // pulled out of the Space you're in.
+    if let space = openerEntry.flatMap(state.space(of:)), space !== state.current {
+      entry.unseen = true
+      changed("insert")
+      offSpaceOpens += 1
+      notes.show(Note("Opened in \(space.name)", icon: .symbol("plus.square.on.square"), key: "backgroundTab"))
+      return
+    }
     if disposition == "background_tab" {
       // Not used until it's shown: ⌃Tab and a close go to the tabs you were on first.
       entry.unseen = true
@@ -3778,6 +3790,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       select(entry)
     }
   }
+
+  /// Tabs a page in another Space opened, left there (state log).
+  private var offSpaceOpens = 0
 
   /// Rows whose tab Ray closes only to open it again elsewhere (another profile): they stay, unloaded.
   private var keepOnRemove: Set<UUID> = []
@@ -4306,6 +4321,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     guard space !== state.current else { return true }
     // The Space form belongs to the Space on screen: leaving it keeps what's there (Done).
     if spaceEditor != nil { finishSpaceEditor(keep: true) }
+    sidebar.endInteractionsForSpaceSwitch()
     if let left = activeEntry { tabPictures.capture(left) }
     state.currentSpaceID = space.id
     profile = coreProfile(of: space) ?? mainProfile
@@ -4377,8 +4393,13 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     guard state.spaces.indices.contains(from), state.spaces.indices.contains(to), let layer = themeBackdrop.layer else { return }
     var a: CGColor?, b: CGColor?
     themeBackdrop.effectiveAppearance.performAsCurrentDrawingAppearance {
-      a = SpaceLook.windowColor(state.spaces[from].color).cgColor
-      b = SpaceLook.windowColor(state.spaces[to].color).cgColor
+      a = SpaceLook.windowColor(state.spaces[from].color, strength: state.spaces[from].strength).cgColor
+    }
+    // The incoming Space's colour as it will look: in its own Light or Dark when it has one.
+    let incoming = state.spaces[to]
+    let look = incoming.mode.map { NSAppearance(named: $0 == "dark" ? .darkAqua : .aqua) } ?? themeBackdrop.effectiveAppearance
+    (look ?? themeBackdrop.effectiveAppearance).performAsCurrentDrawingAppearance {
+      b = SpaceLook.windowColor(incoming.color, strength: incoming.strength).cgColor
     }
     guard let a, let b, let mixed = SpaceLook.blend(a, b, progress) else { return }
     CATransaction.begin()
@@ -4663,6 +4684,13 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   /// Gone, with its tabs in Recently Closed (one batch: ⇧⌘T brings them all back, into the Space you're on).
   func deleteSpace(_ space: Space) {
+    guard state.spaces.count > 1, state.spaces.contains(where: { $0 === space }) else { return }
+    // An edit like any other: ⌘Z brings the Space back, its pinned tabs and its Today (unloaded).
+    sidebarUndo.edit("Delete Space", state: state) { deleteSpaceNow(space) }
+    changed("spaceDeleted")
+  }
+
+  private func deleteSpaceNow(_ space: Space) {
     guard state.spaces.count > 1, let index = state.spaces.firstIndex(where: { $0 === space }) else { return }
     if spaceEditing?.space === space { finishSpaceEditor(keep: true) }
     if space === state.current {
@@ -4696,7 +4724,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       entry.tab = nil
       tab.close()
     }
-    changed("spaceDeleted")
+    sidebar.animateNextChange()
   }
 
   // MARK: Move to Space
@@ -4892,7 +4920,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       "switches": spaceSwitches,
       "header": sidebar.spaceHeaderTitle,
       "dockShown": sidebar.spaceDockShown,
-      "slides": sidebar.slideCount, "slideSteps": sidebar.slideSteps, "settledEarly": sidebar.settledEarly, "sliding": sidebar.isSliding,
+      "slides": sidebar.slideCount, "slideSteps": sidebar.slideSteps, "settledEarly": sidebar.settledEarly, "offSpaceOpens": offSpaceOpens,
+      "cancelledDrags": sidebar.cancelledDrags, "sliding": sidebar.isSliding,
       "swipeCommits": sidebar.swipeCommits, "swipeCancels": sidebar.swipeCancels,
       "profiles": profilesDebug, "deletedProfiles": deletedProfiles,
       "look": ["window": SpaceLook.windowHex as Any? ?? NSNull(), "accent": ProfileColor.spaceAccentHex as Any? ?? NSNull()],

@@ -22,7 +22,7 @@ const drag = ["sidebar-drops", "drag-click-selects", "drag-reorder", "drag-to-pi
 const folders = ["folders", "folders-relaunch", "multi-select", "folder-create", "folder-toggle", "folder-rename", "folder-animation",
   "folder-drag-in", "folder-drag-folder", "folder-out-and-delete"];
 // Spaces (Spaces.swift, SpaceSlide.swift, SpaceEditor.swift, `// MARK: Spaces` and the sections after it).
-const spaceChecks = ["spaces", "spaces-migrate", "profiles"];
+const spaceChecks = ["spaces", "spaces-migrate", "profiles", "space-background-open"];
 // The data panes' profile pop-up reaches every data pane.
 const dataPanes = ["settings-passwords", "settings-autofill", "settings-extensions", "settings-privacy", "profiles"];
 const sidebarMotion = ["sidebar-toggle", "peek-zones", "window-lights", "toggle-keeps-page-still", "sidebar-resize", "peek-dock",

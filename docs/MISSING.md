@@ -528,8 +528,9 @@ Smaller gaps found while building the items above. Each says where the fix goes.
     (`space swipe`), so the feel of a real two-finger swipe is checked by hand. Fixed 2026-11-27 (audit against
     Circa, Open Arc, Phi): ⌘1–9/⇧⌘] crossing Spaces, ⌘W in an empty Space closing the window, tabs lost moving to or
     changing a profile, a cancelled new Space leaving tabs running, the form staying over another Space, Delete Space
-    losing history. Still open: a switch mid-drag or mid-rename; a page in a background Space opening a tab pulls
-    you there; Delete Space isn't undoable with ⌘Z; a cancelled swipe's colour ignores Light/Dark and strength.
+    losing history; then a switch mid-drag or mid-rename, a page in a background Space pulling you there, Delete
+    Space not undoable, a swipe's colour ignoring Light/Dark and strength. A Space's Light/Dark sets the window's
+    look only once the switch lands (mid-swipe the sidebar keeps the old one's).
 79. **Profiles leftovers** (2026-11-25, owner's picks of `docs/mocks/profiles.html`). Not built, by the owner's
     choice: a private window per profile (⇧⌘N is always Default's private side), extensions per profile in site
     controls and their toolbar (they follow the first profile used), the command bar ranking the profile you're on

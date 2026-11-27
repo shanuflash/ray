@@ -314,7 +314,11 @@ publicly or create accounts.
   it ends the form as Done; Create pops its icon (`SpacePop`). ⌘1–9 and ⇧⌘]/[ stay in the Space on screen
   (`state.shownEntries`); ⌘W in an empty Space closes nothing while the window has more; a Space with only pinned
   tabs shows its first; Today rows whose tab closes to change profile stay (`keepOnRemove`); Delete Space tags live
-  tabs so ⇧⌘T keeps their history and lands on a loaded neighbour first. Settings › Spaces edits with Settings rows. Menus: the footer icon's and the name's (Edit Space…, Move Left/Right, New Space…,
+  tabs so ⇧⌘T keeps their history and lands on a loaded neighbour first, and is a sidebar edit: ⌘Z brings the Space
+  back with its pinned and Today (unloaded; `SidebarSnapshot.spaces`), ⇧⌘Z deletes it again. A switch ends a rename
+  (Done) and puts a dragged row back (`endInteractionsForSpaceSwitch`). A tab a page in another Space opens stays
+  there, unseen, with an "Opened in ‹Space›" note (state log `offSpaceOpens`; check `space-background-open`). A
+  swipe's colour takes each Space's strength and the incoming one's Light/Dark. Settings › Spaces edits with Settings rows. Menus: the footer icon's and the name's (Edit Space…, Move Left/Right, New Space…,
   Delete Space…, which asks, `PanelQuestion`, Delete dead 0.5 s, its tabs to Recently Closed in one batch), Move to ›
   a Space in row menus, the Spaces menu (⌃1–9, ⌥⌘→/←). Today folders are Chrome groups only on the default profile
   (`TabGroupSync.today(of:)`). `ClosedTab.spaceID` reopens into its Space. The command bar's tab rows of another
