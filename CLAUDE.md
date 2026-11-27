@@ -362,9 +362,11 @@ publicly or create accounts.
   `colorpad state|hue <h>|pick <s> <b>|close`; state log `sidebar.spaces.colorPad`.
 - Library (`Host/Library.swift`, `BrowserWindowController` `// MARK: Library`; owner's picks 2026-11-27/28, Arc's
   Library spot): one footer button (`books.vertical`, the download ring on it) where Downloads and Bookmarks were, so
-  the Space icons sit centred between it and the + (both 13 pt in). It raises `LibrarySheetView` out of the footer
-  (`SidebarView.librarySheet`, `libraryFrame`: the list's width, a fixed height up to 440 pt, 6 pt above the footer,
-  over the tab list; spring in, 140 ms out): Downloads | Bookmarks on top with the tab's button at the right (the
+  the Space icons sit centred between it and the + (both 13 pt in). It slides `LibrarySheetView` up out of the footer (look B, part
+  of the sidebar: `SpaceLook.background` edge to edge, rounded top corners with a hairline (`LibraryTopEdge`), the
+  bottom ones tucked behind the footer; `SidebarView.librarySheet` in a clipping `LibraryClipView` at `libraryFrame`,
+  the sidebar's width, a fixed height up to 440 pt, on `librarySpring` both ways, at once with Reduce Motion or off
+  screen): "Downloads" and "Bookmarks" as words (`LibraryTabButton`) on top with the tab's button at the right (the
   downloads folder, Bookmarks' +), then `DownloadsListView` (`showsHeader` off, in a scroll view) or
   `BookmarksPanelView` (`inSheet`: its width, exactly the body's height, no title or +). Switching tabs crossfades the
   list; the sheet never changes size. It closes on the button, Escape outside a text field, a click on the page or the

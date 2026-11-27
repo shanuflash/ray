@@ -536,7 +536,7 @@ final class SidebarView: NSView {
     CATransaction.commit()
 
     addressPill.frame = NSRect(x: inset, y: rowCenter + 24, width: width, height: 36)
-    librarySheet?.frame = libraryFrame
+    if libraryClip.superview != nil { layoutLibrary() }
     if let spaceForm {
       spaceForm.frame = NSRect(x: 0, y: contentTop, width: bounds.width, height: max(0, downloadsButton.frame.minY - 6 - contentTop))
     }
@@ -1930,23 +1930,66 @@ final class SidebarView: NSView {
   @objc private func menuNewFolder() { NSApp.sendAction(#selector(AppController.newFolder(_:)), to: nil, from: self) }
   @objc private func menuNewTab() { delegate?.sidebarNewTab(self) }
 
-  /// The Library sheet (`LibrarySheetView`), risen out of the footer over the list; nil when closed.
+  /// The Library sheet (`LibrarySheetView`), slid up out of the footer over the list; nil when closed. Setting it
+  /// slides the new one up on the sidebar's spring; nil slides the shown one back down behind the footer.
   var librarySheet: LibrarySheetView? {
     didSet {
       guard oldValue !== librarySheet else { return }
+      if libraryClip.superview == nil { addSubview(libraryClip, positioned: .above, relativeTo: scrollView) }
+      libraryClip.isHidden = false
+      libraryClip.frame = libraryFrame
       if let librarySheet {
-        addSubview(librarySheet, positioned: .above, relativeTo: scrollView)
-        librarySheet.frame = libraryFrame
+        leavingSheet?.removeFromSuperview()
+        leavingSheet = nil
+        libraryClip.addSubview(librarySheet)
+        librarySheet.frame = NSRect(x: 0, y: libraryClip.bounds.height, width: libraryClip.bounds.width,
+                                    height: libraryClip.bounds.height + LibrarySheetView.radius)
+        librarySpring.jump(to: 0)
+        slideLibrary(to: 1)
+      } else {
+        leavingSheet = oldValue
+        slideLibrary(to: 0)
       }
-      needsLayout = true
+    }
+  }
+  private let libraryClip = LibraryClipView()
+  private var leavingSheet: LibrarySheetView?
+  private lazy var librarySpring = Spring(value: 0, response: Spring.response, dampingRatio: 0.9) { [weak self] _ in
+    self?.layoutLibrary()
+  }
+  /// How far out the sheet is (0 behind the footer, 1 up), for the state log.
+  var libraryProgress: CGFloat { librarySpring.value }
+
+  /// On the spring, or at once when nothing would see it move (Reduce Motion, a window off screen).
+  private func slideLibrary(to target: CGFloat) {
+    let seen = window?.occlusionState.contains(.visible) == true
+    if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || !seen {
+      librarySpring.jump(to: target)
+    } else {
+      librarySpring.animate(to: target, in: self)
     }
   }
 
-  /// Where the Library sits: the list's width, a fixed height (at most 440 pt), its bottom 6 pt above the footer.
+  /// Where the Library sits: the sidebar's whole width, its bottom on the footer's top, a fixed height (at most 440 pt).
   var libraryFrame: NSRect {
-    let bottom = downloadsButton.frame.minY - 6
+    let bottom = downloadsButton.frame.minY - 4
     let height = min(440, max(160, bottom - contentTop))
-    return NSRect(x: Self.inset, y: bottom - height, width: bounds.width - Self.inset * 2, height: height).integral
+    return NSRect(x: 0, y: bottom - height, width: bounds.width, height: height).integral
+  }
+
+  private func layoutLibrary() {
+    libraryClip.frame = libraryFrame
+    let size = libraryClip.bounds.size
+    let progress = librarySpring.value
+    let y = (size.height * (1 - progress)).rounded()
+    let height = size.height + LibrarySheetView.radius
+    librarySheet?.frame = NSRect(x: 0, y: y, width: size.width, height: height)
+    leavingSheet?.frame = NSRect(x: 0, y: y, width: size.width, height: height)
+    if librarySheet == nil, progress <= 0.001, librarySpring.target == 0 {
+      leavingSheet?.removeFromSuperview()
+      leavingSheet = nil
+      libraryClip.isHidden = true
+    }
   }
 
   /// New Space's and Edit Space's form, over the list from under the address field to above the footer.

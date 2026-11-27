@@ -474,7 +474,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     panels.close()
     if state.sidebarHidden && !peeking { beginPeek() }
     sidebar.layoutSubtreeIfNeeded()
-    let sheet = LibrarySheetView(frame: sidebar.libraryFrame)
+    var frame = sidebar.libraryFrame
+    frame.size.height += LibrarySheetView.radius
+    let sheet = LibrarySheetView(frame: frame)
     sheet.onSwitch = { [weak self] tab in tab == .downloads ? self?.showDownloads() : self?.showBookmarks() }
     sheet.onAccessory = { [weak self] tab, button in
       if tab == .downloads { self?.downloadsList?.openFolder() } else { self?.bookmarksList?.showAddMenu(under: button) }
@@ -482,7 +484,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     sidebar.librarySheet = sheet
     sheet.layoutSubtreeIfNeeded()
     (sidebar.downloadsAnchor as? HoverIconButton)?.isHeld = true
-    sheet.animate(in: true)
     // A click outside the sidebar (the page) or Escape outside a text field closes it.
     libraryMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .keyDown]) { [weak self] event in
       guard let self, event.window === self.window, let sheet = self.librarySheet else { return event }
@@ -513,8 +514,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     downloadsList = nil
     sidebar.librarySheet = nil
     (sidebar.downloadsAnchor as? HoverIconButton)?.isHeld = false
-    sidebar.addSubview(sheet, positioned: .above, relativeTo: nil)
-    sheet.animate(in: false) { sheet.removeFromSuperview() }
+    _ = sheet
     if let tab = activeTab, window.firstResponder === window || window.firstResponder == nil { focusPage(tab) }
     logState("downloads")
     logState("bookmarks")
@@ -542,7 +542,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   var libraryDebug: [String: Any] {
     ["open": librarySheet.map { $0.tab.rawValue as Any } ?? NSNull(), "last": libraryTab.rawValue,
      "button": sidebar.downloadsAnchor.accessibilityLabel() ?? "", "dockOffset": sidebar.spaceDockOffset,
-     "sheet": librarySheet?.debug ?? NSNull()]
+     "sheet": librarySheet?.debug ?? NSNull(), "progress": sidebar.libraryProgress]
   }
 
   func closeDownloads() { if downloadsOpen { closeLibrary() } }
