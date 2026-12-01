@@ -258,7 +258,7 @@ final class SpaceSlide: NSView {
 
   override init(frame: NSRect) {
     super.init(frame: frame)
-    let host = CALayer()
+    let host = StillLayer()
     host.masksToBounds = true
     layer = host
     wantsLayer = true
@@ -371,7 +371,7 @@ final class SpaceSlide: NSView {
       let crop = CGRect(x: band.rect.minX * shot.scale, y: band.rect.minY * shot.scale,
                         width: band.rect.width * shot.scale, height: band.rect.height * shot.scale).integral
       guard let piece = shot.image.cropping(to: crop) else { continue }
-      let slice = CALayer()
+      let slice = StillLayer()
       slice.contents = piece
       slice.contentsScale = shot.scale
       slice.contentsGravity = .resize
@@ -413,4 +413,11 @@ final class SpaceSlide: NSView {
     oldLayers = []
     newLayers = []
   }
+}
+
+/// A layer with no implicit animations at all: the slide's host (it hosts its own layer, so AppKit's showing and hiding
+/// it, its frame and the pages added to it all faded by Core Animation's defaults: the leaving page came in nearly
+/// invisible over its first frames, the owner's recordings 2026-12-01) and its pages. Only what's set explicitly moves.
+final class StillLayer: CALayer {
+  override func action(forKey event: String) -> CAAction? { nil }
 }
