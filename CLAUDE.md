@@ -66,8 +66,8 @@ publicly or create accounts.
   show on the card. Delete with nothing typed leaves the scope with what you typed back. The field is one line tall,
   centred on the icon, as are the chip and hint (state log `commandBar.lineOffsets`). Checks `tab-to-search`,
   `site-search`, `search-engine`, `search-suggestions-off`.
-  Preconnect (`BrowserWindowController` `// MARK: Preconnect`): the top row, when it's a page, bookmark or typed
-  http(s) address, gets `ac_preconnect` (fixup 0006) once per origin per bar session, never in a private window, so a
+  Preconnect (`BrowserWindowController` `// MARK: Preconnect`): the top row, when it's a search (the engine's site:
+  Chrome preconnects only search matches by default), a page, bookmark or typed http(s) address, gets `ac_preconnect` (fixup 0006) once per origin per bar session, never in a private window, so a
   site's DNS, connect and TLS are done by Enter. Off with Preload pages off (fixup 0007 makes it on by default): the
   engine replies `started` false. State log `preconnects`; check `bar-preconnect`.
 - `SearchEngines` (`Host/SearchEngines.swift`): what the bar searches with. Ray's own list (Google, DuckDuckGo, Bing,

@@ -1232,6 +1232,17 @@ const checks = {
       const { target } = await session("preconnect.ray.test");
       await send("Target.closeTarget", { targetId: target.targetId });
       await until("page closed", async () => { await command("state"); return !tabFor("preconnect.ray.test"); });
+      // A typed search preconnects to the search engine (test builds' is the fixture, RAY_SEARCH_URL), as Chrome's
+      // omnibox does for its search matches: "test" and Enter shouldn't pay the engine's connection after the key.
+      const before = state().preconnects.length;
+      await command("menu newTab");
+      await command("type zqx preconnect search");
+      const searched = await until("search preconnected", async () => {
+        await command("state");
+        return state().preconnects.slice(before).find((p) => p.origin === `${origin}/`);
+      }, 8000);
+      assert(searched.started === true, `the search engine wasn't preconnected: ${JSON.stringify(searched)}`);
+      await until("bar closed", async () => { await command("escape"); await command("state"); return !state().commandBar; });
     } finally {
       site.close();
       for (const socket of sockets) socket.destroy();

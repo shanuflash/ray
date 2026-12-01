@@ -3470,15 +3470,15 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   /// Test builds' state log: each preconnect asked for, and whether the engine started it.
   private var preconnects: [[String: Any]] = []
 
-  /// Chrome's omnibox preconnects its default match while you type, so a site's first visit has DNS, connect and TLS
-  /// done by Enter. The bar's top row does the same when it's a page or a typed address (`ac_preconnect`, engine-ray
-  /// fixup 0006, gated on network prediction as Chrome's is); never in a private window, as Chrome has no loading
-  /// predictor there.
+  /// Chrome's omnibox preconnects its default match while you type (a search above all: Chrome preconnects only search
+  /// matches by default), so DNS, connect and TLS are done by Enter. The bar's top row does the same when it's a
+  /// search, a page or a typed address (`ac_preconnect`, engine-ray fixup 0006, gated on network prediction as Chrome's
+  /// is); never in a private window, as Chrome has no loading predictor there.
   private func preconnect(to row: Suggestion?) {
     guard !isPrivate, let row else { return }
     let address: String
     switch row.kind {
-    case .url(let url), .history(let url), .bookmark(let url): address = url
+    case .url(let url), .search(let url), .history(let url), .bookmark(let url): address = url
     default: return
     }
     guard var parts = URLComponents(string: address), let scheme = parts.scheme?.lowercased(),
