@@ -104,10 +104,10 @@ final class JumpCloudRelay {
   var status: (text: String, canSetUp: Bool) {
     switch RelayChromeApp.locate() {
     case .missing: return ("Needs Google Chrome, which isn't installed.", false)
-    case .unsigned: return ("The Google Chrome on this Mac isn't signed by Google, so Ray won't open it.", false)
+    case .unsigned: return ("The Google Chrome on this Mac isn't signed by Google, so Stingray won't open it.", false)
     case .chrome:
-      if isSetUp { return ("JumpCloud Go is installed in Ray's own Chrome profile.", true) }
-      return ("Once: install JumpCloud Go in Ray's own Chrome profile (not your usual Chrome).", true)
+      if isSetUp { return ("JumpCloud Go is installed in Stingray's own Chrome profile.", true) }
+      return ("Once: install JumpCloud Go in Stingray's own Chrome profile (not your usual Chrome).", true)
     }
   }
 
@@ -136,7 +136,7 @@ final class JumpCloudRelay {
     guard !noticeShown else { return }
     noticeShown = true
     notices += 1
-    controller.notes.show(Note("JumpCloud Go works in Ray: turn it on in Settings", icon: .symbol("key.fill"),
+    controller.notes.show(Note("JumpCloud Go works in Stingray: turn it on in Settings", icon: .symbol("key.fill"),
                                actions: [NoteAction("Settings") { [weak self] in self?.openSetting() }],
                                spot: .top, lasts: .seconds(8), key: Self.noteKey))
     changed()
@@ -368,13 +368,13 @@ final class JumpCloudRelay {
       chrome.onEvent = nil
       chrome.terminate()
       self.setupOpen = false
-      failing("noAnswer", "Chrome didn't answer Ray. A policy may block it")
+      failing("noAnswer", "Chrome didn't answer Stingray. A policy may block it")
       self.changed()
     }
     chrome.send("Target.setDiscoverTargets", ["discover": true]) { [weak chrome] _, error in
       guard let chrome, !answered else { return }
       answered = true
-      if error == nil { ready(chrome) } else { failing("noAnswer", "Chrome didn't answer Ray. A policy may block it") }
+      if error == nil { ready(chrome) } else { failing("noAnswer", "Chrome didn't answer Stingray. A policy may block it") }
     }
   }
 
@@ -445,19 +445,19 @@ final class JumpCloudRelay {
     // The relayed tab's own profile (a Space on another one keeps its sign-in there), else the window's.
     guard let profile = relay.tab?.profile ?? relay.controller?.profile ?? RayCoreEngine.shared?.defaultProfile, !profile.offTheRecord else {
       cookies.forEach { $0.value.wipe() }
-      return fail(relay, "importFailed", note: "Couldn't bring the JumpCloud sign-in into Ray")
+      return fail(relay, "importFailed", note: "Couldn't bring the JumpCloud sign-in into Stingray")
     }
     let batch = CookieWire.batches(Array(cookies.prefix(ImportRun.cookieBatch)), size: ImportRun.cookieBatch).batches
     cookies.forEach { $0.value.wipe() }
     EngineCalls.call("ac_site_data_clear", profile: profile, args: ["origin": relay.match.origin]) { [weak self] _ in
       guard let self else { return }
-      guard let json = batch.first else { return self.fail(relay, "importFailed", note: "Couldn't bring the JumpCloud sign-in into Ray") }
+      guard let json = batch.first else { return self.fail(relay, "importFailed", note: "Couldn't bring the JumpCloud sign-in into Stingray") }
       EngineCalls.callWithSecret("ac_cookies_import", profile: profile, json: json) { [weak self] reply in
         batch.forEach { $0.wipe() }
         guard let self else { return }
         let imported = (reply?["imported"] as? NSNumber)?.intValue ?? 0
         guard reply?["error"] == nil, imported > 0 else {
-          return self.fail(relay, "importFailed", note: "Couldn't bring the JumpCloud sign-in into Ray")
+          return self.fail(relay, "importFailed", note: "Couldn't bring the JumpCloud sign-in into Stingray")
         }
         self.cookiesImported = imported
         self.done(relay)

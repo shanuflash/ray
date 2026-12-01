@@ -1414,19 +1414,18 @@ check `default-browser-ask`.
 ## App icons and branding
 
 `Branding/Ray.icon` is an Icon Composer document (`actool` builds Assets.car and Ray.icns). It is a copy of
-`Branding/alternates/crt.icon`, so re-copy it if `crt` changes. `tools/rebrand-pak.py` renames "Ardia" to "Ray" and
+`Branding/alternates/stingray.icon`, so re-copy it if `stingray` changes. `tools/rebrand-pak.py` renames "Ardia" to
+"Stingray" and
 swaps Ardia's logos in the engine's .pak files at build time. `tools/trim-settings-pak.py` takes Profiles,
 Appearance and behavior, and Search engine out of the engine's chrome://settings page in `resources.pak`, also at
 build time. Ray's own Settings window has the first two, and `AddressInput.nativeSettingsPane` sends those addresses
 there. `/search` and `/searchEngines` open Settings › Search.
 
-`Branding/alternates/<name>.icon` are Icon Composer documents. Each has icon.json and Assets: Background, Glyph, a
-white TintedGlyph for macOS 26's Clear and Tinted looks, and Decor on themed ones. Light tiles take macOS's dark
-fill in Dark. There are no masks or filters, and the glow is the glyph group's layer-colour shadow. They are the
-Neon CRT mark (the owner's pick for the new logo, `docs/mocks/logo-scanline.html`) in each app icon style, theme and
-colour. `crt` is the default and `classic` is the old sun. Themed ones are original moods, never a game's or brand's
-name or art. `tools/alternate-icons.py` makes them and also fills `docs/mocks/app-icons.html`. The owner has not
-yet opened them in Icon Composer.
+`Branding/alternates/<name>.icon` are Icon Composer documents: icon.json and Assets (Background, Glyph, a white
+TintedGlyph for macOS 26's Clear and Tinted looks). Since the rename to Stingray (0.15.0, owner 2026-12-01) there is
+one, `stingray`: the "From Below" ray (`docs/mocks/coral-stingray-v3.html`). The 24 Neon CRT alternates and
+`tools/alternate-icons.py`, which made them, were removed with the Ray name; `docs/mocks/app-icons.html` and
+`logo-scanline.html` keep the old designs.
 
 `scripts/build-app.sh` exports each alternate once per change with Icon Composer's `ictool` (412 px PNG, the artwork
 alone, in `build/alternates`) into `Contents/Resources/AppIcons/<name>.png`. It also builds the Dock tile plug-in
@@ -1434,13 +1433,16 @@ once per change of `DockTile/` (in `build/docktile`), into `Contents/PlugIns/Ray
 the app's identity before the app and named by the app's `NSDockTilePlugIn` key.
 
 `AppIconSet` (`Host/AppIcon.swift`, `Host/AppIconCanvas.swift`, `DockTile/DockTilePlugIn.swift`) applies the `appIcon`
-setting: an icon's name, `colour` for the colour nearest the theme colour, and `default`, which is `crt`. In
-Settings › Appearance › App icon (owner's layout B of `docs/mocks/app-icons.html`) it is `AppIconControl`, a `.custom`
-wide control of `PictureChoiceControl`'s `PictureCard`s: 16 styles and themes, then Colour, four to a row. Only
-while Colour is chosen, an "Icon colour" line of swatches shows: Match theme colour, then each profile colour.
+setting: an icon's name (`AppIconSet.styles`, only `stingray` now), `colour` for the colour nearest the theme
+colour (refused while `AppIconSet.colors` is empty, as now), and `default`, which is `stingray`. A value that names
+no icon (a profile's old `crt` or theme) loads as the default. In Settings › Appearance › App icon (owner's layout B
+of `docs/mocks/app-icons.html`) it is `AppIconControl`, a `.custom` wide control of `PictureChoiceControl`'s
+`PictureCard`s, four to a row, then Colour when there are colours; only while Colour is chosen, an "Icon colour"
+line of swatches shows. The row is unbuilt (`built: AppIconSet.allNames.count > 1`), so Stingray.app hides it while
+there's one icon.
 
 `AppIconSet.start()` (engine start, `AppLook`'s neighbour in `engineDidStart`) applies the icon at every launch and
-on each change. `crt` is the bundle's own icon (`applicationIconImage = nil`, so macOS 26's Dark and Tinted looks
+on each change. `stingray` is the bundle's own icon (`applicationIconImage = nil`, so macOS 26's Dark and Tinted looks
 work). Another is its PNG drawn on macOS's icon grid (`AppIconCanvas.dockImage`: 824 of 1024 with a soft shadow,
 compiled into the app and the plug-in). It also writes the resolved icon's name to the app's own preference
 `appIcon` (CFPreferences, the bundle id's domain) and posts the distributed notice `<bundle id>.appIconChanged`
@@ -1451,7 +1453,7 @@ the default (MISSING 79). `colour` follows `ProfileColor.didChange`.
 
 Tests: `appicon state|press <value>|colour <name|match>` (open `settings open appearance` first); state log
 `looks.appIcon` (`chosen`, `resolved`, `applied` "bundle" or a name, `posts`, `prefs`, `files`, `plugIn`,
-`plugInKey`); check `app-icon`.
+`plugInKey`); checks `app-icon`, `stingray-icon-default` (a profile's old icon loads as Stingray).
 
 ## Engine
 

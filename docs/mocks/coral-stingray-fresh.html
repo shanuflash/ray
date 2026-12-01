@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coral and Stingray Fresh</title>
+<style>
+:root { --desk: #ECECEF; --ink: #1C1C1E; --ink2: #6C6C70; --panel: #fff; --hair: rgba(0,0,0,.08); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk: #0C0C0F; --ink: #F5F5F7; --ink2: #9C9CA4; --panel: #17171B; --hair: rgba(255,255,255,.09); } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 64px; }
+.icon { display: block; filter: drop-shadow(0 10px 18px rgba(0,0,0,.28)) drop-shadow(0 2px 4px rgba(0,0,0,.2)); }
+.icon.flat { filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+.hero { margin: 0 -16px; padding: 40px 16px 36px; text-align: center;
+  background: radial-gradient(900px 420px at 10% 0%, #D6F5F0 0%, transparent 60%), radial-gradient(800px 420px at 95% 100%, #EBDDFF 0%, transparent 60%), #F6F3EE; color: #12212E; }
+.hero h1 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin: 0 0 22px; }
+.dock { display: inline-flex; align-items: flex-end; gap: 8px; height: 118px; padding: 10px 14px 12px; border-radius: 24px; margin: 4px;
+  background: rgba(255,255,255,.45); border: 1px solid rgba(255,255,255,.7); backdrop-filter: blur(20px) saturate(1.6); -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: 0 20px 50px rgba(20,40,60,.18), inset 0 1px 0 rgba(255,255,255,.8); max-width: 100%; }
+.dock .d { width: 70px; transition: width .18s cubic-bezier(.2,.8,.2,1); }
+.dock .d svg { width: 100%; height: auto; }
+h2 { font-size: 40px; font-weight: 750; letter-spacing: -.03em; margin: 40px 0 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--hair); border-radius: 18px; overflow: hidden; }
+.stage { position: relative; height: 280px; display: flex; align-items: center; justify-content: center; perspective: 900px; }
+.stage .tilt { width: 200px; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.stage .tilt svg { width: 100%; height: auto; }
+.stage .n { position: absolute; top: 12px; left: 14px; font-size: 12px; font-weight: 700; color: rgba(0,0,0,.5); }
+.s-dark .n { color: rgba(255,255,255,.7); }
+.s-dark { background: radial-gradient(420px 260px at 20% 0%, rgba(160,130,255,.2), transparent 60%), #0B0B10; }
+.s-light { background: radial-gradient(420px 260px at 0% 0%, #DDF5F0, transparent 60%), radial-gradient(380px 280px at 100% 100%, #F0E4FF, transparent 60%), #F6F3EE; }
+.cap { padding: 12px 16px 2px; color: var(--ink2); }
+.ladder { display: flex; align-items: flex-end; justify-content: center; gap: 12px; padding: 12px; }
+.ladder .dk { background: #1A1A1F; padding: 7px 9px; border-radius: 10px; display: flex; align-items: flex-end; gap: 10px; }
+@media (max-width: 760px) { .dock .d { width: 50px; } .dock { height: 90px; } .stage .tilt { width: 170px; } }
+@media (prefers-reduced-motion: reduce) { .dock .d, .stage .tilt { transition: none; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#06202E" flood-opacity=".35"/></filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="34"/></filter>
+
+    <linearGradient id="aquaTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8FF0E6"/><stop offset="1" stop-color="#139DB8"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#36C6D8"/><stop offset="1" stop-color="#0A3B5C"/></linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7D58B"/><stop offset=".5" stop-color="#C98E3A"/><stop offset="1" stop-color="#8A5A1F"/></linearGradient>
+    <clipPath id="porthole"><circle cx="512" cy="512" r="226"/></clipPath>
+    <linearGradient id="violetTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="1" stop-color="#3B0764"/></linearGradient>
+    <linearGradient id="amberTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset=".6" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient>
+    <linearGradient id="pinkPurple" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5FA2"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+
+    <path id="ray" d="M512 300 C584 300 744 418 806 500 C720 536 622 584 566 640 C584 658 566 688 536 684 L512 692 L488 684 C458 688 440 658 458 640 C402 584 304 536 218 500 C280 418 440 300 512 300 Z"/>
+    <path id="tail" d="M512 684 C516 744 532 806 568 866"/>
+    <g id="branch" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M512 880 L512 640"/><path d="M512 640 C512 560 440 540 430 460"/><path d="M512 640 C512 560 590 540 600 450"/>
+      <path d="M430 460 C425 400 380 380 370 320"/><path d="M430 460 C440 410 480 390 485 340"/><path d="M600 450 C600 400 560 370 555 320"/><path d="M600 450 C610 400 660 380 670 330"/>
+      <path d="M512 720 C470 700 400 680 370 610"/><path d="M370 610 C350 570 320 550 305 495"/><path d="M370 610 C380 570 400 550 405 520"/>
+      <path d="M512 740 C560 720 640 700 672 620"/><path d="M672 620 C690 570 720 550 735 495"/><path d="M672 620 C665 580 640 560 630 530"/>
+    </g>
+  </defs>
+
+  <symbol id="edge" viewBox="0 0 1024 1024"><g clip-path="url(#tile)"><rect width="1024" height="1024" fill="url(#gloss)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#000" stroke-opacity=".06" stroke-width="3"/></symbol>
+
+  <!-- ===== CORAL: five ideas ===== -->
+  <!-- 1 Branch: the coral itself, coral on aqua -->
+  <symbol id="f1" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#aquaTile)"/><circle cx="300" cy="250" r="240" fill="#fff" opacity=".35" filter="url(#soft)"/>
+    <g filter="url(#drop)"><use href="#branch" stroke="#FF7F5C" stroke-width="54"/></g>
+    <use href="#branch" stroke="#FFB49A" stroke-width="20" transform="translate(-6 -8)" opacity=".8"/>
+  </g><use href="#edge"/></symbol>
+
+  <!-- 2 Porthole: a window onto the reef, brass on navy -->
+  <symbol id="f2" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#0F1E3D"/>
+    <g clip-path="url(#porthole)"><rect width="1024" height="1024" fill="url(#water)"/>
+      <g transform="translate(512 760) scale(.62) translate(-512 -880)"><use href="#branch" stroke="#FF7F5C" stroke-width="60"/></g>
+      <g fill="#fff" opacity=".7"><circle cx="420" cy="380" r="14"/><circle cx="446" cy="340" r="9"/><circle cx="430" cy="306" r="6"/><circle cx="640" cy="430" r="10"/></g>
+      <path d="M330 380 A220 220 0 0 1 470 300" stroke="#fff" stroke-opacity=".5" stroke-width="16" fill="none" stroke-linecap="round"/></g>
+    <circle cx="512" cy="512" r="256" fill="none" stroke="url(#brass)" stroke-width="60"/>
+    <g id="bolts" fill="#F7D58B"></g>
+  </g><use href="#edge"/></symbol>
+
+  <!-- 3 Reef stack: playful flat pebbles on purple -->
+  <symbol id="f3" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#2B1B5A"/>
+    <rect x="250" y="640" width="524" height="150" rx="75" fill="#FFD23F"/>
+    <rect x="310" y="500" width="404" height="150" rx="75" fill="#FF7AB6"/>
+    <rect x="380" y="372" width="264" height="136" rx="68" fill="#6EE7B7"/>
+    <circle cx="512" cy="300" r="62" fill="#fff"/>
+  </g><use href="#edge"/></symbol>
+
+  <!-- 4 Polyp burst: tentacles, hot pink on yellow -->
+  <symbol id="f4" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#FFD23F"/>
+    <g id="burst" stroke="#FF3D7F" stroke-width="34" stroke-linecap="round" fill="#FF3D7F"></g>
+    <circle cx="512" cy="512" r="86" fill="#FF3D7F"/><circle cx="512" cy="512" r="30" fill="#FFF7D6"/>
+  </g><use href="#edge"/></symbol>
+
+  <!-- 5 Shell: a golden spiral, cream on teal -->
+  <symbol id="f5" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#0E7C7B"/>
+    <g id="spiral" fill="none" stroke="#FFF1E2" stroke-linecap="round"></g>
+  </g><use href="#edge"/></symbol>
+
+  <!-- ===== STINGRAY: five ideas ===== -->
+  <!-- 1 Silhouette: the ray from above, pink-purple on white -->
+  <symbol id="g1" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#FFFFFF"/>
+    <g transform="translate(512 512) scale(1.14) translate(-512 -500)">
+      <use href="#tail" fill="none" stroke="url(#pinkPurple)" stroke-width="18" stroke-linecap="round"/><use href="#ray" fill="url(#pinkPurple)"/>
+      <circle cx="486" cy="372" r="10" fill="#fff"/><circle cx="538" cy="372" r="10" fill="#fff"/></g>
+  </g><use href="#edge"/></symbol>
+
+  <!-- 2 Wing wave: the ray's rippling fin from the side, white on violet -->
+  <symbol id="g2" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#violetTile)"/><circle cx="700" cy="280" r="240" fill="#F0ABFC" opacity=".45" filter="url(#soft)"/>
+    <path id="wingwave" fill="#fff" filter="url(#drop)"/>
+    <path id="wingtail" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+  </g><use href="#edge"/></symbol>
+
+  <!-- 3 Geometric: the ray as a kite of two triangles, black on lime -->
+  <symbol id="g3" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#D9F99D"/>
+    <path d="M512 290 L812 520 L512 650 Z" fill="#111827"/><path d="M512 290 L212 520 L512 650 Z" fill="#2B3445"/>
+    <path d="M512 650 L604 868" stroke="#111827" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="484" cy="380" r="11" fill="#D9F99D"/><circle cx="540" cy="380" r="11" fill="#D9F99D"/>
+  </g><use href="#edge"/></symbol>
+
+  <!-- 4 Smile: the ray's famous underside face, cream on amber -->
+  <symbol id="g4" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#amberTile)"/>
+    <g transform="translate(512 500) scale(1.2) translate(-512 -490)">
+      <use href="#tail" fill="none" stroke="#FFF7ED" stroke-width="16" stroke-linecap="round"/>
+      <use href="#ray" fill="#FFF7ED" filter="url(#drop)"/>
+      <g fill="#3B2A1A"><ellipse cx="482" cy="470" rx="10" ry="22" transform="rotate(-20 482 470)"/><ellipse cx="542" cy="470" rx="10" ry="22" transform="rotate(20 542 470)"/></g>
+      <path d="M458 528 Q512 572 566 528" stroke="#3B2A1A" stroke-width="14" fill="none" stroke-linecap="round"/>
+      <g stroke="#E8C9A8" stroke-width="8" stroke-linecap="round"><path d="M430 560 L420 590"/><path d="M445 570 L437 600"/><path d="M594 560 L604 590"/><path d="M579 570 L587 600"/></g>
+      <g fill="#FFB38A" opacity=".7"><circle cx="440" cy="520" r="18"/><circle cx="584" cy="520" r="18"/></g></g>
+  </g><use href="#edge"/></symbol>
+
+  <!-- 5 Ripples: a small ray sending rings through still water, mint on black -->
+  <symbol id="g5" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#06080A"/>
+    <g fill="none" stroke="#34D399"><circle cx="512" cy="512" r="150" stroke-width="16" opacity=".9"/><circle cx="512" cy="512" r="230" stroke-width="12" opacity=".6"/>
+      <circle cx="512" cy="512" r="310" stroke-width="9" opacity=".38"/><circle cx="512" cy="512" r="390" stroke-width="6" opacity=".2"/></g>
+    <g transform="translate(512 512) scale(.36) translate(-512 -500)"><use href="#tail" fill="none" stroke="#34D399" stroke-width="30" stroke-linecap="round"/><use href="#ray" fill="#34D399"/></g>
+  </g><use href="#edge"/></symbol>
+</svg>
+
+<div class="wrap">
+  <section class="hero">
+    <h1>Coral and Stingray, five ideas each</h1>
+    <div><div class="dock" data-set="f"></div></div>
+    <div><div class="dock" data-set="g"></div></div>
+  </section>
+  <h2 style="color:#FF6F4F">Coral</h2><div class="grid" id="coral"></div>
+  <h2 style="color:#7C3AED">Stingray</h2><div class="grid" id="stingray"></div>
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+// porthole bolts
+for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; mk("circle", { cx: 512 + 256 * Math.cos(a), cy: 512 + 256 * Math.sin(a), r: 14 }, document.getElementById("bolts")); }
+// polyp burst
+for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, x2 = 512 + 290 * Math.cos(a), y2 = 512 + 290 * Math.sin(a);
+  mk("line", { x1: 512, y1: 512, x2, y2 }, document.getElementById("burst")); mk("circle", { cx: x2, cy: y2, r: 34, stroke: "none" }, document.getElementById("burst")); }
+// golden spiral shell
+{ const g = document.getElementById("spiral"), cx = 400, cy = 590, a = 7.4, b = Math.log(1.618) / (Math.PI / 2), pt = t => [cx + a * Math.exp(b * t) * Math.cos(t), cy + a * Math.exp(b * t) * Math.sin(t)];
+  let d = ""; for (let t = 0; t <= 4 * Math.PI; t += .05) { const [x, y] = pt(t); d += (d ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }
+  mk("path", { d, "stroke-width": 34 }, g);
+  { const [x1, y1] = pt(2 * Math.PI), [x2, y2] = pt(4 * Math.PI); mk("line", { x1, y1, x2, y2, "stroke-width": 34 }, g); }
+  for (let t = 2 * Math.PI + .6; t <= 4 * Math.PI; t += Math.PI / 4) { const [x1, y1] = pt(t - 2 * Math.PI), [x2, y2] = pt(t); mk("line", { x1, y1, x2, y2, "stroke-width": 12, opacity: .7 }, g); } }
+// wing wave: a tapered ribbon that ripples like a ray's fin
+{ const x0 = 200, x1 = 790, top = [], bot = [];
+  for (let x = x0; x <= x1; x += 6) { const u = (x - x0) / (x1 - x0), cy = 512 + 80 * Math.sin(u * Math.PI * 2.2 + .4), t = 110 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.08)), .7) + 6;
+    top.push([x, cy - t]); bot.push([x, cy + t * .55]); }
+  const d = "M" + top.map(p => p.map(n => n.toFixed(1)).join(" ")).join(" L") + " L" + bot.reverse().map(p => p.map(n => n.toFixed(1)).join(" ")).join(" L") + " Z";
+  document.getElementById("wingwave").setAttribute("d", d);
+  const end = top[top.length - 1]; document.getElementById("wingtail").setAttribute("d", `M${x1 - 10} ${end[1] + 20} C ${x1 + 40} ${end[1] + 40}, ${x1 + 60} ${end[1] + 90}, ${x1 + 100} ${end[1] + 110}`); }
+
+const use = (id, cls = "icon", size) => `<svg class="${cls}" viewBox="0 0 1024 1024" ${size ? `width="${size}" height="${size}"` : ""} role="img" aria-label="${id}"><use href="#${id}"/></svg>`;
+const sets = {
+  coral: [["f1", "Branch", "The coral itself, coral-coloured on bright aqua."], ["f2", "Porthole", "A brass ship's window looking onto the reef. A browser is a window."],
+    ["f3", "Reef stack", "Flat pebbles stacked like a reef: yellow, pink, mint on purple."], ["f4", "Polyp burst", "Twelve tentacles bursting open, hot pink on yellow."],
+    ["f5", "Shell", "A golden-ratio spiral, cream on teal: calm geometry."]],
+  stingray: [["g1", "Silhouette", "The ray from above, pink-to-purple on white."], ["g2", "Wing wave", "The ray's rippling fin from the side, white on violet: pure motion."],
+    ["g3", "Geometric", "The ray as two triangles, black on lime."], ["g4", "Smile", "The ray's famous smiling underside, a mascot. Cream on amber."],
+    ["g5", "Ripples", "A small ray sending rings through still water, mint on black."]],
+};
+for (const [key, items] of Object.entries(sets))
+  document.getElementById(key).innerHTML = items.map(([id, name, cap], i) => `
+    <div class="card"><div class="stage ${i % 2 ? "s-dark" : "s-light"}"><span class="n">${name}</span><div class="tilt">${use(id)}</div></div>
+      <div class="cap">${cap}</div>
+      <div class="ladder">${[64, 32, 16].map(s => use(id, "icon flat", s)).join("")}<div class="dk">${[48, 32, 16].map(s => use(id, "icon flat", s)).join("")}</div></div></div>`).join("");
+document.querySelectorAll(".dock").forEach(dk => { const p = dk.dataset.set;
+  dk.innerHTML = [1, 2, 3, 4, 5].map(n => `<div class="d">${use(p + n, "icon flat")}</div>`).join(""); });
+
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.querySelectorAll(".dock").forEach(dock => { const items = [...dock.children], base = () => (innerWidth <= 760 ? 50 : 70);
+    dock.onmousemove = e => items.forEach(it => { const r = it.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2));
+      it.style.width = base() * (1 + .6 * Math.max(0, 1 - d / 160)) + "px"; });
+    dock.onmouseleave = () => items.forEach(it => (it.style.width = base() + "px")); });
+  document.querySelectorAll(".stage").forEach(st => { const t = st.querySelector(".tilt");
+    st.onmousemove = e => { const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      t.style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 18}deg) scale(1.04)`; };
+    st.onmouseleave = () => (t.style.transform = ""); });
+}
+</script>
+</body>
+</html>

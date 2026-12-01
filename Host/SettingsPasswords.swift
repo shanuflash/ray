@@ -23,7 +23,7 @@ extension AnySettingKey {
     "offerToSaveLogins", default: true,
     ui: SettingUI(
       pane: .passwords, group: .passwordsSaving, title: "Offer to save passwords",
-      detail: "", about: "Ray asks to save a password when you sign in to a site, and fills it in next time.",
+      detail: "", about: "Stingray asks to save a password when you sign in to a site, and fills it in next time.",
       keywords: ["save passwords", "fill passwords", "autofill", "sign in", "password manager"], control: .toggle))
 }
 
@@ -46,16 +46,16 @@ final class PasswordsPaneContent: SettingsPaneContent {
       SettingsSection(
         id: "passwords.saved", place: .after(SettingGroup.passwordsSaving.id), view: saved, card: false,
         search: [
-          SettingsSearchEntry(title: "Saved passwords", detail: "See, copy and change the passwords Ray keeps",
+          SettingsSearchEntry(title: "Saved passwords", detail: "See, copy and change the passwords Stingray keeps",
                               keywords: ["passwords", "logins", "usernames", "unlock", "touch id", "reveal", "show password"]),
           SettingsSearchEntry(title: "Add a password", detail: "Save a site's sign-in by hand", keywords: ["new password", "add login"]),
-          SettingsSearchEntry(title: "Never saved", detail: "Sites Ray doesn't offer to save passwords for",
+          SettingsSearchEntry(title: "Never saved", detail: "Sites Stingray doesn't offer to save passwords for",
                               keywords: ["exceptions", "never save", "blocked sites"]),
         ]),
       SettingsSection(
         id: "passwords.more", title: "Other apps and files", place: .bottom, view: more,
         search: [
-          SettingsSearchEntry(title: "Password manager apps", detail: "1Password, Bitwarden and others in Ray",
+          SettingsSearchEntry(title: "Password manager apps", detail: "1Password, Bitwarden and others in Stingray",
                               keywords: ["1password", "bitwarden", "keepassxc", "proton pass", "extension", "add browser"]),
           SettingsSearchEntry(title: "Import passwords", detail: "From a CSV file", keywords: ["csv", "import", "passwords file"]),
           SettingsSearchEntry(title: "Export passwords", detail: "To a CSV file", keywords: ["csv", "export", "backup", "download"]),
@@ -212,7 +212,7 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
       if !exceptions.isEmpty {
         let never = SettingsDataHeader(title: "Never saved")
         items.append(.init(view: never, gap: 22))
-        items.append(.init(view: SettingsNote("Ray won't offer to save passwords on these sites.", inset: 0)))
+        items.append(.init(view: SettingsNote("Stingray won't offer to save passwords on these sites.", inset: 0)))
         for (index, origin) in exceptions.enumerated() {
           let allow = SettingsButton("Remove") { [weak self] in self?.allow(origin) }
           allow.setAccessibilityLabel("Remove \(Self.host(of: origin)) from never saved")
@@ -507,7 +507,7 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
       self.busy = false
       if reply == nil || reply?["error"] != nil {
         self.last = "error"
-        self.addForm?.errorText = "Ray couldn't save this password."
+        self.addForm?.errorText = "Stingray couldn't save this password."
         return settingsDataChanged("passwords")
       }
       self.last = "added"
@@ -587,7 +587,7 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
       self.busy = false
       if reply == nil || reply?["error"] != nil {
         self.last = (reply?["error"] as? String) == "Not authenticated" ? "denied" : "error"
-        self.editForm?.errorText = self.last == "denied" ? "Not changed: Ray couldn't confirm it's you." : "Ray couldn't change this password."
+        self.editForm?.errorText = self.last == "denied" ? "Not changed: Stingray couldn't confirm it's you." : "Stingray couldn't change this password."
         return settingsDataChanged("passwords")
       }
       self.last = "edited"
@@ -613,7 +613,7 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     SettingsDataGuard.shared.touch()
     SettingsConfirm.ask(
       "removePassword", title: "Delete the password for \(Self.host(of: login.origin))?",
-      message: "Ray won't be able to fill it in any more. This can't be undone.", confirm: "Delete"
+      message: "Stingray won't be able to fill it in any more. This can't be undone.", confirm: "Delete"
     ) { [weak self] yes in
       guard yes, let self, let profile = self.profile else { return }
       EngineCalls.call("ac_passwords_remove", profile: profile, args: ["origin": login.origin, "username": login.username]) { [weak self] reply in
@@ -724,8 +724,8 @@ final class PasswordsMoreView: NSView, SettingsSizing {
     let folder = Bundle.main.bundleURL.deletingLastPathComponent().path
     let inApplications = folder == "/Applications" || folder == (NSHomeDirectory() as NSString).appendingPathComponent("Applications")
     return inApplications
-      ? "\(apps) For 1Password, add Ray once: in the 1Password app, open Settings › Browser › Add Browser and choose Ray."
-      : "\(apps) For 1Password, move Ray to your Applications folder and open it again (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose Ray."
+      ? "\(apps) For 1Password, add Stingray once: in the 1Password app, open Settings › Browser › Add Browser and choose Stingray."
+      : "\(apps) For 1Password, move Stingray to your Applications folder and open it again (1Password only connects to browsers there), then in the 1Password app open Settings › Browser › Add Browser and choose Stingray."
   }
 
   private func render() {
@@ -766,7 +766,7 @@ final class PasswordsMoreView: NSView, SettingsSizing {
   private func chooseExportPath() {
     guard let window else { return }
     let panel = NSSavePanel()
-    panel.nameFieldStringValue = "Ray Passwords.csv"
+    panel.nameFieldStringValue = "Stingray Passwords.csv"
     panel.allowedContentTypes = [.commaSeparatedText]
     panel.canCreateDirectories = true
     panel.beginSheetModal(for: window) { [weak self] response in
@@ -791,7 +791,7 @@ final class PasswordsMoreView: NSView, SettingsSizing {
       let folder = (path as NSString).deletingLastPathComponent
       switch status {
       case "succeeded": self.exportStatus = "Saved to “\(FileManager.default.displayName(atPath: folder))”. Delete the file once you're done with it."
-      case "reauthFailed": self.exportStatus = "Not exported: Ray couldn't confirm it's you."
+      case "reauthFailed": self.exportStatus = "Not exported: Stingray couldn't confirm it's you."
       case "writeFailed": self.exportStatus = "Couldn't write the file. Try another folder."
       case "inProgress": self.exportStatus = "An export is already running."
       case "cancelled": self.exportStatus = nil
@@ -835,7 +835,7 @@ final class PasswordsMoreView: NSView, SettingsSizing {
         case .failure:
           self.finishImport(status: "Couldn't read that file. It needs url, username and password columns.", saved: 0, existing: 0, skipped: 0)
         case .success(let credentials) where credentials.count > Self.importLimit:
-          self.finishImport(status: "That file has more than \(Self.importLimit.formatted()) passwords, more than Ray imports at once.",
+          self.finishImport(status: "That file has more than \(Self.importLimit.formatted()) passwords, more than Stingray imports at once.",
                             saved: 0, existing: 0, skipped: credentials.count)
         case .success(let credentials):
           // The logins already saved, by origin and username: the engine answers a login saved with the same password as a
@@ -862,7 +862,7 @@ final class PasswordsMoreView: NSView, SettingsSizing {
     guard index < credentials.count else {
       let words = [saved > 0 || existing == 0 ? "Imported \(ImportShape.plural(saved, "password"))." : nil,
                    existing > 0 ? "\(ImportShape.plural(existing, "was", "were")) already saved." : nil,
-                   skipped > 0 ? "\(ImportShape.plural(skipped, "row")) had no website Ray can save for." : nil].compactMap { $0 }
+                   skipped > 0 ? "\(ImportShape.plural(skipped, "row")) had no website Stingray can save for." : nil].compactMap { $0 }
       return finishImport(status: words.joined(separator: " "), saved: saved, existing: existing, skipped: skipped)
     }
     let credential = credentials[index]

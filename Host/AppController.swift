@@ -236,7 +236,7 @@ final class AppController: NSObject, RayCoreEngineDelegate, NSApplicationDelegat
     }
     let engine = RayCoreEngine.shared?.chromiumVersion ?? ""
     if !engine.isEmpty { add("Chromium Engine Version \(engine)\n") }
-    add("Ray is made possible by the ")
+    add("Stingray is made possible by the ")
     add("Chromium", link: "https://www.chromium.org/")
     add(" open source project, ")
     add("Helium", link: "https://github.com/imputnet/helium")
@@ -245,8 +245,8 @@ final class AppController: NSObject, RayCoreEngineDelegate, NSApplicationDelegat
     add("'s engine, as well as other ")
     add("open source software", link: "chrome://credits")
     add(".\n")
-    add("Ray is free software under the GNU GPL v3. ")
-    add("Source code", link: "https://github.com/shanuflash/ray")
+    add("Stingray is free software under the GNU GPL v3. ")
+    add("Source code", link: "https://github.com/shanuflash/stingray")
     add(".")
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     NSApp.activate()

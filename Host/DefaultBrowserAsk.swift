@@ -59,7 +59,7 @@ final class DefaultBrowserAsk {
   private func ask(in controller: BrowserWindowController) {
     RaySettings.shared.recordDefaultBrowserAsk(at: now, counts: true)
     controller.notes.show(Note(
-      "Ray isn't your default browser", detail: "Links from other apps open elsewhere", icon: .symbol("globe"),
+      "Stingray isn't your default browser", detail: "Links from other apps open elsewhere", icon: .symbol("globe"),
       actions: [
         NoteAction("Never") { RaySettings.shared.neverAskDefaultBrowser() },
         NoteAction("Make Default") { GeneralSystem.shared.makeDefaultBrowser() },

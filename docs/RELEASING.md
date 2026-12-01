@@ -6,8 +6,8 @@ How Ray updates itself and how to cut a release. For the code side (`Host/Update
 ## How updates work
 
 Ray updates itself with Sparkle 2. The feed is
-`https://github.com/shanuflash/ray/releases/latest/download/appcast.xml`. Each release carries its own `appcast.xml`
-next to `Ray-<version>.zip`, and GitHub's `latest` redirect serves the newest release's.
+`https://github.com/shanuflash/stingray/releases/latest/download/appcast.xml`. Each release carries its own `appcast.xml`
+next to `Stingray-<version>.zip` (`Ray-<version>.zip` up to 0.14.0), and GitHub's `latest` redirect serves the newest release's.
 
 There is no Developer ID and no notarization. The owner decided on 2026-11-03 not to pay for the Apple Developer
 Program. The app is signed with the owner's free Apple Development certificate (see Signing identity). Trust for
@@ -50,8 +50,8 @@ Commit everything, then run `scripts/release.sh 0.2.0 --notes notes.md`. Usage i
    zips come from GitHub through `gh`, signed by the same team and cached in `~/Library/Caches/Ray/releases`. Each
    delta is applied and checked to rebuild this app's exact code hash. An update that leaves the engine alone is a
    few hundred KB instead of 146 MB.
-5. Makes and checks `Ray-0.2.0.dmg` (`scripts/make-dmg.sh`), then writes `ray.rb`, the Homebrew cask with its
-   version and sha256 (from `scripts/ray-cask.rb`).
+5. Makes and checks `Stingray-0.2.0.dmg` (`scripts/make-dmg.sh`), then writes `stingray.rb`, the Homebrew cask with its
+   version and sha256 (from `scripts/stingray-cask.rb`).
 
 It then prints the `git commit` for `VERSION`, the `gh release create …` command (zip, appcast, DMG and the `.delta`
 files), and, for after the release is up, the tap's copy, commit and push. It publishes nothing. Run those commands
@@ -61,10 +61,12 @@ yourself after trying the DMG. Open it once: the window's layout and background 
 
 ## Homebrew tap
 
-The tap is `shanuflash/homebrew-tap`, its own GitHub repo and the owner's. The cask is `Casks/ray.rb`, copied from
-`build/release/<version>/ray.rb` each release. Its source is `scripts/ray-cask.rb` in this repo.
+The tap is `shanuflash/homebrew-tap`, its own GitHub repo and the owner's. The cask is `Casks/stingray.rb`, copied from
+`build/release/<version>/stingray.rb` each release. Its source is `scripts/stingray-cask.rb` in this repo. It was
+`ray` up to 0.14.0: the tap's `cask_renames.json` (`{ "ray": "stingray" }`) moves old installs over, and release.sh
+prints the commands that remove `Casks/ray.rb` and add it.
 
-Friends run `brew install shanuflash/tap/ray`. Homebrew taps it by itself and trusts it because the name is in full
+Friends run `brew install shanuflash/tap/stingray`. Homebrew taps it by itself and trusts it because the name is in full
 (Homebrew 7; `brew tap` alone does not trust). Never tell anyone `brew install --cask ray`: homebrew/cask's `ray` is
 Spatie's debugger.
 
@@ -134,3 +136,12 @@ Never mark Ray.app's extension hidden. That writes Finder info on the bundle, wh
 (Finder hides ".app" by default anyway).
 
 To look at a change in real Finder, `open` a test image and use `screencapture -l`.
+
+## The rename (0.15.0)
+
+Ray became Stingray in 0.15.0. Users see the new name everywhere; the bundle folder stays `Ray.app` because Sparkle
+installs an update over the running app's path and older copies only update when the archive's folder name matches
+(sparkle-project/Sparkle#400, #1442). Finder, the Dock, Launchpad and Spotlight show "Stingray" from the localized
+display name. The GitHub repo is `shanuflash/stingray`: GitHub redirects the old `shanuflash/ray` URLs, which is how
+installs from 0.14.0 and older (their feed URL is the old one) find 0.15.0. Never create a new repo named
+`shanuflash/ray`: it would break that redirect.

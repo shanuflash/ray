@@ -573,7 +573,7 @@ final class SharePickerView: NSView {
     grid.subviews.filter { view in !cards.contains { $0 === view } }.forEach { $0.removeFromSuperview() }
     cards.filter { $0.superview !== grid }.forEach(grid.addSubview)
     if needsPermission {
-      messageLabel.stringValue = "Ray needs Screen Recording permission to share windows and screens."
+      messageLabel.stringValue = "Stingray needs Screen Recording permission to share windows and screens."
     } else if sources.isEmpty {
       messageLabel.stringValue = segment == 0 ? "No tabs to share" : segment == 1 ? "No windows to share" : "No screens to share"
     }

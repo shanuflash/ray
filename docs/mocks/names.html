@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ray Name Shortlist</title>
+<style>
+:root { --desk: #E9E9EC; --ink: #1C1C1E; --ink2: #6C6C70; --panel: #fff; --hair: rgba(0,0,0,.08);
+  --ok: #1F9D55; --no: #D93A3A; --maybe: #B7791F; --tile: #14121C; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk: #0E0E10; --ink: #F5F5F7; --ink2: #9C9CA4; --panel: #1C1C1F; --hair: rgba(255,255,255,.09);
+  --ok: #4ADE80; --no: #F87171; --maybe: #FBBF24; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+.wrap { max-width: 1060px; margin: 0 auto; padding: 8px 16px 56px; }
+h1 { font-size: 22px; font-weight: 600; margin: 18px 0 4px; }
+h2 { font-size: 17px; font-weight: 600; margin: 30px 0 10px; }
+.sub { color: var(--ink2); margin: 0 0 8px; max-width: 800px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--ink2); margin: 10px 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.c { background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.c.pick { box-shadow: 0 0 0 2px #FF8A4C; }
+.hero { display: flex; align-items: center; gap: 16px; padding: 18px 18px 14px;
+  background: radial-gradient(420px 200px at 0% 0%, rgba(255,138,76,.16), transparent 70%), radial-gradient(360px 220px at 100% 100%, rgba(184,50,154,.14), transparent 70%); }
+.mark { width: 64px; height: 64px; flex: none; border-radius: 15px; background: var(--tile); box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 4px 12px rgba(0,0,0,.15); }
+.mark svg { width: 100%; height: 100%; display: block; }
+.word { font-size: 44px; line-height: 1; font-weight: 650; letter-spacing: -.02em; }
+.say { color: var(--ink2); font-size: 12px; margin-top: 4px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: #FF8A4C; color: #1C1C1E; margin-left: 6px; vertical-align: middle; }
+.why { padding: 0 18px 10px; }
+table { width: calc(100% - 36px); margin: 0 18px 10px; border-collapse: collapse; font-size: 12px; }
+td { padding: 4px 0; border-top: 1px solid var(--hair); vertical-align: top; }
+td:first-child { color: var(--ink2); width: 92px; padding-right: 8px; }
+td:nth-child(2) { width: 20px; font-weight: 700; }
+.y { color: var(--ok); } .n { color: var(--no); } .q { color: var(--maybe); }
+.icon { padding: 0 18px 16px; color: var(--ink2); margin-top: auto; }
+.icon b { color: var(--ink); font-weight: 600; }
+.top { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.top .c { padding: 16px 18px; }
+.top .rank { color: var(--ink2); font-size: 12px; font-weight: 600; }
+.top .word { font-size: 32px; margin: 4px 0 8px; }
+.notes { background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; padding: 14px 18px; color: var(--ink2); }
+.notes li { margin: 3px 0; }
+code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A new name for Ray</h1>
+  <p class="sub">Ten candidates, checked 2026-12-01. Every bare one-word name is taken as a GitHub user and as a .com, so each card
+    looks at the forms we'd actually use: a <code>&lt;name&gt;browser</code> GitHub org, a <code>&lt;name&gt;</code> Homebrew cask token, and
+    <code>&lt;name&gt;browser.com/.app/.dev</code>. Nothing was registered or created.</p>
+  <div class="legend"><span><b class="y">✓</b> free / no clash found</span><span><b class="n">✗</b> taken / clash</span><span><b class="q">?</b> not checked or unclear</span></div>
+
+  <div class="grid" id="cards"></div>
+
+  <h2>Top 3</h2>
+  <div class="top">
+    <div class="c pick"><div class="rank">1</div><div class="word">Fanlight</div>
+      A fanlight is the half-round window over a door, with bars fanning out like rays. So the name keeps the "Ray" idea and adds
+      "a window you look through", which is what a browser is. It's the only candidate whose bare <code>.dev</code> is free, every
+      <code>fanlight…</code> handle we checked is free, and no software or browser uses it. The current Neon CRT sunrise is already
+      most of a fanlight, so the icon barely changes.</div>
+    <div class="c pick"><div class="rank">2</div><div class="word">Oriel</div>
+      An oriel is a bay window that juts out to let in more light. It's short, quiet and easy to spell, and it doesn't sound like any other browser.
+      No browser or Mac app uses the name. <code>orielbrowser</code> is free on GitHub, .app and .dev, and so is the cask token.
+      The mark is a strong pointed-arch window or an O. One risk: Oriel Instruments, an optics maker, has the name
+      in another industry.</div>
+    <div class="c pick"><div class="rank">3</div><div class="word">Transom</div>
+      A transom is the window over a door that lets light into the room past it. It's the cleanest result on the page: no
+      browser, no Mac app, and every <code>transombrowser</code> form is free, <code>.com</code> included. It sounds heavier and more
+      technical than the other two. The mark is a T drawn as a door with a lit strip of scanlines above it.</div>
+  </div>
+
+  <h2>How this was checked</h2>
+  <div class="notes"><ul>
+    <li><b>GitHub:</b> <code>gh api users/&lt;x&gt;</code> for <code>x</code>, <code>xbrowser</code> and <code>x-browser</code> (read-only). Every bare name is an existing user or org.</li>
+    <li><b>Homebrew:</b> <code>Casks/&lt;l&gt;/&lt;x&gt;.rb</code> in homebrew/cask, and <code>Formula/</code> in homebrew/core, read through the GitHub API.</li>
+    <li><b>Domains:</b> RDAP at Verisign (.com) and Google Registry (.app/.dev): 404 means unregistered today, not that it's for sale.
+      Every bare <code>&lt;x&gt;.com</code> and <code>&lt;x&gt;.app</code> is registered.</li>
+    <li><b>App Store:</b> Apple's iTunes Search API (US store), Mac apps named <code>x…</code> and iOS results for "<code>x</code> browser".</li>
+    <li><b>Collisions:</b> a web search for "<code>x</code>" with browser/app/software.</li>
+    <li><b>Trademarks:</b> <span class="q">?</span> on every card. USPTO's tmsearch loaded but never ran a query from here, and EUIPO's eSearch
+      didn't answer. Before deciding, run the finalist through tmsearch.uspto.gov and euipo.europa.eu/eSearch in classes 9 and 42.</li>
+    <li><b>Left out after checks:</b> Lumen (Lumen Technologies; a <code>lumen</code> cask exists), Kite (<code>kitebrowser.com/.app</code> taken),
+      Vela (an iOS "Vela Browser" exists), Sundial (an iOS "Sundial Browser" exists), Wisp (an iOS "Wisp: Full Screen Browser" exists), Glint and Lucent (<code>&lt;x&gt;-browser</code>
+      orgs taken; Lucent is a big brand), Helio (a <code>helio</code> cask exists), Mote (Mote's read-aloud Chrome extension), Lyra ("Lyra Search" on the App Store),
+      Skylight (Skylight frames and calendars), Halo (Microsoft's game and many Mac apps), Kestrel (ASP.NET's web server), Tern (tern.js; a <code>tern</code> formula exists).</li>
+  </ul></div>
+</div>
+
+<script>
+const G = `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC23D"/><stop offset=".5" stop-color="#FF5A5F"/><stop offset="1" stop-color="#B8329A"/></linearGradient></defs>`;
+const lines = (y0, y1, n, x0 = 14, x1 = 50) => Array.from({length: n}, (_, i) => { const y = y0 + (y1 - y0) * i / (n - 1); return `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/>`; }).join("");
+const svg = body => `<svg viewBox="0 0 64 64">${G}<g fill="none" stroke="url(#s)" stroke-width="2.2" stroke-linecap="round">${body}</g></svg>`;
+const marks = {
+  fanlight: svg(`<path d="M10 42 A22 22 0 0 1 54 42"/><line x1="10" y1="42" x2="54" y2="42"/>` +
+    [180,155,130,105,90,75,50,25,0].map(a => { const r = a * Math.PI / 180; return `<line x1="32" y1="42" x2="${32 + 20 * Math.cos(r)}" y2="${42 - 20 * Math.sin(r)}"/>`; }).join("") + `<line x1="20" y1="50" x2="44" y2="50"/>`),
+  oriel: svg(`<path d="M18 52 V26 Q32 6 46 26 V52 Z"/>${lines(30, 48, 6, 22, 42)}`),
+  transom: svg(`<rect x="16" y="12" width="32" height="12" rx="2"/>${lines(16, 20, 2, 20, 44)}<path d="M20 28 H44 M32 28 V54"/>`),
+  lune: svg(`<path d="M40 12 A20 20 0 1 0 40 52 A15 15 0 1 1 40 12 Z"/>`),
+  orrery: svg(`<circle cx="32" cy="32" r="5"/><ellipse cx="32" cy="32" rx="22" ry="9"/><ellipse cx="32" cy="32" rx="22" ry="9" transform="rotate(60 32 32)"/><circle cx="54" cy="32" r="2.4" fill="#FFC23D"/>`),
+  eddy: svg(`<path d="M32 32 m0 -4 a4 4 0 1 1 -4 4 a8 8 0 0 1 8 -8 a12 12 0 0 1 12 12 a16 16 0 0 1 -16 16 a20 20 0 0 1 -20 -20"/>`),
+  vesper: svg(`<path d="M14 44 A18 18 0 0 1 50 44"/>${lines(48, 54, 3)}<path d="M20 14 L32 34 L44 14"/>`),
+  halcyon: svg(`<path d="M12 40 C22 30 42 30 52 40"/><path d="M18 24 V44 M46 24 V44 M18 34 H46"/>`),
+  aster: svg([0, 30, 60, 90, 120, 150].map(a => { const r = a * Math.PI / 180, dx = 20 * Math.cos(r), dy = 20 * Math.sin(r); return `<line x1="${32 - dx}" y1="${32 - dy}" x2="${32 + dx}" y2="${32 + dy}"/>`; }).join("")),
+  vane: svg(`<path d="M32 54 V18"/><path d="M32 18 L50 26 L32 30"/><path d="M18 40 H46"/><circle cx="32" cy="18" r="2"/>`),
+};
+const Y = "y", N = "n", Q = "q";
+const names = [
+  { id: "fanlight", name: "Fanlight", say: "FAN-lite", top: 1,
+    why: "The half-round window over a door, its bars fanning out like rays: still \"Ray\", and now a window.",
+    rows: [["GitHub", Y, "fanlightbrowser, fanlight-browser free; bare fanlight is a user"],
+      ["Cask", Y, "fanlight free (cask and formula)"],
+      ["Domains", Y, "fanlight.dev free; fanlightbrowser.com/.app/.dev free; fanlight.org free. fanlight.com and .app taken"],
+      ["App Store", Y, "No Mac or iOS app by that name"],
+      ["Search", Y, "No browser or software found; \"fanlight browser\" should be easy to own"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO; nothing in software turned up"]],
+    icon: "<b>The Neon CRT sunrise as a fanlight:</b> the half-sun's scanlines become the window's radiating bars over a door line. It's nearly today's icon." },
+  { id: "oriel", name: "Oriel", say: "OR-ee-ul", top: 2,
+    why: "A bay window that juts out to catch more light. Calm, architectural, a window.",
+    rows: [["GitHub", Y, "orielbrowser, oriel-browser, orielapp free; bare oriel is a user"],
+      ["Cask", Y, "oriel free (cask and formula)"],
+      ["Domains", Y, "orielbrowser.app, orielbrowser.dev free. oriel.com/.app/.dev and orielbrowser.com taken"],
+      ["App Store", Y, "No Mac app; an iOS Oriel College event app only"],
+      ["Search", Y, "No browser found. Oriel Instruments (optics) and Oriel College share the word"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO; Oriel Instruments has the name in optics, not software"]],
+    icon: "<b>A pointed-arch window filled with scanlines,</b> or an O standing on a sill. The sunset gradient runs top to bottom." },
+  { id: "transom", name: "Transom", say: "TRAN-sum", top: 3,
+    why: "The window over a door that lets light into the room past it. A quiet name for the frame around the web.",
+    rows: [["GitHub", Y, "transombrowser, transom-browser, transomapp free; bare transom is a user"],
+      ["Cask", Y, "transom free (cask and formula)"],
+      ["Domains", Y, "transombrowser.com/.app/.dev and trytransom.com free. transom.com/.app/.dev taken"],
+      ["App Store", Y, "No Mac or iOS app"],
+      ["Search", Y, "Only an old iOS app SDK called Transom (a developer's portfolio page)"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO"]],
+    icon: "<b>A T as a doorway</b> with a bright strip of two or three scanlines across its top bar." },
+  { id: "lune", name: "Lune", say: "LOON",
+    why: "A crescent: an arc of light, the most Arc-adjacent shape here without borrowing Arc's name.",
+    rows: [["GitHub", Y, "lunebrowser, lune-browser free; bare lune is a user"],
+      ["Cask", Q, "Cask lune free, but homebrew/core has a lune formula (a Luau runtime): brew install lune is taken"],
+      ["Domains", Y, "lunebrowser.com/.app/.dev free. lune.com/.app/.dev taken"],
+      ["App Store", Q, "Mac: \"Lune: A rolling journey\", \"Lune Weather\""],
+      ["Search", N, "Lunascape (a browser), the LuneOS browser and Lune the Luau runtime crowd \"lune browser\""],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO"]],
+    icon: "<b>A crescent of stacked scanlines,</b> the CRT sun cut by a dark disc. Reads at 16 px." },
+  { id: "orrery", name: "Orrery", say: "OR-er-ee",
+    why: "A clockwork model of planets in orbit: geometry, motion, things in their place, like Spaces.",
+    rows: [["GitHub", Y, "orrerybrowser, orrery-browser free; bare orrery is a user"],
+      ["Cask", Y, "orrery free"],
+      ["Domains", Y, "orrerybrowser.com/.app/.dev free. orrery.com/.app/.dev taken"],
+      ["App Store", Q, "No Mac app named Orrery; iPad Orrery and Solar Orrery apps exist"],
+      ["Search", Q, "Many web solar-system simulators called Orrery; \"orrery browser\" means those today"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO"]],
+    icon: "<b>A sun with two tilted orbits</b> and one bright planet. Elegant, but harder to spell (two r's)." },
+  { id: "eddy", name: "Eddy", say: "ED-ee",
+    why: "A small swirl in a current: calm motion. Friendly and easy to say.",
+    rows: [["GitHub", Y, "eddybrowser, eddy-browser free; bare eddy is a user"],
+      ["Cask", Y, "eddy free"],
+      ["Domains", Y, "eddybrowser.com/.app/.dev free. eddy.com/.app/.dev taken"],
+      ["App Store", N, "Mac: \"Eddy: Save & Read Later\", a reading app close to a browser's job"],
+      ["Search", Q, "No browser found, but Eddy is a common first name: searches for it alone will be noisy"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO"]],
+    icon: "<b>One swirl drawn as a single scanline</b> spiralling in. Could also be a lowercase e." },
+  { id: "vesper", name: "Vesper", say: "VES-per",
+    why: "Evening light, the evening star. Warm, like the sunset icon.",
+    rows: [["GitHub", Y, "vesperbrowser, vesper-browser free; bare vesper is a user"],
+      ["Cask", Y, "vesper free"],
+      ["Domains", Y, "vesperbrowser.com/.app/.dev free. vesper.com/.app/.dev taken"],
+      ["App Store", Q, "Mac: \"VESPER: Show File Converter\", \"Vesper: Living Synth\"; an iOS Vesper reader"],
+      ["Search", N, "Gruber and Simmons' well-known Vesper notes app (2013) still dominates the name among Apple users"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO"]],
+    icon: "<b>A V over a setting half-sun</b> with three scanlines. The closest match to the current palette." },
+  { id: "halcyon", name: "Halcyon", say: "HAL-see-un",
+    why: "Calm, golden days: the feeling, not the feature list.",
+    rows: [["GitHub", N, "halcyonbrowser is an existing org; halcyon-browser free"],
+      ["Cask", Y, "halcyon free"],
+      ["Domains", Y, "halcyonbrowser.com/.app/.dev free. halcyon.com/.app/.dev taken"],
+      ["App Store", Q, "Mac: \"Halcyon: Idle Sleep Control\", a Halcyon word game"],
+      ["Search", N, "Halcyon is an anti-ransomware security company that ships a macOS agent"],
+      ["Trademark", Q, "Not checked; a security vendor in software makes a clash more likely"]],
+    icon: "<b>An H under a calm horizon arc.</b> Three syllables and an unusual spelling." },
+  { id: "aster", name: "Aster", say: "AS-ter",
+    why: "A star-shaped flower; from Greek for star. Light and geometry in one short word.",
+    rows: [["GitHub", Y, "asterbrowser, aster-browser free; bare aster is a user"],
+      ["Cask", Y, "aster free"],
+      ["Domains", Q, "asterbrowser.app/.dev free; asterbrowser.com taken"],
+      ["App Store", N, "Mac: Aster Code Editor, Aster SQLite Manager, Aster Disk, more"],
+      ["Search", N, "Aster is also a large crypto exchange (2025); search results will be crowded"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO"]],
+    icon: "<b>A six-pointed starburst of scanlines.</b> A strong mark that fits the glow look." },
+  { id: "vane", name: "Vane", say: "VAYN",
+    why: "A weather vane turns with the wind: motion and direction in four letters.",
+    rows: [["GitHub", Y, "vanebrowser, vane-browser free; bare vane is a user"],
+      ["Cask", Y, "vane free"],
+      ["Domains", Q, "vanebrowser.app/.dev free; vanebrowser.com taken"],
+      ["App Store", Q, "No Vane app; \"VanBrowser\" is a near miss on iOS and Mac"],
+      ["Search", N, "Vane is an open-source AI answering engine (web search): the same space as a browser"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO"]],
+    icon: "<b>An arrow vane on a post,</b> or a V with one swept arm. Sounds like \"vain\"." },
+];
+const cell = { y: "✓", n: "✗", q: "?" };
+document.getElementById("cards").innerHTML = names.map(c => `
+  <div class="c${c.top ? " pick" : ""}">
+    <div class="hero"><div class="mark">${marks[c.id]}</div>
+      <div><div class="word">${c.name}${c.top ? `<span class="badge">#${c.top}</span>` : ""}</div><div class="say">${c.say}</div></div></div>
+    <div class="why">${c.why}</div>
+    <table>${c.rows.map(([k, s, t]) => `<tr><td>${k}</td><td class="${s}">${cell[s]}</td><td>${t}</td></tr>`).join("")}</table>
+    <div class="icon">${c.icon}</div>
+  </div>`).join("");
+</script>
+</body>
+</html>

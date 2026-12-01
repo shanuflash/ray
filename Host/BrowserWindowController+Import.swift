@@ -10,7 +10,7 @@ extension BrowserWindowController {
     let alert = NSAlert()
     guard let arc = ArcImport.load() else {
       alert.messageText = "Arc's sidebar wasn't found"
-      alert.informativeText = "Ray looks for it in ~/Library/Application Support/Arc."
+      alert.informativeText = "Stingray looks for it in ~/Library/Application Support/Arc."
       alert.beginSheetModal(for: window)
       return
     }
@@ -19,7 +19,7 @@ extension BrowserWindowController {
     let spaces = arc.spaces.map(\.name).joined(separator: ", ")
     alert.informativeText = "\(counts.favorites) favorites and \(counts.tabs) pinned tabs in \(counts.folders) folders"
       + (spaces.isEmpty ? "" : ", from \(spaces)") + ". They come in closed and open when you click them; "
-      + "anything already in Ray isn't added twice. Arc's unpinned tabs stay behind."
+      + "anything already in Stingray isn't added twice. Arc's unpinned tabs stay behind."
     alert.addButton(withTitle: "Import")
     alert.addButton(withTitle: "Cancel")
     arcPrompt = (alert, arc)

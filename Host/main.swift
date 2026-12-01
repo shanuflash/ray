@@ -36,9 +36,9 @@ TestEnvironment.log("safe storage: \(safeStorage.mode.rawValue), \(safeStorage.n
 if safeStorage.mode == .blocked {
   NSLog("[ray] safe storage: %@", safeStorage.note)
   let alert = NSAlert()
-  alert.messageText = "Ray couldn't finish updating your saved data."
-  alert.informativeText = "Your cookies and saved passwords are being moved to Ray's key in your login keychain, "
-    + "and that stopped part way. Nothing is lost: quit and open Ray again to finish."
+  alert.messageText = "Stingray couldn't finish updating your saved data."
+  alert.informativeText = "Your cookies and saved passwords are being moved to Stingray's key in your login keychain, "
+    + "and that stopped part way. Nothing is lost: quit and open Stingray again to finish."
   alert.addButton(withTitle: "Quit")
   alert.runModal()
   exit(1)

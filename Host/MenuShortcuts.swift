@@ -344,7 +344,7 @@ enum MenuShortcuts {
   static let didApply = Notification.Name("RayMenuShortcutsDidApply")
 
   private static let locked: [String: String] = [
-    "quit": "⌘Q quits Ray, as in every Mac app",
+    "quit": "⌘Q quits Stingray, as in every Mac app",
     "showSettings": "⌘, opens Settings, as in every Mac app",
   ]
 
@@ -365,10 +365,10 @@ enum MenuShortcuts {
     add("shift+cmd+5", "it takes a screenshot")
     add("ctrl+cmd+q", "it locks the screen")
     add("opt+cmd+d", "it shows and hides the Dock")
-    add("cmd+h", "it hides Ray")
+    add("cmd+h", "it hides Stingray")
     add("opt+cmd+h", "it hides other apps")
     add("cmd+m", "it minimizes the window")
-    add("cmd+q", "it quits Ray")
+    add("cmd+q", "it quits Stingray")
     return out
   }()
 

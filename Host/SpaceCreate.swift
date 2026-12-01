@@ -677,7 +677,7 @@ final class SpaceThemePanel: NSView {
   var onChange: ((_ mode: String?, _ color: String?, _ strength: Double?, _ accent: String?) -> Void)?
   private let mode = RaySegmentedControl(titles: ["Light", "Auto", "Dark"])
   private let windowLabel = NSTextField(labelWithString: "Window")
-  private let windowRow = SwatchRow(entries: [(nil, "Ray's")] + SpaceTheme.windows.map { ($0 as String?, $0) },
+  private let windowRow = SwatchRow(entries: [(nil, "Stingray's")] + SpaceTheme.windows.map { ($0 as String?, $0) },
                                     none: SidebarColors.background)
   private let strengthLabel = NSTextField(labelWithString: "Strength")
   let strength = NSSlider(value: 0.3, minValue: 0.1, maxValue: 0.85, target: nil, action: nil)

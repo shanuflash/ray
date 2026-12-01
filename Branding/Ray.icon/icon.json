@@ -49,8 +49,8 @@
         }
       ],
       "shadow": {
-        "kind": "layer-color",
-        "opacity": 0.8
+        "kind": "neutral",
+        "opacity": 0.5
       },
       "translucency": {
         "enabled": false,
@@ -59,6 +59,24 @@
     },
     {
       "layers": [
+        {
+          "image-name": "Deep.svg",
+          "name": "Deep",
+          "glass": false,
+          "opacity-specializations": [
+            {
+              "value": 0
+            },
+            {
+              "appearance": "dark",
+              "value": 1
+            },
+            {
+              "appearance": "tinted",
+              "value": 0
+            }
+          ]
+        },
         {
           "image-name": "Background.svg",
           "name": "Background",

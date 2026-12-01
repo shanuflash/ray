@@ -594,8 +594,8 @@ private final class SecurityPill: NSView {
       (text, symbol, tint) = ("File", "doc", .labelColor)
       tip = "This page is a file on your Mac."
     default:
-      (text, symbol, tint) = isInternal ? ("Ray", "sun.horizon.fill", .labelColor) : ("Page", "info.circle", .labelColor)
-      tip = isInternal ? "This is one of Ray's own pages." : ""
+      (text, symbol, tint) = isInternal ? ("Stingray", "sun.horizon.fill", .labelColor) : ("Page", "info.circle", .labelColor)
+      tip = isInternal ? "This is one of Stingray's own pages." : ""
     }
     icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
     icon.contentTintColor = tint

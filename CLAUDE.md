@@ -1,7 +1,13 @@
-# Ray
+# Stingray (code name Ray)
 
 A macOS 14+ (Apple Silicon) Chromium browser with Arc's sidebar, Spaces, pinned tabs and favorites. Native AppKit
 and Core Animation on Ardia's engine.
+
+**Name:** users see "Stingray" (renamed from Ray in 0.15.0, owner 2026-12-01): every UI string, the app's display
+name, the DMG, the cask (`stingray`), the repo (`shanuflash/stingray`). Everything internal stays Ray: type and file
+names, the bundle id `dev.shanus.ray`, the bundle folder `Ray.app` (Sparkle updates installs over their own path and
+needs the folder name to match; `LSHasLocalizedDisplayName` + `en.lproj/InfoPlist.strings` show it as Stingray), the
+data dir, "Ray Safe Storage", `RayCore`, test hooks (`RAY_*`), `[ray-state]`. New UI copy says Stingray.
 
 **Read first, every session:** PLAN.md's "Goal and roadmap" and "Open decisions (owner)". The goal: the most
 Arc-feeling browser on real, de-Googled Chromium for Mac, launching into Arc's shutdown on 2026-12-22. Weigh every

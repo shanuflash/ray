@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renames the browser in Chromium .pak files: "Ardia" (the prebuilt engine's product name) to "Ray" in strings, and
+"""Renames the browser in Chromium .pak files: "Ardia" (the prebuilt engine's product name) to "Stingray" in strings, and
 Ardia's logo images to Ray's icon.
 
 The engine's own pages (chrome://settings, extension prompts, …) take their wording from locale.pak. Pak v5:
@@ -18,7 +18,7 @@ import struct
 import sys
 
 NAME = re.compile(rb"Ardia(?![a-z])")
-NEW = b"Ray"
+NEW = b"Stingray"
 # SHA-256 of the engine's product_logo*.png files (Ardia's logo), as the prebuilt engine packs them.
 ARDIA_LOGOS = {
     "1bd8805c33f93580c1d07233e92d8cd7c5aa97a4d1a13cd8dbef7777575c2048",

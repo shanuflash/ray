@@ -426,7 +426,7 @@ export const areas = {
   // Light or dark for Ray's windows, and the scroll bars pages are told to draw.
   "Host/AppLook.swift": ["settings-appearance-mode", "settings-scroll-bars", "settings-panes", "settings-window", "app-icon"],
   // The app icon: the setting's control, its application, the Dock tile plug-in and the alternates the build exports.
-  "Host/AppIcon.swift": ["app-icon", "settings-catalog", "settings-window", "settings-panes", "settings-appearance-mode"],
+  "Host/AppIcon.swift": ["app-icon", "stingray-icon-default", "settings-catalog", "settings-window", "settings-panes", "settings-appearance-mode"],
   "Host/AppIconCanvas.swift": ["app-icon"],
   "DockTile/": ["app-icon"],
   "Branding/Ray.icon/": ["app-icon", "about-panel"],
@@ -464,7 +464,7 @@ export const areas = {
   "scripts/release.sh": [],
   // Release-only: the DMG and the Homebrew cask (no check runs them; release.sh and make-dmg.sh verify their output).
   "scripts/make-dmg.sh": [],
-  "scripts/ray-cask.rb": [],
+  "scripts/stingray-cask.rb": [],
   "tools/dmg-window.swift": [],
   "scripts/run-hidden.sh": [],
   "scripts/fetch-engine.sh": [],

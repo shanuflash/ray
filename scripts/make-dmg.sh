@@ -11,7 +11,7 @@ die() { echo "error: $*" >&2; exit 1; }
 app=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 out=$2
 [ -d "$app" ] || die "no app at $1"
-volname=Ray
+volname=Stingray
 
 # The same certificate as the app (its leaf, by SHA-1), so the image's Team ID is the app's.
 work=$(mktemp -d)

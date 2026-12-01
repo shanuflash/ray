@@ -446,7 +446,7 @@ final class OpenInRayButton: NSView {
 
   func refreshTitle() {
     let key = MainMenu.item(for: #selector(AppController.openLittleRayInRay(_:))).flatMap(KeyCombo.init(item:))?.display ?? ""
-    let text = NSMutableAttributedString(string: "Open in Ray", attributes: [
+    let text = NSMutableAttributedString(string: "Open in Stingray", attributes: [
       .font: NSFont.systemFont(ofSize: 12.5, weight: .medium), .foregroundColor: ButtonLook.ink(.plain),
     ])
     if !key.isEmpty {
@@ -456,7 +456,7 @@ final class OpenInRayButton: NSView {
     }
     label.attributedStringValue = text
     title = text.string
-    setAccessibilityLabel("Open in Ray")
+    setAccessibilityLabel("Open in Stingray")
     invalidateIntrinsicContentSize()
     needsLayout = true
   }

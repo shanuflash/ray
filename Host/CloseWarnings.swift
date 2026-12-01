@@ -40,9 +40,9 @@ enum CloseWarnings {
       showing.answer(true, showing.question.check?.state == .on)
       return false
     }
-    let title = "Quit Ray?"
+    let title = "Quit Stingray?"
     let message = (RaySettings.shared[.onQuit] == "fresh"
-      ? "Today's tabs close. Pinned tabs and favorites stay." : "Your tabs will be here when you open Ray again.")
+      ? "Today's tabs close. Pinned tabs and favorites stay." : "Your tabs will be here when you open Stingray again.")
       + " Press ⌘Q again to quit."
     // Over the window you're in; with none open there's nothing to lose by asking app-wide.
     let controller = AppController.shared.current

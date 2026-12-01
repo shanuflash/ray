@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ray Names Final Ten</title>
+<style>
+:root { --desk: #E9E9EC; --ink: #1C1C1E; --ink2: #6C6C70; --panel: #fff; --hair: rgba(0,0,0,.08);
+  --ok: #1F9D55; --no: #D93A3A; --maybe: #B7791F; --tile: #14121C; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk: #0E0E10; --ink: #F5F5F7; --ink2: #9C9CA4; --panel: #1C1C1F; --hair: rgba(255,255,255,.09);
+  --ok: #4ADE80; --no: #F87171; --maybe: #FBBF24; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+.wrap { max-width: 1060px; margin: 0 auto; padding: 8px 16px 56px; }
+h1 { font-size: 22px; font-weight: 600; margin: 18px 0 4px; }
+h2 { font-size: 17px; font-weight: 600; margin: 30px 0 10px; }
+.sub { color: var(--ink2); margin: 0 0 8px; max-width: 820px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--ink2); margin: 10px 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.c { background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.c.pick { box-shadow: 0 0 0 2px #FF8A4C; }
+.hero { display: flex; align-items: center; gap: 16px; padding: 18px 18px 12px;
+  background: radial-gradient(420px 200px at 0% 0%, rgba(255,138,76,.16), transparent 70%), radial-gradient(360px 220px at 100% 100%, rgba(184,50,154,.14), transparent 70%); }
+.mark { width: 64px; height: 64px; flex: none; border-radius: 15px; background: var(--tile); box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 4px 12px rgba(0,0,0,.15); }
+.mark svg { width: 100%; height: 100%; display: block; }
+.word { font-size: 46px; line-height: 1; font-weight: 800; letter-spacing: -.03em; }
+.say { color: var(--ink2); font-size: 12px; margin-top: 5px; }
+.kind { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--hair); margin-left: 6px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #FF8A4C; color: #1C1C1E; margin-left: 6px; vertical-align: middle; letter-spacing: 0; }
+.why { padding: 0 18px 4px; }
+.spread { padding: 0 18px 10px; color: var(--ink2); }
+.spread b { color: var(--ink); font-weight: 600; }
+table { width: calc(100% - 36px); margin: 0 18px 10px; border-collapse: collapse; font-size: 12px; }
+td { padding: 4px 0; border-top: 1px solid var(--hair); vertical-align: top; }
+td:first-child { color: var(--ink2); width: 86px; padding-right: 8px; }
+td:nth-child(2) { width: 20px; font-weight: 700; }
+.y { color: var(--ok); } .n { color: var(--no); } .q { color: var(--maybe); }
+.icon { padding: 0 18px 16px; color: var(--ink2); margin-top: auto; }
+.icon b { color: var(--ink); font-weight: 600; }
+.top { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.top .c { padding: 16px 18px; }
+.top .rank { color: var(--ink2); font-size: 12px; font-weight: 600; }
+.top .word { font-size: 34px; margin: 4px 0 8px; }
+.notes { background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; padding: 14px 18px; color: var(--ink2); }
+.notes li { margin: 3px 0; }
+code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Ten names</h1>
+  <p class="sub">The same mould as Arc, Edge, Brave and Firefox: a plain word everyone knows, a clear picture, no cuteness. Curve and Stingray are kept from round three;
+    the other eight are new. Every card is checked: <code>&lt;name&gt;browser</code> on GitHub, the Homebrew cask, domains (RDAP and whois), the App Store and a web search.
+    Trademarks are <span class="q">?</span> throughout because USPTO's search won't run from here. Nothing was registered or created. Reminder: two other "Ray" browsers already exist (playonray.com, raybrowser.com).</p>
+  <div class="legend"><span><b class="y">✓</b> free / no clash found</span><span><b class="n">✗</b> taken / clash</span><span><b class="q">?</b> unclear</span></div>
+  <div class="grid" id="cards"></div>
+
+  <h2>Top 3 of the new eight</h2>
+  <div class="top">
+    <div class="c pick"><div class="rank">1</div><div class="word">Mako</div>
+      The fastest shark: four letters and two syllables, the same shape as Arc and Dia. It sounds fast and a bit dangerous, and the fin is the icon.
+      No browser of note uses it, and there's no Mac app. <code>makobrowser.app</code>, <code>getmako.app</code>, the cask and every GitHub form are free.
+      <b>Risk:</b> Homebrew core has a <code>mako</code> formula (a Linux notification tool), so <code>brew install mako</code> installs that and ours would need <code>--cask</code>.
+      There's also a small Windows "Mako" browser and TinyFish's Mako web agent.</div>
+    <div class="c pick"><div class="rank">2</div><div class="word">Osprey</div>
+      A hawk that dives straight for what it wants: speed with aim, like Firefox's animal-and-image. It's the only name in four rounds where even the
+      bare GitHub name is free, plus <code>osprey.so</code>, <code>ospreybrowser.com/.app</code> and the cask. <b>Risk:</b> "Osprey: Browser Protection",
+      an open-source safe-browsing extension, already ranks for "osprey browser", and Osprey is a well-known backpack brand.</div>
+    <div class="c pick"><div class="rank">3</div><div class="word">Swerve</div>
+      Attitude and motion in one verb, the way Brave is attitude. "Swerve the ads" writes itself. No browser or Mac app uses it;
+      <code>swervebrowser.com/.app</code>, every GitHub form and the cask are free. <b>Risk:</b> an 18+ AI-fiction iPhone app called Swerve launched
+      recently, and the <code>.so</code> and <code>getswerve.app</code> domains are taken.</div>
+  </div>
+</div>
+<script>
+const G = `<defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC23D"/><stop offset=".5" stop-color="#FF5A5F"/><stop offset="1" stop-color="#B8329A"/></linearGradient></defs>`;
+const svg = b => `<svg viewBox="0 0 64 64">${G}<g fill="none" stroke="url(#s)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${b}</g></svg>`;
+const marks = {
+  curve: svg(`<path d="M12 50 C14 26 30 14 52 14"/>`),
+  stingray: svg(`<path d="M32 12 C40 22 52 26 56 32 C48 36 38 36 32 40 C26 36 16 36 8 32 C12 26 24 22 32 12 Z"/><path d="M32 40 C33 46 36 52 44 56"/>`),
+  mako: svg(`<path d="M10 46 C22 44 30 30 34 14 C38 28 44 40 54 46 Z"/>`),
+  osprey: svg(`<path d="M8 22 C18 18 26 22 32 30 C38 22 46 18 56 22"/><path d="M32 30 V50 M26 50 L32 56 L38 50"/>`),
+  swerve: svg(`<path d="M14 54 C14 40 50 40 50 26 C50 16 38 12 30 14"/><path d="M34 8 L28 14 L34 20"/>`),
+  gale: svg(`<path d="M8 22 H40 C48 22 48 12 40 12"/><path d="M8 32 H52"/><path d="M8 42 H36 C44 42 44 52 36 52"/>`),
+  harrier: svg(`<path d="M8 36 L32 20 L56 36"/><path d="M20 36 L32 28 L44 36"/><path d="M32 28 V48"/>`),
+  condor: svg(`<path d="M4 30 C14 22 24 24 32 32 C40 24 50 22 60 30"/><path d="M14 30 L10 38 M50 30 L54 38"/>`),
+  ridge: svg(`<path d="M6 48 L22 24 L32 36 L42 18 L58 48"/>`),
+  bluefin: svg(`<path d="M8 32 C20 20 40 20 50 32 C40 44 20 44 8 32 Z"/><path d="M50 32 L58 24 V40 Z"/><path d="M28 22 L32 12 L36 22"/>`),
+};
+const Y="y",N="n",Q="q";
+const names = [
+  { id:"curve", name:"Curve", say:"KURV", kind:"geometry, like Edge", kept:true,
+    why:"Pure geometry, one stroke: calm and fast.", spread:"Simple enough to be its own logo.",
+    rows:[["GitHub",Y,"curvebrowser, curve-browser, curvehq free"],["Cask",Y,"curve free (cask and formula)"],["Domains",Y,"curvebrowser.com/.app free; curve.com/.app/.dev/.so, getcurve.app taken"],
+      ["App Store",Q,"Mac: Curves for Final Cut, CurveFit"],["Search",N,"Curve the London card-wallet fintech and Curve Finance (crypto) rank first; close to \"arc\""]],
+    icon:"<b>One rising stroke</b> with the gradient running along it." },
+  { id:"stingray", name:"Stingray", say:"STING-ray", kind:"animal, like Firefox", kept:true,
+    why:"An animal and an image that keeps \"Ray\".", spread:"Instant mascot; current users barely feel the switch.",
+    rows:[["GitHub",Y,"stingraybrowser, stingray-browser, stingrayhq free"],["Cask",Y,"stingray free (cask and formula)"],["Domains",Y,"stingraybrowser.com/.app free; stingray.com/.app/.dev/.so, getstingray.app taken"],
+      ["App Store",Y,"No Mac app; no iOS browser"],["Search",Q,"The StingRay police phone tracker, Stingray Music, Corvette Stingray"]],
+    icon:"<b>A ray from above:</b> a wide diamond with a whip tail." },
+  { id:"mako", name:"Mako", say:"MAH-ko", kind:"animal, Arc-length", top:1,
+    why:"The fastest shark. Four letters, sleek and a little dangerous.", spread:"Short like Arc and Dia, and the fin is the logo.",
+    rows:[["GitHub",Y,"makobrowser, mako-browser, makohq free; bare mako is a user"],["Cask",Q,"Cask free, but homebrew/core has a mako formula (a Wayland notification daemon)"],
+      ["Domains",Y,"makobrowser.app, getmako.app free; mako.com/.app/.dev/.so and makobrowser.com taken"],["App Store",Y,"No Mac app; no iOS browser"],
+      ["Search",Q,"A small Windows \"Internet Browser by Mako Apps\", TinyFish's Mako web agent, Python's Mako templates"]],
+    icon:"<b>A shark fin</b> cutting a horizon line, in the sunset gradient." },
+  { id:"osprey", name:"Osprey", say:"OSS-pray", kind:"animal, like Firefox", top:2,
+    why:"A hawk that dives straight for what it wants: speed with aim.", spread:"A proud, clear bird, and an icon that's a single dive.",
+    rows:[["GitHub",Y,"Even bare osprey is free; ospreybrowser, osprey-browser, ospreyhq free"],["Cask",Y,"osprey free (cask and formula)"],
+      ["Domains",Y,"osprey.so, ospreybrowser.com/.app free; osprey.com/.app/.dev, getosprey.app taken"],["App Store",Y,"No Mac app"],
+      ["Search",N,"\"Osprey: Browser Protection\", an open-source safe-browsing extension, owns \"osprey browser\" today; Osprey backpacks"]],
+    icon:"<b>Wings swept back in a dive</b>, talons forward." },
+  { id:"swerve", name:"Swerve", say:"SWURV", kind:"verb, like Brave", top:3,
+    why:"Motion with attitude: dodge the ads and the clutter.", spread:"A verb with swagger: \"swerve it\" and \"swerve the trackers\".",
+    rows:[["GitHub",Y,"swervebrowser, swerve-browser, swervehq free; bare swerve is a user"],["Cask",Y,"swerve free"],
+      ["Domains",Y,"swervebrowser.com/.app free; swerve.com/.app/.dev/.so, getswerve.app taken"],["App Store",Y,"No Mac app"],
+      ["Search",Q,"Swerve, an 18+ AI-fiction iPhone app (MSPW Labs)"]],
+    icon:"<b>An S-shaped swerve</b> ending in an arrowhead." },
+  { id:"gale", name:"Gale", say:"GAYL", kind:"nature word",
+    why:"Strong wind: force without noise.", spread:"Short and strong, but quieter than the top three.",
+    rows:[["GitHub",Y,"galebrowser, gale-browser, galehq free; bare gale is a user"],["Cask",Y,"gale free"],
+      ["Domains",Y,"galebrowser.com/.app free; gale.com/.app/.dev/.so, getgale.app taken"],["App Store",Y,"No Mac app"],
+      ["Search",N,"Gale (Cengage), the library-database publisher, ranks first, plus a Gale Researcher extension"]],
+    icon:"<b>Three wind lines</b> curling at the ends." },
+  { id:"harrier", name:"Harrier", say:"HAIR-ee-er", kind:"animal / jet",
+    why:"A hawk, and the jet that takes off straight up: instant speed.", spread:"Fighter-jet cool, though three syllables make it the longest here.",
+    rows:[["GitHub",Y,"harrierbrowser, harrier-browser, harrierhq free; bare harrier is a user"],["Cask",Y,"harrier free"],
+      ["Domains",Y,"harrier.so, getharrier.app, harrierbrowser.com/.app free; harrier.com/.app/.dev taken"],["App Store",Y,"No Mac app"],
+      ["Search",Y,"No software found; the Harrier jet, Toyota's Harrier SUV"]],
+    icon:"<b>A delta jet silhouette</b> pointing up." },
+  { id:"condor", name:"Condor", say:"KON-dor", kind:"animal, like Firefox",
+    why:"Huge wings that glide for hours without flapping: effortless.", spread:"A big, calm mascot.",
+    rows:[["GitHub",Y,"condorbrowser, condor-browser, condorhq free; bare condor is a user"],["Cask",Y,"condor free"],
+      ["Domains",Y,"condorbrowser.com/.app free; condor.com/.app/.dev/.so, getcondor.app taken"],["App Store",Y,"No Mac app"],
+      ["Search",Q,"HTCondor (research computing), Condor the German airline"]],
+    icon:"<b>Wide flat wings</b> with fingered tips." },
+  { id:"ridge", name:"Ridge", say:"RIJ", kind:"geometry, like Edge",
+    why:"A mountain's sharp line against the sky.", spread:"One syllable with a strong shape, but it rhymes with Edge.",
+    rows:[["GitHub",Q,"ridgebrowser, ridge-browser free; ridgehq is a user"],["Cask",Y,"ridge free"],
+      ["Domains",Y,"ridgebrowser.com/.app free; ridge.com/.app/.dev/.so, getridge.app taken"],["App Store",Y,"No Mac app"],
+      ["Search",Q,"Ridge, the wallet brand; RidgeCorp trading; no browser"]],
+    icon:"<b>A jagged mountain line</b> as one stroke." },
+  { id:"bluefin", name:"Bluefin", say:"BLOO-fin", kind:"animal compound, like Firefox",
+    why:"A fast ocean fish in a two-part word: colour plus animal, the Firefox formula.", spread:"Reads well, but there's no colour story for a sunset icon.",
+    rows:[["GitHub",Y,"bluefinbrowser, bluefin-browser, bluefinhq free; bare bluefin is an org"],["Cask",Y,"bluefin free"],
+      ["Domains",Y,"bluefinbrowser.com/.app, getbluefin.app free; bluefin.com/.app/.dev/.so taken"],["App Store",Y,"No Mac app"],
+      ["Search",N,"Bluefin, the Fedora-based Linux desktop (Universal Blue), and a crypto exchange"]],
+    icon:"<b>A tuna in profile</b> with a sharp dorsal fin." },
+];
+const cell={y:"✓",n:"✗",q:"?"};
+document.getElementById("cards").innerHTML = names.map(c => `
+  <div class="c${c.top ? " pick" : ""}">
+    <div class="hero"><div class="mark">${marks[c.id]}</div>
+      <div><div class="word">${c.name}${c.top ? `<span class="badge">#${c.top}</span>` : c.kept ? `<span class="badge" style="background:#9C9CA4">kept</span>` : ""}</div><div class="say">${c.say}<span class="kind">${c.kind}</span></div></div></div>
+    <div class="why">${c.why}</div>
+    <div class="spread"><b>Why it could spread:</b> ${c.spread}</div>
+    <table>${c.rows.map(([k,s,t]) => `<tr><td>${k}</td><td class="${s}">${cell[s]}</td><td>${t}</td></tr>`).join("")}</table>
+    <div class="icon">${c.icon}</div>
+  </div>`).join("");
+</script>
+</body>
+</html>

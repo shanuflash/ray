@@ -9,31 +9,25 @@ import AppKit
 // plug-in about a change.
 
 enum AppIconSet {
-  static let styles: [(name: String, title: String)] = [
-    ("crt", "Neon CRT"), ("phosphor", "Phosphor"), ("amber", "Amber"), ("ice", "Ice"), ("vapor", "Vaporwave"),
-    ("paper", "Paper"), ("mono", "Mono"), ("glass", "Clear"), ("classic", "Classic"),
-    ("vice", "Vice Nights"), ("blocks", "Blocks"), ("beach", "Beach"), ("christmas", "Christmas"),
-    ("halloween", "Halloween"), ("space", "Deep Space"), ("sakura", "Sakura"),
-  ]
-  static let colors: [(name: String, title: String, hex: String)] = [
-    ("lavender", "Lavender", "#8257E5"), ("blue", "Blue", "#2F6BEA"), ("teal", "Teal", "#12A594"),
-    ("green", "Green", "#3EA64A"), ("amber", "Amber", "#F2B01E"), ("coral", "Coral", "#F0654A"),
-    ("pink", "Pink", "#E5589D"), ("graphite", "Graphite", "#6B7280"),
-  ]
+  /// Only the Stingray icon since the rename (0.15.0, owner 2026-12-01: the Neon CRT family went with the Ray name).
+  /// The picker and the Dock tile plug-in stay for Stingray variants; Settings hides the row while there's one icon.
+  static let styles: [(name: String, title: String)] = [("stingray", "Stingray")]
+  /// Icons that follow a profile colour (`space-<name>`): none yet.
+  static let colors: [(name: String, title: String, hex: String)] = []
   static let matching = "colour"
-  static let fallback = "crt"
+  static let fallback = "stingray"
 
   static var allNames: [String] { styles.map(\.name) + colors.map { "space-\($0.name)" } }
 
-  /// The setting's validation: an icon's name or `colour`; the old unbuilt row's `default` is the Neon CRT.
+  /// The setting's validation: an icon's name or `colour`; the old unbuilt row's `default` is the default icon.
   static func validated(_ value: String) -> String? {
     if value == "default" { return fallback }
-    return value == matching || allNames.contains(value) ? value : nil
+    return (value == matching && !colors.isEmpty) || allNames.contains(value) ? value : nil
   }
 
   /// The icon a setting value shows: itself, or for `colour` the one nearest the theme colour.
   static func resolve(_ value: String) -> String {
-    guard value == matching else { return value }
+    guard value == matching, !colors.isEmpty else { return value == matching ? fallback : value }
     let mine = rgb(ProfileColor.customHex ?? colors[0].hex)
     let nearest = colors.min { distance(rgb($0.hex), mine) < distance(rgb($1.hex), mine) }
     return "space-\(nearest?.name ?? "lavender")"
@@ -151,7 +145,7 @@ final class AppIconControl: NSView, SettingsWideControl {
   override init(frame: NSRect) {
     super.init(frame: frame)
     let choices = AppIconSet.styles.map { SettingChoice(title: $0.title, value: $0.name) }
-      + [SettingChoice(title: "Colour", value: AppIconSet.matching)]
+      + (AppIconSet.colors.isEmpty ? [] : [SettingChoice(title: "Colour", value: AppIconSet.matching)])
     for choice in choices {
       let picture = IconPicture()
       pictures[choice.value] = picture

@@ -558,7 +558,7 @@ const checks = {
     assert(state().active === activeBefore, "the link changed the window's active tab");
     assert(first.private === false, "Little Ray is private");
     assert(first.address.startsWith("127.0.0.1"), `address ${first.address}`);
-    assert(first.openLabel.startsWith("Open in Ray") && first.openLabel.includes("⌘O"), `button ${first.openLabel}`);
+    assert(first.openLabel.startsWith("Open in Stingray") && first.openLabel.includes("⌘O"), `button ${first.openLabel}`);
     const [w, h] = first.content.match(/[\d.]+/g).map(Number);
     assert(w <= 900 && h <= 640 && w >= 432 && h >= 344, `first size ${first.content}`);
     assert(state().menuKeys.openLittleRayInRay === "o", `Open in Ray's key: ${JSON.stringify(state().menuKeys.openLittleRayInRay)}`);
@@ -2885,7 +2885,7 @@ const checks = {
     // Self-update (Sparkle): the feed, the key and the version keys are in Info.plist, Sparkle.framework is embedded
     // and signed, and the test build never starts the updater (so a check run can't reach the feed).
     const plist = JSON.parse(execFileSync("plutil", ["-convert", "json", "-o", "-", join(app, "Contents/Info.plist")], { encoding: "utf8" }));
-    assert(plist.SUFeedURL === "https://github.com/shanuflash/ray/releases/latest/download/appcast.xml", `SUFeedURL is ${plist.SUFeedURL}`);
+    assert(plist.SUFeedURL === "https://github.com/shanuflash/stingray/releases/latest/download/appcast.xml", `SUFeedURL is ${plist.SUFeedURL}`);
     assert(typeof plist.SUPublicEDKey === "string" && plist.SUPublicEDKey.length > 0, "Info.plist lacks SUPublicEDKey");
     assert(plist.SUPublicEDKey === readFileSync(join(root, "Branding/sparkle-public-key.txt"), "utf8").trim(), "SUPublicEDKey isn't Branding/sparkle-public-key.txt");
     assert(plist.SUEnableAutomaticChecks === true && plist.SUScheduledCheckInterval === 86400, "automatic daily checks aren't on");
@@ -3334,7 +3334,7 @@ const checks = {
       assert(pane(s).locked && pane(s).count === 0, "closing Settings left Passwords unlocked");
       // Export: a warning, then the engine's re-auth, then the file (whatever is saved, as plain text).
       await it.ok("settings open passwords");
-      const exported = join(files, "Ray Passwords.csv");
+      const exported = join(files, "Stingray Passwords.csv");
       await it.ok(`passwords export ${exported}`);
       await it.until("export warning", (s) => pane(s).confirming === "exportPasswords");
       // Export waits half a second and Return cancels it (it gives every password away).
@@ -5913,7 +5913,7 @@ const checks = {
       // Off (the default): the login page loads in Ray and nothing starts, but a note says Ray can do JumpCloud Go,
       // once per launch; its button opens Settings › Passwords at the switch, flashing it.
       await goTo("/login?n=off");
-      await until("off note", async () => (await now()).noteText.includes("JumpCloud Go works in Ray"), 6000, 50);
+      await until("off note", async () => (await now()).noteText.includes("JumpCloud Go works in Stingray"), 6000, 50);
       assert((await relay()).launches === 0 && lines("launches.jsonl").length === 0, "Chrome started with the setting off");
       assert(latest().jumpCloudRelay.notices === 1, "the off note isn't recorded");
       await ok("jumpcloud opensetting");
@@ -6161,10 +6161,9 @@ const checks = {
     }
   },
   async "app-icon"() {
-    // The app icon (Host/AppIcon.swift, DockTile/): the built app carries every alternate and a signed Dock tile plug-in
-    // named in Info.plist; the choice (Settings › Appearance, `appIcon`) is applied to the app, written to the app's own
-    // preference for the plug-in and announced once per change; the Settings control follows it (layout B: cards, then a
-    // colour line only while Colour is chosen). Test builds use their own bundle id's preference and notice only.
+    // The app icon (Host/AppIcon.swift, DockTile/): the built app carries its alternates (Stingray only since 0.15.0)
+    // and a signed Dock tile plug-in named in Info.plist; the choice (`appIcon`) is applied to the app and written to
+    // the app's own preference for the plug-in. Test builds use their own bundle id's preference and notice only.
     await resetSettings();
     const plist = (path) => JSON.parse(execFileSync("plutil", ["-convert", "json", "-o", "-", path], { encoding: "utf8" }));
     const main = plist(join(app, "Contents/Info.plist"));
@@ -6175,63 +6174,32 @@ const checks = {
       && plugInInfo.CFBundleIdentifier === `${main.CFBundleIdentifier}.docktile`, `plug-in Info.plist ${JSON.stringify(plugInInfo)}`);
     assert(existsSync(join(plugIn, "Contents/MacOS", plugInInfo.CFBundleExecutable)), "the plug-in has no executable");
     execFileSync("codesign", ["--verify", "--strict", plugIn]);
-    // Every Branding/alternates/<name>.icon is a PNG in the app, and the app's own icon is the compiled Ray.icon.
+    // Only the Stingray icon since 0.15.0: it's the bundle's own (Branding/Ray.icon, compiled) and the one alternate.
     const names = readdirSync(join(root, "Branding/alternates")).filter((n) => n.endsWith(".icon")).map((n) => n.slice(0, -5));
-    assert(names.length === 24 && names.includes("crt") && names.includes("classic") && names.includes("space-teal"), `alternates ${names}`);
+    assert(names.join() === "stingray", `alternates ${names}`);
     for (const name of names) assert(statSync(join(app, "Contents/Resources/AppIcons", `${name}.png`)).size > 2000, `${name}.png is missing or empty`);
     assert(existsSync(join(app, "Contents/Resources/Assets.car")) && existsSync(join(app, "Contents/Resources/Ray.icns")), "the app icon isn't compiled");
+    // The app's name is Stingray on screen, though the bundle folder keeps its old name for Sparkle.
+    assert(main.CFBundleName === "Stingray Tests" && main.LSHasLocalizedDisplayName === true, `name ${main.CFBundleName}`);
+    assert(readFileSync(join(app, "Contents/Resources/en.lproj/InfoPlist.strings"), "utf8").includes('"CFBundleDisplayName" = "Stingray Tests";'), "no localized display name");
     const icon = async () => { await command("state"); return state().looks.appIcon; };
     let now = await icon();
-    assert(now.chosen === "crt" && now.resolved === "crt" && now.applied === "bundle" && now.prefs === "crt", `default ${JSON.stringify(now)}`);
-    assert(now.files === 24 && now.plugIn === true && now.plugInKey === "RayDockTile.docktileplugin", `bundle ${JSON.stringify(now)}`);
-    // A theme, a colour, and the one that follows the theme colour.
-    const posts = now.posts;
-    await setSetting("appIcon", "vice");
-    now = await icon();
-    assert(now.chosen === "vice" && now.applied === "vice" && now.prefs === "vice" && now.artwork === true && now.posts === posts + 1, `vice ${JSON.stringify(now)}`);
-    await setSetting("appIcon", "vice");
-    assert((await icon()).posts === posts + 1, "an unchanged icon was announced again");
-    await setSetting("appIcon", "space-blue");
-    now = await icon();
-    assert(now.applied === "space-blue" && now.prefs === "space-blue", `space-blue ${JSON.stringify(now)}`);
-    await setSetting("appIcon", "colour");
-    now = await icon();
-    assert(now.chosen === "colour" && now.resolved === "space-lavender" && now.applied === "space-lavender", `colour (lavender) ${JSON.stringify(now)}`);
-    await setSetting("theme", "#12A594");
-    await until("colour follows the theme colour", async () => (await icon()).applied === "space-teal", 5000);
-    assert((await icon()).prefs === "space-teal", "the plug-in's preference didn't follow the theme colour");
-    await setSetting("theme", "default");
-    await until("colour back to lavender", async () => (await icon()).applied === "space-lavender", 5000);
-    // The old unbuilt row's value and the default are the Neon CRT, which is the bundle's own icon.
+    assert(now.chosen === "stingray" && now.resolved === "stingray" && now.applied === "bundle" && now.prefs === "stingray", `default ${JSON.stringify(now)}`);
+    assert(now.files === 1 && now.plugIn === true && now.plugInKey === "RayDockTile.docktileplugin", `bundle ${JSON.stringify(now)}`);
+    // The old Ray icons are gone: their names and Colour are refused, and default is Stingray.
+    for (const old of ["crt", "vice", "space-blue", "colour"]) {
+      assert((await commandResult(`setting appIcon ${old}`)).startsWith("usage"), `${old} was taken`);
+    }
     await setSetting("appIcon", "default");
     now = await icon();
-    assert(now.chosen === "crt" && now.applied === "bundle" && now.prefs === "crt", `back to crt ${JSON.stringify(now)}`);
-    // Settings' control: seventeen cards, Colour's line only while it's chosen, and every press is the setting.
+    assert(now.chosen === "stingray" && now.applied === "bundle" && now.prefs === "stingray", `back to stingray ${JSON.stringify(now)}`);
+    // Settings' control (shown in test builds; Ray.app hides the row while there's one icon): one card, no Colour.
     await command("settings open appearance");
     await until("appearance pane", async () => { await command("state"); return state().settingsWindow.open && state().settingsWindow.pane === "appearance"; });
     const control = async () => JSON.parse(await commandResult("appicon state")).control;
-    let c = await control();
-    assert(c.cards.length === 17 && c.cards[0] === "crt" && c.cards[16] === "colour" && c.selected === "crt" && c.coloursShown === false && c.pictures === 17,
+    const c = await control();
+    assert(c.cards.length === 1 && c.cards[0] === "stingray" && c.selected === "stingray" && c.coloursShown === false && c.pictures === 1,
       `control ${JSON.stringify(c)}`);
-    await command("appicon press phosphor");
-    await until("phosphor chosen", async () => (await icon()).chosen === "phosphor");
-    assert((await control()).selected === "phosphor", "the card didn't follow the setting");
-    await command("appicon press colour");
-    await until("colour chosen", async () => (await icon()).chosen === "colour");
-    await until("colour line shown", async () => (await control()).coloursShown === true && (await control()).colourSelected === "colour");
-    assert((await commandResult("appicon colour teal")) === "ok", "no teal swatch");
-    await until("teal chosen", async () => (await icon()).chosen === "space-teal");
-    c = await control();
-    assert(c.selected === "colour" && c.colourSelected === "space-teal" && c.swatches === 9 && c.coloursShown === true, `teal ${JSON.stringify(c)}`);
-    await command("appicon press colour");
-    assert((await icon()).chosen === "space-teal", "pressing Colour again dropped the chosen colour");
-    await command("appicon press crt");
-    await until("crt again", async () => (await icon()).chosen === "crt");
-    await until("colour line gone", async () => (await control()).coloursShown === false);
-    if (process.env.SNAP_DIR) {
-      await setSetting("appIcon", "colour");
-      await command(`settings snap ${join(process.env.SNAP_DIR, "settings-app-icon.png")}`);
-    }
     await command("settings close");
     await resetSettings();
   },
@@ -6511,11 +6479,11 @@ const checks = {
       await resetSettings();
       await openPane();
       let ed = await editor();
-      for (const group of ["Ray", "File", "Edit", "View", "History", "Window"]) assert(ed.groups.includes(group), `groups ${ed.groups}`);
+      for (const group of ["Stingray", "File", "Edit", "View", "History", "Window"]) assert(ed.groups.includes(group), `groups ${ed.groups}`);
       for (const id of ["newTab", "closeTab", "copyURL", "toggleSidebar", "reopenClosedTab", "zoomIn", "selectTab1", "nextTab"])
         assert(row(ed, id), `${id} isn't listed: ${ed.rows.map((r) => r.id)}`);
       // macOS's own items aren't listed (their keys stay theirs); Quit and Settings are, and can't change.
-      assert(!ed.rows.some((r) => ["Copy", "Paste", "Undo", "Minimize", "Hide Ray", "Enter Full Screen"].includes(r.title)), `system items listed: ${ed.rows.map((r) => r.title)}`);
+      assert(!ed.rows.some((r) => ["Copy", "Paste", "Undo", "Minimize", "Hide Stingray", "Enter Full Screen"].includes(r.title)), `system items listed: ${ed.rows.map((r) => r.title)}`);
       assert(row(ed, "quit").locked && row(ed, "showSettings").locked && !row(ed, "newTab").locked, "locked rows");
       assert((await commandResult("shortcuts record quit")) === "no such command", "Quit started recording");
       assert(row(ed, "copyURL").field === "⇧⌘C" && row(ed, "zoomIn").field === "⌘+" && !ed.resetAllEnabled, `fields ${JSON.stringify(row(ed, "copyURL"))}`);
@@ -7762,7 +7730,7 @@ const checks = {
       await run(first, "general accept no");
       await run(first, "onboarding next");
       o = await reach(first, "default browser step", (o) => o.step === "defaultBrowser");
-      assert(o.dot === 4 && o.primary === "Make Default" && o.back === "Not Now" && o.title === "Open links in Ray?", `default browser step ${JSON.stringify(o)}`);
+      assert(o.dot === 4 && o.primary === "Make Default" && o.back === "Not Now" && o.title === "Open links in Stingray?", `default browser step ${JSON.stringify(o)}`);
       await snap(first, "5b-default-browser");
       await run(first, "onboarding next");
       o = await reach(first, "theme after declining", (o) => o.step === "theme");
@@ -8726,6 +8694,23 @@ const checks = {
     await command("key w cmd keywin");
     await until("own tab closed", () => !state().tabs.some((t) => t.id === own));
   },
+  async "stingray-icon-default"() {
+    // Ray became Stingray (0.15.0) and the Neon CRT icons are gone: a profile that saved one of them (here a theme)
+    // opens on the Stingray icon, and saving writes it. Own instance on its own data dir.
+    const dir = mkdtempSync(join(tmpdir(), "ray-stingray-icon-"));
+    let it;
+    try {
+      writeFileSync(join(dir, "Settings.json"), JSON.stringify({ appIcon: "vice", onboarded: true }));
+      it = ownInstance("stingray-icon", { RAY_DATA_DIR: dir });
+      await it.until("stingray", (x) => x?.settings?.appIcon === "stingray" && x?.looks?.appIcon?.applied === "bundle");
+      await it.stop();
+      const saved = JSON.parse(readFileSync(join(dir, "Settings.json"), "utf8"));
+      assert(saved.appIcon === "stingray", `saved ${JSON.stringify(saved.appIcon)}`);
+    } finally {
+      if (it) await it.stop().catch(() => {});
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
   async "undo-reopens-default-on"() {
     // A profile whose Settings.json froze "Reopen closed tabs with ⌘Z" off (its old default) has it on after the
     // update, once: turned off again, it stays off across a relaunch. Own instances on one data dir.
@@ -9222,7 +9207,7 @@ const checks = {
     await command("defaultask reset");
     try {
       await run("asked");
-      assert(note()?.text === "Ray isn't your default browser" && note().detail === "Links from other apps open elsewhere"
+      assert(note()?.text === "Stingray isn't your default browser" && note().detail === "Links from other apps open elsewhere"
         && note().actions.join() === "Never,Make Default" && note().asks && !note().held && note().key === "defaultBrowser",
         `the note ${JSON.stringify(note())}`);
       assert(ask().asks === 1 && ask().daysSinceAsked === 0, `after asking ${JSON.stringify(ask())}`);
@@ -9306,7 +9291,7 @@ const checks = {
     await command("general cta");
     await seen("strip gone", () => gen().isDefault && pane().stripShown === false);
     // With the strip gone the row still says so, rather than the pane showing nothing about it.
-    await seen("default row says so", () => pane().defaultDetail.startsWith("Ray is your default browser"));
+    await seen("default row says so", () => pane().defaultDetail.startsWith("Stingray is your default browser"));
     assert((await commandResult("general cta")) === "no strip", "the strip's button still answers while it's hidden");
     await command("general default no");
     await seen("strip back", () => pane().stripShown === true && pane().defaultDetail.includes("isn't your default"));
@@ -9351,7 +9336,7 @@ const checks = {
     // Updates: both switches on (Info.plist's defaults); installing needs checking; Check Now asks Sparkle (a fake
     // here: test builds never run the updater). A build without an updater shows the version alone.
     const version = JSON.parse(execFileSync("plutil", ["-convert", "json", "-o", "-", join(app, "Contents/Info.plist")], { encoding: "utf8" })).CFBundleShortVersionString;
-    assert(gen().updates?.kind === "fake" && pane().updateRows.length === 3 && pane().updateRows[2].startsWith(`Ray ${version}`), `update rows ${JSON.stringify(pane().updateRows)}`);
+    assert(gen().updates?.kind === "fake" && pane().updateRows.length === 3 && pane().updateRows[2].startsWith(`Stingray ${version}`), `update rows ${JSON.stringify(pane().updateRows)}`);
     assert(pane().autoCheck && pane().autoInstall && pane().autoInstallEnabled && pane().checkNowShown, `updates ${JSON.stringify(pane())}`);
     await command("general autoinstall");
     await seen("install off", () => gen().updates.autoInstall === false && pane().autoInstall === false);
@@ -9503,7 +9488,7 @@ const checks = {
       // ⌘Q: the warning, and Ray still running; Cancel keeps it running.
       await run(first, "menu quit");
       s = await reach(first, "quit warning", (s) => s.general.warning.showing === "quit");
-      assert(s.general.warning.last.title === "Quit Ray?" && s.general.warning.last.message.includes("Today's tabs close"), `warning ${JSON.stringify(s.general.warning)}`);
+      assert(s.general.warning.last.title === "Quit Stingray?" && s.general.warning.last.message.includes("Today's tabs close"), `warning ${JSON.stringify(s.general.warning)}`);
       await sleep(500);
       assert(first.proc.exitCode === null, "Ray quit before the warning was answered");
       assert((await run(first, "warning cancel")) === "ok", "cancel");

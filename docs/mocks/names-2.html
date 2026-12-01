@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ray Names Round Two</title>
+<style>
+:root { --desk: #E9E9EC; --ink: #1C1C1E; --ink2: #6C6C70; --panel: #fff; --hair: rgba(0,0,0,.08);
+  --ok: #1F9D55; --no: #D93A3A; --maybe: #B7791F; --tile: #14121C; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk: #0E0E10; --ink: #F5F5F7; --ink2: #9C9CA4; --panel: #1C1C1F; --hair: rgba(255,255,255,.09);
+  --ok: #4ADE80; --no: #F87171; --maybe: #FBBF24; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+.wrap { max-width: 1060px; margin: 0 auto; padding: 8px 16px 56px; }
+h1 { font-size: 22px; font-weight: 600; margin: 18px 0 4px; }
+h2 { font-size: 17px; font-weight: 600; margin: 30px 0 10px; }
+.sub { color: var(--ink2); margin: 0 0 8px; max-width: 820px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--ink2); margin: 10px 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.c { background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.c.pick { box-shadow: 0 0 0 2px #FF8A4C; }
+.hero { display: flex; align-items: center; gap: 16px; padding: 18px 18px 12px;
+  background: radial-gradient(420px 200px at 0% 0%, rgba(255,138,76,.16), transparent 70%), radial-gradient(360px 220px at 100% 100%, rgba(184,50,154,.14), transparent 70%); }
+.mark { width: 64px; height: 64px; flex: none; border-radius: 15px; background: var(--tile); box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 4px 12px rgba(0,0,0,.15); }
+.mark svg { width: 100%; height: 100%; display: block; }
+.word { font-size: 46px; line-height: 1; font-weight: 800; letter-spacing: -.03em; }
+.say { color: var(--ink2); font-size: 12px; margin-top: 5px; }
+.kind { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--hair); margin-left: 6px; }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #FF8A4C; color: #1C1C1E; margin-left: 6px; vertical-align: middle; letter-spacing: 0; }
+.why { padding: 0 18px 4px; }
+.spread { padding: 0 18px 10px; color: var(--ink2); }
+.spread b { color: var(--ink); font-weight: 600; }
+table { width: calc(100% - 36px); margin: 0 18px 10px; border-collapse: collapse; font-size: 12px; }
+td { padding: 4px 0; border-top: 1px solid var(--hair); vertical-align: top; }
+td:first-child { color: var(--ink2); width: 86px; padding-right: 8px; }
+td:nth-child(2) { width: 20px; font-weight: 700; }
+.y { color: var(--ok); } .n { color: var(--no); } .q { color: var(--maybe); }
+.icon { padding: 0 18px 16px; color: var(--ink2); margin-top: auto; }
+.icon b { color: var(--ink); font-weight: 600; }
+.top { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.top .c { padding: 16px 18px; }
+.top .rank { color: var(--ink2); font-size: 12px; font-weight: 600; }
+.top .word { font-size: 34px; margin: 4px 0 8px; }
+.notes { background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; padding: 14px 18px; color: var(--ink2); }
+.notes li { margin: 3px 0; }
+code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A new name for Ray, round two</h1>
+  <p class="sub">Punchier this time: one word, 3–6 letters, fun to say, works as a verb, with a mascot or mark that's easy to draw.
+    13 candidates, checked 2026-12-01 the same way as round one (<code>names.html</code>). As before, every bare GitHub name and every bare
+    <code>.com</code>/<code>.app</code> is taken, so the tables show the forms you'd really use. Nothing was registered or created.</p>
+  <div class="legend"><span><b class="y">✓</b> free / no clash found</span><span><b class="n">✗</b> taken / clash</span><span><b class="q">?</b> not checked or unclear</span></div>
+
+  <div class="grid" id="cards"></div>
+
+  <h2>Top 3</h2>
+  <div class="top">
+    <div class="c pick"><div class="rank">1</div><div class="word">Nyoom</div>
+      The sound of something going fast, already internet slang ("nyoom!"), so the joke is built in: "just nyoom it". It has the
+      most free handles in either round: <code>nyoom.so</code>, <code>getnyoom.app</code>, <code>nyoombrowser.com/.app</code>, the cask
+      and every GitHub form. There are no Mac apps by that name. <b>Honest risks:</b> some people will spell it "nyoum" or think of Noom, and
+      it's a known name among Vim users (nyoom.nvim, 1.6k stars). There's also a tiny "nyoom" Firefox theme tool on GitHub.</div>
+    <div class="c pick"><div class="rank">2</div><div class="word">Pounce</div>
+      A real verb with a cat built into it, and cats are the internet's mascot. "Pounce on it" works, a cat mid-leap is
+      an instant icon, and launch posts write themselves. No browser and no Mac app use the name; <code>pouncebrowser.com/.app</code>
+      and the cask are free. <b>Honest risks:</b> it's a common word, so <code>pounce.so</code> and <code>getpounce.app</code> are taken and
+      "pounce" alone won't rank. Several small apps use the name (pet adoption, a tile game).</div>
+    <div class="c pick"><div class="rank">3</div><div class="word">Zwoop</div>
+      A made-up word for the sound a sidebar makes sliding in. It's the only name in either round whose <code>.dev</code> and
+      <code>.so</code> are both free, so search results would be yours alone, and its Z is a ready-made swoosh mark.
+      <b>Honest risks:</b> made-up words take marketing to stick, and there's an iPhone loyalty-card app by Zwoop Inc (2025) plus a 5-star
+      "Zwoop Labs" P2P tool on GitHub.</div>
+  </div>
+
+  <h2>How this was checked</h2>
+  <div class="notes"><ul>
+    <li><b>GitHub:</b> <code>gh api users/&lt;x&gt;</code> for <code>x</code>, <code>xbrowser</code>, <code>x-browser</code> and <code>xhq</code>; <code>gh search repos</code> for the top 3.</li>
+    <li><b>Homebrew:</b> <code>Casks/&lt;l&gt;/&lt;x&gt;.rb</code> in homebrew/cask and <code>Formula/</code> in homebrew/core, read through the GitHub API.</li>
+    <li><b>Domains:</b> RDAP (Verisign for .com, Google Registry for .app/.dev) and whois.nic.so for .so. Unregistered today doesn't mean for sale.</li>
+    <li><b>App Store:</b> Apple's iTunes Search API (US store), Mac apps named <code>x…</code> and iOS results for "<code>x</code> browser".</li>
+    <li><b>Collisions:</b> a web search for "<code>x</code>" app/software/browser.</li>
+    <li><b>Trademarks:</b> <span class="q">?</span> on every card unless a web search found a registration. USPTO's tmsearch doesn't run queries from here,
+      so check the finalist by hand in classes 9 and 42.</li>
+    <li><b>Left out after checks:</b> Jolt (JOLT is a registered US trademark for software), Boing (Turner's kids' TV channel; Boing Boing),
+      Hopp (a Mac pair-programming app), Flick (a cask exists and a Mac "default browser picker" by that name), Bloop (a cask exists; an iOS "BloopBrowser"),
+      Kumo (an iOS "Kumo Browser"), Skim (the Skim PDF reader's cask), Scoot, Swish, Boop, Brisk, Blip, Mochi and Surge (casks taken), Lark (ByteDance), Sling (Sling TV),
+      Zuma (PopCap's game), Pogo (EA's Pogo games), Blinq (a business-card company), Wren, Vroom and Newt (Homebrew formulas), Zest, Fwip and Zoomy (weaker).</li>
+  </ul></div>
+</div>
+
+<script>
+const G = `<defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC23D"/><stop offset=".5" stop-color="#FF5A5F"/><stop offset="1" stop-color="#B8329A"/></linearGradient></defs>`;
+const svg = (body, fill) => `<svg viewBox="0 0 64 64">${G}<g fill="${fill ? "url(#s)" : "none"}" stroke="url(#s)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
+const speed = (x0, x1, ys) => ys.map(y => `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/>`).join("");
+const marks = {
+  nyoom: svg(`<circle cx="40" cy="34" r="12"/>${speed(10, 24, [26, 34, 42])}<circle cx="44" cy="31" r="1.6" fill="#FFC23D"/>`),
+  pounce: svg(`<path d="M10 46 C18 46 22 30 34 26 C44 23 50 28 54 22 M54 22 L52 16 M54 22 L58 17 M34 26 L30 46 M44 25 L48 44"/>`),
+  zwoop: svg(`<path d="M16 18 H46 L18 46 H48"/><path d="M10 52 C24 56 42 56 54 46"/>`),
+  zing: svg(`<path d="M36 8 L20 36 H32 L28 56 L46 26 H34 Z"/>`),
+  zippy: svg(`<path d="M32 10 V54"/>${[16, 24, 32, 40].map(y => `<path d="M26 ${y} H32 M32 ${y + 4} H38"/>`).join("")}<rect x="27" y="44" width="10" height="10" rx="3"/>`),
+  whoosh: svg(`<path d="M8 24 C24 24 30 16 44 18 C54 20 54 30 46 32"/><path d="M8 36 H40"/><path d="M8 46 C22 46 30 52 40 48"/>`),
+  zoink: svg(`<path d="M12 44 L22 28 L30 38 L42 16 L52 32"/><circle cx="42" cy="16" r="3" fill="#FFC23D"/>`),
+  swoop: svg(`<path d="M8 20 C20 44 44 44 56 20"/><path d="M48 18 L56 20 L54 28"/>`),
+  bonk: svg(`<rect x="12" y="14" width="26" height="14" rx="4"/><path d="M30 28 L46 50"/><path d="M46 12 L50 6 M52 18 L58 16 M50 24 L56 28"/>`),
+  whiz: svg(`<circle cx="32" cy="32" r="18"/><path d="M32 32 L44 24"/><circle cx="32" cy="32" r="2.4" fill="#FFC23D"/>${speed(6, 12, [24, 32, 40])}`),
+  spry: svg(`<path d="M14 50 C18 40 26 40 30 46 C34 52 42 50 44 40 C46 30 40 22 32 22"/><circle cx="34" cy="14" r="4"/>`),
+  fling: svg(`<path d="M12 52 L30 30"/><circle cx="44" cy="18" r="7"/><path d="M30 30 C34 24 38 22 40 22" stroke-dasharray="2 5"/>`),
+  gust: svg(`<path d="M8 26 H38 C46 26 46 14 38 14 C34 14 32 18 33 20"/><path d="M8 36 H48 C56 36 56 48 48 48 C44 48 42 44 43 42"/>`),
+};
+const Y = "y", N = "n", Q = "q";
+const names = [
+  { id: "nyoom", name: "Nyoom", say: "NYOOM, one syllable", kind: "coined slang", top: 1,
+    why: "The sound of something zipping past. Everyone has said it, and nobody has made it a product.",
+    spread: "It's already a meme sound, so \"just nyoom it\" and \"nyoom over to…\" make themselves.",
+    rows: [["GitHub", Y, "nyoombrowser, nyoom-browser, nyoomhq free; bare nyoom is a user"],
+      ["Cask", Y, "nyoom free (cask and formula)"],
+      ["Domains", Y, "nyoom.so, getnyoom.app, nyoombrowser.com, nyoombrowser.app free. nyoom.com/.app/.dev taken"],
+      ["App Store", Y, "No Mac or iOS app (a social app NYOUM is a near spelling)"],
+      ["Search", Q, "nyoom.nvim (Neovim, 1.6k stars) and a small \"nyoom\" Firefox userChrome tool on GitHub; sounds like Noom"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO; no registration found on the web"]],
+    icon: "<b>A round blob racing right with three speed lines</b>, one bright eye. A friendly mascot that animates well." },
+  { id: "pounce", name: "Pounce", say: "POWNSS", kind: "real word", top: 2,
+    why: "A cat's leap: fast, precise, a little playful. Jump on any page.",
+    spread: "A cat mascot plus a verb. \"Pounce on it\" works, and cat GIFs are free marketing.",
+    rows: [["GitHub", Y, "pouncebrowser, pounce-browser, pouncehq free; bare pounce is a user"],
+      ["Cask", Y, "pounce free (cask and formula)"],
+      ["Domains", Q, "pouncebrowser.com/.app free. pounce.com/.app/.dev/.so and getpounce.app taken"],
+      ["App Store", Y, "No Mac app; iOS has \"Pounce: Adopt a pet\" and a tile game"],
+      ["Search", Q, "Pounce Technologies (ex-Slyce, a shell company), pounce.nvim; no browser"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO"]],
+    icon: "<b>A cat mid-leap in one line,</b> or a paw. Swap the CRT R for a crouched cat in sunset scanlines." },
+  { id: "zwoop", name: "Zwoop", say: "ZWOOP", kind: "coined", top: 3,
+    why: "The sound a sidebar makes sliding in. Says motion without saying speed.",
+    spread: "A made-up word you'd only find through us, with a Z that's already a swoosh. \"Zwoop it to a Space.\"",
+    rows: [["GitHub", Y, "zwoopbrowser, zwoop-browser, zwoophq free; bare zwoop is a user"],
+      ["Cask", Y, "zwoop free"],
+      ["Domains", Y, "zwoop.dev, zwoop.so, getzwoop.app, zwoopbrowser.com/.app free. zwoop.com/.app taken"],
+      ["App Store", Q, "No Mac app; an iPhone loyalty-card app called Zwoop (Zwoop Inc, 2025)"],
+      ["Search", Y, "Only that iPhone app and a 5-star GitHub repo; \"zwoop browser\" is empty"],
+      ["Trademark", Q, "Not checked; Zwoop Inc may have filed"]],
+    icon: "<b>A Z whose bottom stroke swoops into an arc,</b> like a sidebar sliding in. Works at 16 px." },
+  { id: "zing", name: "Zing", say: "ZING", kind: "real word",
+    why: "Energy and a little sass. Small, sharp, and it rhymes with nothing boring.",
+    spread: "It's a comeback (\"zing!\") as much as a name: playful in tweets and fine on a billboard.",
+    rows: [["GitHub", Q, "zingbrowser, zing-browser free; zinghq is an org"],
+      ["Cask", Y, "zing free"],
+      ["Domains", N, "zingbrowser.app free only. zing.com/.app/.dev/.so, zingbrowser.com and getzing.app taken"],
+      ["App Store", Y, "No Mac app named Zing"],
+      ["Search", Q, "Zing is VNG's media brand in Vietnam (Zing MP3) and ZingChart; no browser"],
+      ["Trademark", Q, "Not checked; VNG likely holds Zing in Asia"]],
+    icon: "<b>A lightning bolt</b> cut from sunset scanlines. The most obvious mark here, maybe too obvious." },
+  { id: "zippy", name: "Zippy", say: "ZIP-ee", kind: "real word",
+    why: "Quick and cheerful. Says \"fast\" with a smile instead of a spec sheet.",
+    spread: "Cute and easy to say for anyone, but it reads more friendly than cool.",
+    rows: [["GitHub", Y, "zippybrowser, zippy-browser, zippyhq free; bare zippy is a user"],
+      ["Cask", Y, "zippy free"],
+      ["Domains", Y, "zippy.so, zippybrowser.com/.app free. zippy.com/.app/.dev and getzippy.app taken"],
+      ["App Store", Q, "Mac: Zippy Tools, ZippyMind unzip, ZippyCue"],
+      ["Search", Q, "Zippyshare (a defunct file host) and the Rainbow puppet; no browser"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO"]],
+    icon: "<b>A zipper pull</b> opening a page, or a Z with a speed tail." },
+  { id: "whoosh", name: "Whoosh", say: "WOOSH", kind: "real word",
+    why: "The sound of speed itself. Pages and tabs going whoosh.",
+    spread: "Already the sound people make for something fast. Strong for video and sound design.",
+    rows: [["GitHub", Y, "whooshbrowser, whoosh-browser, whooshhq free; bare whoosh is a user"],
+      ["Cask", Y, "whoosh free"],
+      ["Domains", Y, "whoosh.so, whooshbrowser.com/.app free. whoosh.com/.app/.dev and getwhoosh.app taken"],
+      ["App Store", Y, "No Mac app"],
+      ["Search", Q, "Whoosh, a big Russian scooter-rental app; Python's Whoosh search library"],
+      ["Trademark", Q, "Not checked; the scooter company holds it in Russia"]],
+    icon: "<b>Three wind strokes curling at the ends.</b> Hard to own: it looks like every weather icon." },
+  { id: "zoink", name: "Zoink", say: "ZOYNK", kind: "coined",
+    why: "A cartoon sound effect: something happening fast and a bit chaotic.",
+    spread: "Cartoon energy and a funny word, though it borrows Shaggy's \"Zoinks!\" from Scooby-Doo.",
+    rows: [["GitHub", Y, "zoinkbrowser, zoink-browser, zoinkhq free; bare zoink is a user"],
+      ["Cask", Y, "zoink free"],
+      ["Domains", Y, "zoink.so, getzoink.app, zoinkbrowser.com/.app free. zoink.com/.app/.dev taken"],
+      ["App Store", Y, "No Mac app"],
+      ["Search", Q, "Small games (Zoink! Bounce Brigade); Zoink Games, a Swedish studio; Scooby-Doo's catchphrase"],
+      ["Trademark", Q, "Not checked; Warner's ties to \"Zoinks\" are worth a look"]],
+    icon: "<b>A zigzag line ending in a spark,</b> like a pointer jumping between tabs." },
+  { id: "swoop", name: "Swoop", say: "SWOOP", kind: "real word",
+    why: "A bird diving to grab exactly what it wants. Motion with aim.",
+    spread: "A good verb (\"swoop in\") with a bird mascot, but it's a common word, so it's hard to own.",
+    rows: [["GitHub", Y, "swoopbrowser, swoop-browser, swoophq free; bare swoop is a user"],
+      ["Cask", Y, "swoop free"],
+      ["Domains", Q, "swoopbrowser.com/.app free. swoop.com/.app/.dev/.so and getswoop.app taken"],
+      ["App Store", Q, "Mac: \"swoop - notch shelf & music\""],
+      ["Search", N, "Swoop-Web, a small Windows browser on SourceForge; Swoop Analytics; Swoop the airline"],
+      ["Trademark", Q, "Not checked; WestJet's Swoop airline held the mark"]],
+    icon: "<b>A U-shaped dive with an arrowhead,</b> or a swallow in flight." },
+  { id: "bonk", name: "Bonk", say: "BONK", kind: "real word / meme",
+    why: "The cartoon bonk: blunt, funny, impossible to say without smiling.",
+    spread: "The most meme-native word here, but the meme brings baggage: the \"go to horny jail\" dog and the BONK memecoin.",
+    rows: [["GitHub", Y, "bonkbrowser, bonk-browser, bonkhq free; bare bonk is a user"],
+      ["Cask", Y, "bonk free"],
+      ["Domains", Y, "bonk.so, getbonk.app, bonkbrowser.com/.app free. bonk.com/.app/.dev taken"],
+      ["App Store", Q, "No Mac app; many small iOS Bonk apps (skate tracker, notifications, games)"],
+      ["Search", N, "BONK, a large Solana memecoin, dominates; the bonk meme"],
+      ["Trademark", Q, "Not checked at USPTO/EUIPO"]],
+    icon: "<b>A mallet with impact sparks.</b> Funny, but it's a joke about hitting things." },
+  { id: "whiz", name: "Whiz", say: "WIZ", kind: "real word",
+    why: "Fast and clever, as in \"a whiz at it\". The tab-wrangling expert.",
+    spread: "Short and a natural verb (\"whiz through tabs\"), but it sounds like Wiz (the security giant) and is UK slang for peeing.",
+    rows: [["GitHub", Y, "whizbrowser, whiz-browser, whizhq free; bare whiz is a user"],
+      ["Cask", Y, "whiz free"],
+      ["Domains", Y, "getwhiz.app, whizbrowser.com/.app free. whiz.com/.app/.dev/.so taken"],
+      ["App Store", Q, "Mac: WhizWind; iOS: G-Whizz!, a Google-apps browser"],
+      ["Search", N, "Sounds the same as Wiz, the cloud-security company Google agreed to buy"],
+      ["Trademark", Q, "Not checked; Wiz's marks are close in sound"]],
+    icon: "<b>A dial with its needle flicking right</b> and speed lines behind it." },
+  { id: "spry", name: "Spry", say: "SPRY", kind: "real word",
+    why: "Light on its feet, nimble. Fits a browser that's lighter than Chrome.",
+    spread: "A smart word rather than a loud one. Fun fact: Spry, Inc. made Internet in a Box, one of the first browser bundles (1994).",
+    rows: [["GitHub", Q, "sprybrowser, spry-browser free; spryhq is an org"],
+      ["Cask", Y, "spry free"],
+      ["Domains", N, "sprybrowser.app free only. spry.com/.app/.dev/.so, sprybrowser.com and getspry.app taken"],
+      ["App Store", Y, "No Mac app"],
+      ["Search", Q, "Adobe's old Spry framework, SPRY physical-therapy software, Spry+ sports app"],
+      ["Trademark", Q, "Not checked; several Spry companies in software"]],
+    icon: "<b>A springy line bouncing off the ground</b> with a dot, like a hop." },
+  { id: "fling", name: "Fling", say: "FLING", kind: "real word",
+    why: "Throw a tab to a Space, flick a link to the sidebar: the gesture is the brand.",
+    spread: "A strong gesture verb (\"fling it over\"), but it also means a short romance, so expect jokes.",
+    rows: [["GitHub", Y, "flingbrowser, fling-browser, flinghq free; bare fling is a user"],
+      ["Cask", Y, "fling free"],
+      ["Domains", Q, "flingbrowser.com/.app free. fling.com/.app/.dev/.so and getfling.app taken"],
+      ["App Store", Q, "Mac: \"Fling - Quick Capture Notes\", \"Fling Files\""],
+      ["Search", N, "Amazon Fling (Fire TV casting API), a 2015 social app, a puzzle game; fling.com is a dating site"],
+      ["Trademark", Q, "Not checked; Amazon uses Fling for an API"]],
+    icon: "<b>A ball flying off a slingshot arc</b> with a dotted trail." },
+  { id: "gust", name: "Gust", say: "GUST", kind: "real word",
+    why: "A sudden burst of wind: fresh air for the web, calm but with a push.",
+    spread: "Clean and short, but it reads quieter than the others and gust.com is a known startup platform.",
+    rows: [["GitHub", Y, "gustbrowser, gust-browser, gusthq free; bare gust is an org"],
+      ["Cask", Y, "gust free"],
+      ["Domains", Q, "gustbrowser.com/.app free. gust.com/.app/.dev/.so and getgust.app taken"],
+      ["App Store", Y, "No Mac app"],
+      ["Search", N, "Gust, the startup-funding platform (gust.com), ranks first"],
+      ["Trademark", Q, "Not checked; Gust Inc likely holds GUST in software"]],
+    icon: "<b>Two curling wind strokes,</b> the top one tucked like a tab." },
+];
+const cell = { y: "✓", n: "✗", q: "?" };
+document.getElementById("cards").innerHTML = names.map(c => `
+  <div class="c${c.top ? " pick" : ""}">
+    <div class="hero"><div class="mark">${marks[c.id]}</div>
+      <div><div class="word">${c.name}${c.top ? `<span class="badge">#${c.top}</span>` : ""}</div><div class="say">${c.say}<span class="kind">${c.kind}</span></div></div></div>
+    <div class="why">${c.why}</div>
+    <div class="spread"><b>Why it could spread:</b> ${c.spread}</div>
+    <table>${c.rows.map(([k, s, t]) => `<tr><td>${k}</td><td class="${s}">${cell[s]}</td><td>${t}</td></tr>`).join("")}</table>
+    <div class="icon">${c.icon}</div>
+  </div>`).join("");
+</script>
+</body>
+</html>

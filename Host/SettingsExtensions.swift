@@ -57,7 +57,7 @@ final class ExtensionsPaneContent: SettingsPaneContent {
   func sections() -> [SettingsSection] {
     var add = [
       SettingsSearchEntry(
-        title: "Chrome Web Store", detail: "Find extensions to add to Ray", keywords: ["install extension", "add ons", "store"]),
+        title: "Chrome Web Store", detail: "Find extensions to add to Stingray", keywords: ["install extension", "add ons", "store"]),
       SettingsSearchEntry(
         title: "Load unpacked extension", detail: "For developers: a folder with a manifest.json",
         keywords: ["developer mode", "unpacked", "manifest"]),
@@ -273,7 +273,7 @@ final class ExtensionsPaneContent: SettingsPaneContent {
     let store = SettingsButton("Open Web Store") { SettingsPages.open(Self.store) }
     var rows: [NSView] = [SettingsItemRow(
       key: "store", icon: nil, title: "Chrome Web Store",
-      detail: "Add to Chrome installs in Ray.", controls: [store], showsIcon: false)]
+      detail: "Add to Chrome installs in Stingray.", controls: [store], showsIcon: false)]
     linkRowShown = false
     do {
       let choose = SettingsButton("Choose Folder…") { [weak self, weak addList] in self?.chooseFolder(in: addList?.window) }

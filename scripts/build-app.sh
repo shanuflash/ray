@@ -16,7 +16,7 @@ done < "$root/VERSION"
 # accepted only with an EdDSA signature that matches this public key (Branding/sparkle-public-key.txt; the private
 # half lives in the maintainer's login keychain, see CLAUDE.md "Shipping to friends").
 sparkle_dir=$("$root/scripts/fetch-sparkle.sh")
-feed_url="https://github.com/shanuflash/ray/releases/latest/download/appcast.xml"
+feed_url="https://github.com/shanuflash/stingray/releases/latest/download/appcast.xml"
 sparkle_key=$(grep -v '^#' "$root/Branding/sparkle-public-key.txt" | tr -d '[:space:]')
 [[ "$sparkle_key" =~ ^[A-Za-z0-9+/=_]+$ ]] || { echo "error: Branding/sparkle-public-key.txt is malformed" >&2; exit 1; }
 if [[ "$sparkle_key" == REPLACE_* ]]; then
@@ -51,9 +51,9 @@ if [ ! -f "$logos/ray-256.png" ] || [ -n "$(find "$root/Branding/Ray.icon" -newe
   done
 fi
 
-# The alternate app icons (Branding/alternates/<name>.icon, made by tools/alternate-icons.py): each exported once per
+# The alternate app icons (Branding/alternates/<name>.icon; only stingray since 0.15.0): each exported once per
 # change as the artwork alone, 412 px (the 824 of macOS's 1024 icon grid, halved), for Settings' cards and the Dock
-# (Host/AppIcon.swift, DockTile/). Icon Composer's ictool renders them: a second or so for all 24.
+# (Host/AppIcon.swift, DockTile/). Icon Composer's ictool renders them. A PNG whose .icon is gone is removed.
 alts="$root/build/alternates"
 mkdir -p "$alts"
 for icon in "$root"/Branding/alternates/*.icon; do
@@ -62,6 +62,9 @@ for icon in "$root"/Branding/alternates/*.icon; do
     "$ictool" "$icon" --export-image --output-file "$alts/$alt.png" --platform macOS --rendition Default \
       --width 412 --height 412 --scale 1 >/dev/null
   fi
+done
+for png in "$alts"/*.png; do
+  [ -e "$png" ] && [ ! -d "$root/Branding/alternates/$(basename "$png" .png).icon" ] && rm -f "$png"
 done
 
 # The Dock tile plug-in (DockTile/): keeps the chosen icon in the Dock while Ray isn't running. One binary for both
@@ -107,6 +110,7 @@ build() {
     -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
     -o "$app/Contents/MacOS/Ray"
   cp "$root"/Resources/* "$app/Contents/Resources/"
+  rm -rf "$app/Contents/Resources/AppIcons"
   mkdir -p "$app/Contents/Resources/AppIcons"
   cp "$alts"/*.png "$app/Contents/Resources/AppIcons/"
   # The Dock tile plug-in, signed below with the app's identity (inside out, before the app).
@@ -146,6 +150,7 @@ PLUGIN
   <key>CFBundleIdentifier</key><string>$id</string>
   <key>CFBundleName</key><string>$name</string>
   <key>CFBundleDisplayName</key><string>$name</string>
+  <key>LSHasLocalizedDisplayName</key><true/>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$build</string>
@@ -204,6 +209,10 @@ PLUGIN
   <key>NSBluetoothAlwaysUsageDescription</key><string>Websites you allow can connect to Bluetooth devices.</string>
 </dict></plist>
 PLIST
+  # The bundle folder stays Ray.app (installed copies update over their own path, and Sparkle needs the folder name
+  # to match), but Finder, the Dock, Launchpad and Spotlight show the localized display name: the app's name.
+  mkdir -p "$app/Contents/Resources/en.lproj"
+  printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$name" "$name" > "$app/Contents/Resources/en.lproj/InfoPlist.strings"
 
   local fwv="$app/Contents/Frameworks/$fw_name.framework/Versions/$fw_version"
   for lib in "$fwv"/Libraries/*.dylib; do sign "$lib"; done
@@ -226,8 +235,8 @@ PLIST
 
 which=${1:-both}
 if [ "$which" = both ] || [ "$which" = ray ]; then
-  build "$root/build/Ray.app" "$bundle_id" "Ray"
+  build "$root/build/Ray.app" "$bundle_id" "Stingray"
 fi
 if [ "$which" = both ] || [ "$which" = tests ]; then
-  build "$root/build/RayTests.app" "$bundle_id.tests" "Ray Tests" -D RAY_TEST_HOOKS
+  build "$root/build/RayTests.app" "$bundle_id.tests" "Stingray Tests" -D RAY_TEST_HOOKS
 fi

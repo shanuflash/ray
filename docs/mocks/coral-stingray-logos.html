@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coral and Stingray Marks</title>
+<style>
+:root { --desk: #ECECEF; --ink: #1C1C1E; --ink2: #6C6C70; --panel: #fff; --hair: rgba(0,0,0,.08); --scan: .5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk: #0C0C0F; --ink: #F5F5F7; --ink2: #9C9CA4; --panel: #17171B; --hair: rgba(255,255,255,.09); } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+body.noscan { --scan: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 64px; }
+.icon { display: block; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)) drop-shadow(0 2px 4px rgba(0,0,0,.25)); }
+.icon.flat { filter: drop-shadow(0 2px 3px rgba(0,0,0,.3)); }
+.hero { margin: 0 -16px; padding: 40px 16px 36px; text-align: center; color: #fff;
+  background: radial-gradient(900px 420px at 10% 0%, #0E4C6E 0%, transparent 60%), radial-gradient(800px 420px at 95% 100%, #8A2A4E 0%, transparent 60%), #050914; }
+.hero h1 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin: 0 0 22px; }
+.seg { display: inline-flex; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 3px; margin-bottom: 26px; }
+.seg button { appearance: none; border: 0; background: transparent; color: rgba(255,255,255,.75); font: 600 12px/1 -apple-system, system-ui, sans-serif; padding: 8px 14px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: rgba(255,255,255,.92); color: #111; }
+.dock { display: inline-flex; align-items: flex-end; gap: 8px; height: 118px; padding: 10px 14px 12px; border-radius: 24px; margin: 4px;
+  background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.15); max-width: 100%; }
+.dock .d { width: 70px; transition: width .18s cubic-bezier(.2,.8,.2,1); }
+.dock .d svg { width: 100%; height: auto; }
+h2 { font-size: 40px; font-weight: 750; letter-spacing: -.03em; margin: 40px 0 14px; }
+h2.coral { background: linear-gradient(90deg, #FFB13C, #FF6F61 50%, #E23A8A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h2.ray { background: linear-gradient(90deg, #5FE0FF, #6E9BFF 50%, #B8329A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--hair); border-radius: 18px; overflow: hidden; }
+.stage { position: relative; height: 280px; display: flex; align-items: center; justify-content: center; perspective: 900px; }
+.stage .tilt { width: 200px; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.stage .tilt svg { width: 100%; height: auto; }
+.stage .n { position: absolute; top: 12px; left: 14px; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.7); }
+.s-dark { background: radial-gradient(420px 260px at 20% 0%, rgba(90,160,255,.22), transparent 60%), radial-gradient(360px 240px at 100% 100%, rgba(255,90,95,.18), transparent 60%), #0B0A12; }
+.s-light { background: radial-gradient(420px 260px at 0% 0%, #D6E6FF, transparent 60%), radial-gradient(380px 280px at 100% 100%, #FFE1D2, transparent 60%), #F4F2EF; }
+.s-light .n { color: rgba(0,0,0,.5); }
+.cap { padding: 12px 16px 2px; color: var(--ink2); }
+.ladder { display: flex; align-items: flex-end; justify-content: center; gap: 12px; padding: 12px; }
+.ladder .dk { background: #1A1A1F; padding: 7px 9px; border-radius: 10px; display: flex; align-items: flex-end; gap: 10px; }
+@media (max-width: 760px) { .dock .d { width: 50px; } .dock { height: 90px; } .stage .tilt { width: 170px; } }
+@media (prefers-reduced-motion: reduce) { .dock .d, .stage .tilt { transition: none; } }
+</style>
+</head>
+<body class="noscan">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+    <pattern id="scan" width="16" height="16" patternUnits="userSpaceOnUse"><rect y="10" width="16" height="6" fill="#000" opacity=".3"/></pattern>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="bigglow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="30" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="40"/></filter>
+
+    <linearGradient id="coralG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#E23A8A"/><stop offset=".5" stop-color="#FF6F61"/><stop offset="1" stop-color="#FFC36B"/></linearGradient>
+    <linearGradient id="coralD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB13C"/><stop offset=".5" stop-color="#FF6F61"/><stop offset="1" stop-color="#D23A7A"/></linearGradient>
+    <linearGradient id="deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A3E63"/><stop offset="1" stop-color="#03142A"/></linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0C5A6E"/><stop offset="1" stop-color="#062236"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140B3D"/><stop offset=".42" stop-color="#4A1C72"/><stop offset=".6" stop-color="#C33B6E"/><stop offset=".64" stop-color="#FF7A55"/><stop offset=".641" stop-color="#0A1D44"/><stop offset="1" stop-color="#051230"/></linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE58A"/><stop offset=".5" stop-color="#FF9A4C"/><stop offset="1" stop-color="#FF4F6E"/></linearGradient>
+    <mask id="sunmask"><rect width="1024" height="1024" fill="#fff"/>
+      <rect y="470" width="1024" height="8" fill="#000"/><rect y="500" width="1024" height="12" fill="#000"/><rect y="534" width="1024" height="16" fill="#000"/><rect y="572" width="1024" height="20" fill="#000"/><rect y="612" width="1024" height="24" fill="#000"/><rect y="641" width="1024" height="400" fill="#000"/></mask>
+    <radialGradient id="petal" cx=".5" cy=".15" r=".9"><stop offset="0" stop-color="#FFE3B8"/><stop offset=".45" stop-color="#FF7F6E"/><stop offset="1" stop-color="#C2306E"/></radialGradient>
+    <radialGradient id="brain" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#FFC58A"/><stop offset=".55" stop-color="#FF6F61"/><stop offset="1" stop-color="#A12A5E"/></radialGradient>
+
+    <linearGradient id="ocean" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#05405F"/><stop offset="1" stop-color="#020E22"/></linearGradient>
+    <linearGradient id="rayG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC23D"/><stop offset=".55" stop-color="#FF5A5F"/><stop offset="1" stop-color="#B8329A"/></linearGradient>
+    <linearGradient id="raySky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB13C"/><stop offset=".5" stop-color="#FF4F6E"/><stop offset="1" stop-color="#7A2AA8"/></linearGradient>
+    <linearGradient id="below" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9BEBFF"/><stop offset=".3" stop-color="#1D8FC0"/><stop offset=".75" stop-color="#073A62"/><stop offset="1" stop-color="#021529"/></linearGradient>
+    <pattern id="bands" width="1024" height="34" patternUnits="userSpaceOnUse"><rect width="1024" height="22" fill="#fff"/></pattern>
+    <mask id="bandmask"><rect width="1024" height="1024" fill="url(#bands)"/></mask>
+
+    <path id="ray" d="M512 300 C584 300 744 418 806 500 C720 536 622 584 566 640 C584 658 566 688 536 684 L512 692 L488 684 C458 688 440 658 458 640 C402 584 304 536 218 500 C280 418 440 300 512 300 Z"/>
+    <path id="tail" d="M512 684 C516 744 532 806 568 866"/>
+    <g id="eyes"><circle cx="486" cy="372" r="9"/><circle cx="538" cy="372" r="9"/></g>
+    <g id="branch" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M512 880 L512 640"/><path d="M512 640 C512 560 440 540 430 460"/><path d="M512 640 C512 560 590 540 600 450"/>
+      <path d="M430 460 C425 400 380 380 370 320"/><path d="M430 460 C440 410 480 390 485 340"/><path d="M600 450 C600 400 560 370 555 320"/><path d="M600 450 C610 400 660 380 670 330"/>
+      <path d="M512 720 C470 700 400 680 370 610"/><path d="M370 610 C350 570 320 550 305 495"/><path d="M370 610 C380 570 400 550 405 520"/>
+      <path d="M512 740 C560 720 640 700 672 620"/><path d="M672 620 C690 570 720 550 735 495"/><path d="M672 620 C665 580 640 560 630 530"/>
+    </g>
+  </defs>
+
+  <!-- tile chrome: overlay + border, used by each symbol -->
+  <symbol id="chrome" viewBox="0 0 1024 1024"><g clip-path="url(#tile)"><rect width="1024" height="1024" fill="url(#scan)" style="opacity:var(--scan)"/><rect width="1024" height="1024" fill="url(#sheen)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#fff" stroke-opacity=".15" stroke-width="3"/></symbol>
+
+  <!-- ===== CORAL ===== -->
+  <symbol id="c1" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#deep)"/><circle cx="512" cy="560" r="330" fill="#FF6F61" opacity=".25" filter="url(#soft)"/>
+    <use href="#branch" stroke="url(#coralG)" stroke-width="46" filter="url(#glow)"/>
+    <g fill="#FFE3B8"><circle cx="370" cy="320" r="10"/><circle cx="485" cy="340" r="9"/><circle cx="555" cy="320" r="10"/><circle cx="670" cy="330" r="9"/><circle cx="305" cy="495" r="8"/><circle cx="735" cy="495" r="8"/></g>
+  </g><use href="#chrome"/></symbol>
+
+  <symbol id="c2" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#teal)"/><circle cx="512" cy="512" r="300" fill="#FF6F61" opacity=".28" filter="url(#soft)"/>
+    <g id="petals" filter="url(#glow)"></g>
+    <circle cx="512" cy="512" r="60" fill="#FFE29A" filter="url(#bigglow)"/><circle cx="512" cy="512" r="26" fill="#fff"/>
+  </g><use href="#chrome"/></symbol>
+
+  <symbol id="c3" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#sky)"/><circle cx="512" cy="560" r="300" fill="#FF5A5F" opacity=".35" filter="url(#soft)"/>
+    <circle cx="512" cy="540" r="210" fill="url(#sun)" mask="url(#sunmask)"/>
+    <path d="M100 680 H924" stroke="#FF9A6A" stroke-width="3" opacity=".6"/>
+    <g transform="translate(512 940) scale(.78) translate(-512 -880)"><use href="#branch" stroke="#14061F" stroke-width="54"/></g>
+  </g><use href="#chrome"/></symbol>
+
+  <symbol id="c4" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#deep)"/><circle cx="512" cy="540" r="320" fill="#FF6F61" opacity=".3" filter="url(#soft)"/>
+    <clipPath id="brainclip"><circle cx="512" cy="530" r="250"/></clipPath>
+    <circle cx="512" cy="530" r="250" fill="url(#brain)"/>
+    <g id="brainlines" clip-path="url(#brainclip)" fill="none" stroke="#7A1E4E" stroke-width="16" stroke-linecap="round" opacity=".75"></g>
+    <circle cx="512" cy="530" r="250" fill="none" stroke="#FFD2B0" stroke-opacity=".4" stroke-width="5"/>
+  </g><use href="#chrome"/></symbol>
+
+  <symbol id="c5" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#coralD)"/><circle cx="512" cy="300" r="300" fill="#FFE08A" opacity=".4" filter="url(#soft)"/>
+    <g id="fan" fill="none" stroke="#fff" stroke-linecap="round"></g>
+  </g><use href="#chrome"/></symbol>
+
+  <!-- ===== STINGRAY ===== -->
+  <symbol id="r1" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#ocean)"/>
+    <g fill="#9BEBFF" opacity=".16" filter="url(#soft)"><ellipse cx="300" cy="260" rx="160" ry="60"/><ellipse cx="720" cy="330" rx="140" ry="50"/><ellipse cx="420" cy="780" rx="200" ry="60"/></g>
+    <g transform="rotate(-22 512 520)">
+      <use href="#tail" fill="none" stroke="url(#rayG)" stroke-width="14" stroke-linecap="round"/>
+      <use href="#ray" fill="url(#rayG)" filter="url(#glow)"/>
+      <use href="#eyes" fill="#3A0E3A"/>
+      <g fill="#fff" opacity=".5"><circle cx="512" cy="450" r="8"/><circle cx="470" cy="490" r="6"/><circle cx="554" cy="490" r="6"/><circle cx="512" cy="530" r="5"/></g>
+    </g>
+  </g><use href="#chrome"/></symbol>
+
+  <symbol id="r2" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#raySky)"/><circle cx="330" cy="280" r="280" fill="#FFE08A" opacity=".35" filter="url(#soft)"/>
+    <g transform="translate(512 512) scale(1.12) translate(-512 -490)">
+      <use href="#tail" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/><use href="#ray" fill="#fff"/><use href="#eyes" fill="#D23A6E"/></g>
+  </g><use href="#chrome"/></symbol>
+
+  <symbol id="r3" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#120A2A"/><circle cx="560" cy="460" r="320" fill="#B8329A" opacity=".35" filter="url(#soft)"/>
+    <g transform="rotate(40 512 512) translate(0 40)">
+      <g transform="translate(0 150)" opacity=".12"><use href="#ray" fill="url(#rayG)"/></g>
+      <g transform="translate(0 76)" opacity=".28"><use href="#ray" fill="url(#rayG)"/></g>
+      <use href="#tail" fill="none" stroke="url(#rayG)" stroke-width="14" stroke-linecap="round"/>
+      <use href="#ray" fill="url(#rayG)" filter="url(#glow)"/>
+      <use href="#eyes" fill="#3A0E3A"/>
+    </g>
+  </g><use href="#chrome"/></symbol>
+
+  <symbol id="r4" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#0B0816"/><circle cx="512" cy="500" r="320" fill="#FF5A5F" opacity=".3" filter="url(#soft)"/>
+    <g transform="translate(512 512) scale(1.18) translate(-512 -490)" filter="url(#glow)">
+      <g mask="url(#bandmask)"><use href="#ray" fill="url(#rayG)"/></g>
+      <use href="#tail" fill="none" stroke="url(#rayG)" stroke-width="14" stroke-linecap="round"/>
+    </g>
+  </g><use href="#chrome"/></symbol>
+
+  <symbol id="r5" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#below)"/>
+    <ellipse cx="512" cy="140" rx="360" ry="130" fill="#fff" opacity=".55" filter="url(#soft)"/>
+    <g fill="#fff" opacity=".09"><path d="M380 100 L260 924 L330 924 Z"/><path d="M500 100 L470 924 L560 924 Z"/><path d="M620 100 L700 924 L780 924 Z"/><path d="M720 100 L900 924 L924 860 Z"/></g>
+    <g transform="translate(512 480) scale(1.15) translate(-512 -480)">
+      <use href="#tail" fill="none" stroke="#04111E" stroke-width="16" stroke-linecap="round"/><use href="#ray" fill="#04111E"/>
+      <use href="#ray" fill="none" stroke="#9BEBFF" stroke-opacity=".35" stroke-width="4"/></g>
+  </g><use href="#chrome"/></symbol>
+</svg>
+
+<div class="wrap">
+  <section class="hero">
+    <h1>Coral and Stingray</h1>
+    <div class="seg" role="group" aria-label="Scanlines"><button data-scan="off" aria-pressed="true">Clean</button><button data-scan="on" aria-pressed="false">Scanlines</button></div>
+    <div><div class="dock" data-set="c"></div></div>
+    <div><div class="dock" data-set="r"></div></div>
+  </section>
+  <h2 class="coral">Coral</h2><div class="grid" id="coral"></div>
+  <h2 class="ray">Stingray</h2><div class="grid" id="stingray"></div>
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+// coral polyp petals
+const petals = document.getElementById("petals");
+for (const [n, cy, rx, ry, off, op] of [[8, 360, 62, 140, 0, 1], [8, 410, 40, 92, 22.5, .9]])
+  for (let i = 0; i < n; i++) { const e = document.createElementNS(NS, "ellipse");
+    Object.entries({ cx: 512, cy, rx, ry, fill: "url(#petal)", opacity: op, transform: `rotate(${i * 360 / n + off} 512 512)` }).forEach(([k, v]) => e.setAttribute(k, v)); petals.appendChild(e); }
+// brain coral meanders
+const brain = document.getElementById("brainlines");
+for (let y = 300, k = 0; y <= 770; y += 46, k++) { let d = `M240 ${y}`;
+  for (let x = 240; x <= 790; x += 10) d += ` L${x} ${(y + 16 * Math.sin(x / 34 + k * 1.3)).toFixed(1)}`;
+  const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); brain.appendChild(p); }
+// sea fan: radial ribs + arcs from a base point
+const fan = document.getElementById("fan"), cx = 512, cy = 800, R = [150, 250, 350, 430];
+const pt = (r, a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+for (let a = 200; a <= 340; a += 14) { const [x, y] = pt(440, a), l = document.createElementNS(NS, "line");
+  Object.entries({ x1: cx, y1: cy, x2: x, y2: y, "stroke-width": 16, opacity: .9 }).forEach(([k, v]) => l.setAttribute(k, v)); fan.appendChild(l); }
+R.forEach((r, i) => { const [x1, y1] = pt(r, 200), [x2, y2] = pt(r, 340), p = document.createElementNS(NS, "path");
+  p.setAttribute("d", `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`); p.setAttribute("stroke-width", i === R.length - 1 ? 30 : 12); p.setAttribute("opacity", i === R.length - 1 ? 1 : .7); fan.appendChild(p); });
+const base = document.createElementNS(NS, "circle"); Object.entries({ cx, cy, r: 34, fill: "#fff", stroke: "none" }).forEach(([k, v]) => base.setAttribute(k, v)); fan.appendChild(base);
+
+const use = (id, cls = "icon", size) => `<svg class="${cls}" viewBox="0 0 1024 1024" ${size ? `width="${size}" height="${size}"` : ""} role="img" aria-label="${id}"><use href="#${id}"/></svg>`;
+const sets = {
+  coral: [["c1", "Branch", "A branching coral glowing in deep water."], ["c2", "Polyp", "A coral polyp opening like a flower."],
+    ["c3", "Reef sunset", "Coral silhouetted against the striped CRT sun."], ["c4", "Brain coral", "A warm sphere of meandering ridges."],
+    ["c5", "Sea fan", "A fan coral whose ribs spread like rays."]],
+  stingray: [["r1", "Glide", "A sunset ray gliding through dappled light."], ["r2", "Mark", "The ray as one flat white shape."],
+    ["r3", "Swim", "The ray in motion, leaving echoes behind."], ["r4", "Scanline", "The ray built from Neon CRT scanlines."],
+    ["r5", "From below", "The ray seen from beneath, against the sunlit surface."]],
+};
+for (const [key, items] of Object.entries(sets))
+  document.getElementById(key).innerHTML = items.map(([id, name, cap], i) => `
+    <div class="card"><div class="stage ${i % 2 ? "s-light" : "s-dark"}"><span class="n">${name}</span><div class="tilt">${use(id)}</div></div>
+      <div class="cap">${cap}</div>
+      <div class="ladder">${[64, 32, 16].map(s => use(id, "icon flat", s)).join("")}<div class="dk">${[48, 32, 16].map(s => use(id, "icon flat", s)).join("")}</div></div></div>`).join("");
+document.querySelectorAll(".dock").forEach(dk => { const ids = dk.dataset.set === "c" ? ["c1", "c2", "c3", "c4", "c5"] : ["r1", "r2", "r3", "r4", "r5"];
+  dk.innerHTML = ids.map(id => `<div class="d">${use(id, "icon flat")}</div>`).join(""); });
+
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!reduce) {
+  document.querySelectorAll(".dock").forEach(dock => { const items = [...dock.children], base = () => (innerWidth <= 760 ? 50 : 70);
+    dock.onmousemove = e => items.forEach(it => { const r = it.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2));
+      it.style.width = base() * (1 + .6 * Math.max(0, 1 - d / 160)) + "px"; });
+    dock.onmouseleave = () => items.forEach(it => (it.style.width = base() + "px")); });
+  document.querySelectorAll(".stage").forEach(st => { const t = st.querySelector(".tilt");
+    st.onmousemove = e => { const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      t.style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 18}deg) scale(1.04)`; };
+    st.onmouseleave = () => (t.style.transform = ""); });
+}
+document.querySelectorAll("[data-scan]").forEach(b => b.onclick = () => {
+  document.body.classList.toggle("noscan", b.dataset.scan === "off"); document.querySelectorAll("[data-scan]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+</script>
+</body>
+</html>

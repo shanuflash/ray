@@ -451,7 +451,7 @@ final class SiteSearchListView: NSView, SettingsWideControl {
       var list = sites
       if let editing, let index = list.firstIndex(where: { $0.keyword == editing }) { list[index] = site } else { list.append(site) }
       guard RaySettings.shared.set(.siteSearches, SiteSearchList(list)) else {
-        editor.problem = "You have as many site searches as Ray keeps (\(SiteSearch.most))."
+        editor.problem = "You have as many site searches as Stingray keeps (\(SiteSearch.most))."
         paneNeedsLayout(from: self)
         return
       }

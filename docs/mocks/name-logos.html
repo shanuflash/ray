@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name Logo Mocks</title>
+<style>
+:root { --desk: #ECECEF; --ink: #1C1C1E; --ink2: #6C6C70; --panel: #fff; --hair: rgba(0,0,0,.08); --scan: .55; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk: #0C0C0F; --ink: #F5F5F7; --ink2: #9C9CA4; --panel: #17171B; --hair: rgba(255,255,255,.09); } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+body.noscan { --scan: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px 64px; }
+.icon { display: block; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)) drop-shadow(0 2px 4px rgba(0,0,0,.25)); }
+.icon.flat { filter: drop-shadow(0 2px 3px rgba(0,0,0,.3)); }
+
+/* hero */
+.hero { position: relative; overflow: hidden; margin: 0 -16px; padding: 46px 16px 40px; text-align: center; color: #fff;
+  background: radial-gradient(900px 420px at 15% 0%, #3B1C7A 0%, transparent 60%), radial-gradient(800px 420px at 90% 100%, #7A1F4E 0%, transparent 60%), radial-gradient(700px 400px at 55% 40%, #0E2A66 0%, transparent 65%), #07060F; }
+.hero h1 { font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin: 0 0 6px; }
+.hero p { margin: 0 auto 26px; color: rgba(255,255,255,.66); max-width: 620px; }
+.controls { display: inline-flex; gap: 8px; margin-bottom: 30px; flex-wrap: wrap; justify-content: center; }
+.seg { display: inline-flex; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 3px; }
+.seg button { appearance: none; border: 0; background: transparent; color: rgba(255,255,255,.75); font: 600 12px/1 -apple-system, system-ui, sans-serif; padding: 8px 14px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: rgba(255,255,255,.92); color: #111; }
+.dock { display: inline-flex; align-items: flex-end; gap: 10px; height: 150px; padding: 12px 16px 14px; border-radius: 26px;
+  background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.15); max-width: 100%; }
+.dock .d { width: 84px; position: relative; transition: width .18s cubic-bezier(.2,.8,.2,1); }
+.dock .d svg { width: 100%; height: auto; }
+.dock .d span { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -4px); background: rgba(30,30,34,.85); color: #fff; font-size: 12px; padding: 3px 9px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .12s; white-space: nowrap; }
+.dock .d:hover span { opacity: 1; }
+.dock .d::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.75); transform: translateX(-50%); }
+
+/* cards */
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink2); margin: 36px 0 12px; font-weight: 600; }
+.card { background: var(--panel); border: 1px solid var(--hair); border-radius: 18px; overflow: hidden; margin-bottom: 18px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 20px 24px 14px; flex-wrap: wrap; }
+.wm { font-size: 56px; line-height: 1; }
+.idea { color: var(--ink2); max-width: 520px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; }
+.stage { position: relative; height: 300px; display: flex; align-items: center; justify-content: center; perspective: 900px; }
+.stage .tag { position: absolute; top: 14px; left: 16px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+.stage .tilt { width: 220px; transition: transform .25s cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; }
+.stage .tilt svg { width: 100%; height: auto; }
+.stage .note { position: absolute; bottom: 12px; left: 16px; right: 16px; font-size: 12px; color: rgba(255,255,255,.6); }
+.s-dark { background: radial-gradient(500px 300px at 20% 0%, rgba(120,80,255,.25), transparent 60%), radial-gradient(400px 260px at 100% 100%, rgba(255,90,95,.18), transparent 60%), #0B0A12; }
+.s-light { background: radial-gradient(500px 280px at 0% 0%, #D6E6FF, transparent 60%), radial-gradient(420px 300px at 100% 100%, #FFE1D2, transparent 60%), #F4F2EF; }
+.s-light .tag { color: rgba(0,0,0,.45); } .s-light .note { color: rgba(0,0,0,.55); }
+.ladder { display: flex; align-items: flex-end; justify-content: center; gap: 22px; padding: 16px 12px; border-top: 1px solid var(--hair); }
+.ladder .g { display: flex; align-items: flex-end; gap: 14px; }
+.ladder .g + .g { padding-left: 22px; border-left: 1px solid var(--hair); }
+.ladder .dk { background: #1A1A1F; padding: 8px 10px; border-radius: 10px; display: flex; align-items: flex-end; gap: 12px; }
+
+/* wordmarks */
+.w-otto { font-family: Futura, "Avenir Next", sans-serif; font-weight: 700; letter-spacing: .14em; }
+.w-nami { font-family: "Avenir Next", Avenir, sans-serif; font-weight: 300; letter-spacing: -.01em; }
+.w-juno { font-family: "Avenir Next", Avenir, sans-serif; font-weight: 800; letter-spacing: -.03em; }
+.w-sway { font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; font-weight: 800; font-style: italic; letter-spacing: -.04em; }
+.w-vega { font-family: "Avenir Next", Avenir, sans-serif; font-weight: 200; letter-spacing: .42em; padding-left: .42em; }
+.grad { background: linear-gradient(90deg, #FFB13C, #FF5A5F 45%, #B8329A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+@media (max-width: 760px) { .pair { grid-template-columns: 1fr; } .stage { height: 250px; } .stage .tilt { width: 170px; } .dock .d { width: 52px; } .dock { height: 100px; gap: 6px; } .wm { font-size: 44px; } }
+@media (prefers-reduced-motion: reduce) { .dock .d, .stage .tilt { transition: none; } }
+</style>
+</head>
+<body>
+
+<!-- ===== shared art ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+    <pattern id="scan" width="16" height="16" patternUnits="userSpaceOnUse"><rect y="10" width="16" height="6" fill="#000" opacity=".32"/></pattern>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="bigglow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="34" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="40"/></filter>
+    <linearGradient id="sunset" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC23D"/><stop offset=".5" stop-color="#FF5A5F"/><stop offset="1" stop-color="#B8329A"/></linearGradient>
+    <linearGradient id="sunsetV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC23D"/><stop offset=".55" stop-color="#FF5A5F"/><stop offset="1" stop-color="#E23A8A"/></linearGradient>
+
+    <!-- Otto -->
+    <linearGradient id="o-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1150"/><stop offset="1" stop-color="#0A0718"/></linearGradient>
+    <radialGradient id="o-bloom" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#7A3BD0" stop-opacity=".7"/><stop offset="1" stop-color="#7A3BD0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="o-left" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD25A"/><stop offset="1" stop-color="#FF6A4F"/></linearGradient>
+    <linearGradient id="o-right" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4F7E"/><stop offset="1" stop-color="#A62FB8"/></linearGradient>
+    <radialGradient id="o-lens" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#FFE9B5"/><stop offset="1" stop-color="#FF9A5A"/></radialGradient>
+
+    <!-- Nami -->
+    <linearGradient id="n-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140B3D"/><stop offset=".42" stop-color="#4A1C72"/><stop offset=".6" stop-color="#C33B6E"/><stop offset=".64" stop-color="#FF7A55"/><stop offset=".641" stop-color="#0A1D44"/><stop offset="1" stop-color="#051230"/></linearGradient>
+    <linearGradient id="n-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE58A"/><stop offset=".5" stop-color="#FF9A4C"/><stop offset="1" stop-color="#FF4F6E"/></linearGradient>
+    <mask id="n-sunmask"><rect width="1024" height="1024" fill="#fff"/>
+      <rect y="470" width="1024" height="8" fill="#000"/><rect y="500" width="1024" height="12" fill="#000"/><rect y="534" width="1024" height="16" fill="#000"/><rect y="572" width="1024" height="20" fill="#000"/><rect y="612" width="1024" height="24" fill="#000"/><rect y="641" width="1024" height="400" fill="#000"/></mask>
+    <linearGradient id="n-wave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2FDFF"/><stop offset=".35" stop-color="#6FD6F6"/><stop offset="1" stop-color="#0D3F7A"/></linearGradient>
+    <linearGradient id="n-ocean" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#062A55"/><stop offset="1" stop-color="#0C6A92"/></linearGradient>
+    <linearGradient id="n-n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9AF4FF"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#7CC8FF"/></linearGradient>
+
+    <!-- Juno -->
+    <linearGradient id="j-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1D0F42"/><stop offset="1" stop-color="#070512"/></linearGradient>
+    <clipPath id="j-planet"><circle cx="512" cy="520" r="224"/></clipPath>
+    <radialGradient id="j-shade" cx=".36" cy=".3" r=".75"><stop offset=".45" stop-color="#0A0520" stop-opacity="0"/><stop offset="1" stop-color="#0A0520" stop-opacity=".85"/></radialGradient>
+    <linearGradient id="j-orbit" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/></linearGradient>
+    <clipPath id="j-front"><rect x="0" y="520" width="1024" height="504"/></clipPath>
+    <clipPath id="j-back"><rect x="0" y="0" width="1024" height="520"/></clipPath>
+
+    <!-- Sway -->
+    <linearGradient id="s-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB13C"/><stop offset=".5" stop-color="#FF4F6E"/><stop offset="1" stop-color="#8E2AA8"/></linearGradient>
+    <linearGradient id="s-blade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="s-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B0F2E"/><stop offset="1" stop-color="#0E0614"/></linearGradient>
+
+    <!-- Vega -->
+    <radialGradient id="v-bg" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#1E3488"/><stop offset=".55" stop-color="#0A1238"/><stop offset="1" stop-color="#03050F"/></radialGradient>
+    <radialGradient id="v-star" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#E3F2FF"/><stop offset="1" stop-color="#6E9BFF"/></radialGradient>
+    <radialGradient id="v-fringe" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FF5A9A" stop-opacity=".7"/><stop offset="1" stop-color="#FF5A9A" stop-opacity="0"/></radialGradient>
+    <linearGradient id="v-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FB4FF" stop-opacity=".55"/><stop offset=".7" stop-color="#E3F0FF"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <path id="sparkle" d="M512 170 C532 430 594 492 854 512 C594 532 532 594 512 854 C492 594 430 532 170 512 C430 492 492 430 512 170 Z"/>
+  </defs>
+
+  <!-- ===== OTTO ===== -->
+  <symbol id="otto-a" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#o-bg)"/><circle cx="512" cy="540" r="420" fill="url(#o-bloom)"/>
+    <circle cx="402" cy="512" r="160" fill="none" stroke="url(#o-left)" stroke-width="72" filter="url(#glow)"/>
+    <circle cx="622" cy="512" r="160" fill="none" stroke="url(#o-right)" stroke-width="72" filter="url(#glow)"/>
+    <path d="M512 396 A160 160 0 0 1 512 628 A160 160 0 0 1 512 396 Z" fill="url(#o-lens)" filter="url(#bigglow)"/>
+    <rect width="1024" height="1024" fill="url(#scan)" style="opacity:var(--scan)"/><rect width="1024" height="1024" fill="url(#sheen)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/></symbol>
+
+  <symbol id="otto-l" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#o-bg)"/><circle cx="512" cy="512" r="400" fill="url(#o-bloom)"/>
+    <circle cx="512" cy="512" r="236" fill="none" stroke="url(#sunset)" stroke-width="108" filter="url(#glow)"/>
+    <rect x="300" y="478" width="424" height="68" rx="34" fill="#fff" filter="url(#glow)"/>
+    <rect x="478" y="478" width="68" height="244" rx="34" fill="#fff" filter="url(#glow)"/>
+    <rect width="1024" height="1024" fill="url(#scan)" style="opacity:var(--scan)"/><rect width="1024" height="1024" fill="url(#sheen)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/></symbol>
+
+  <!-- ===== NAMI ===== -->
+  <symbol id="nami-a" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#n-sky)"/>
+    <circle cx="560" cy="560" r="300" fill="#FF5A5F" opacity=".35" filter="url(#soft)"/>
+    <circle cx="560" cy="540" r="200" fill="url(#n-sun)" mask="url(#n-sunmask)"/>
+    <path d="M100 680 H924" stroke="#FF9A6A" stroke-width="3" opacity=".6"/>
+    <path d="M100 924 L100 700 C170 590 290 500 440 478 C590 456 712 520 716 612 C719 676 664 704 622 684 C586 667 592 620 628 614 C584 586 506 602 476 668 C446 736 486 808 580 822 C700 840 820 800 924 760 L924 924 Z" fill="url(#n-wave)"/>
+    <path d="M130 696 C200 600 310 522 448 498 C580 476 690 536 702 610" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".75"/>
+    <circle cx="728" cy="548" r="11" fill="#fff"/><circle cx="756" cy="590" r="8" fill="#fff" opacity=".85"/><circle cx="744" cy="512" r="6" fill="#fff" opacity=".7"/><circle cx="776" cy="560" r="5" fill="#fff" opacity=".6"/>
+    <rect width="1024" height="1024" fill="url(#scan)" style="opacity:var(--scan)"/><rect width="1024" height="1024" fill="url(#sheen)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/></symbol>
+
+  <symbol id="nami-l" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#n-ocean)"/>
+    <circle cx="512" cy="760" r="360" fill="#18B6E0" opacity=".35" filter="url(#soft)"/>
+    <circle cx="748" cy="262" r="54" fill="url(#n-sun)" filter="url(#glow)"/>
+    <path d="M328 732 L328 300 C436 300 588 732 696 732 L696 300" fill="none" stroke="url(#n-n)" stroke-width="98" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+    <rect width="1024" height="1024" fill="url(#scan)" style="opacity:var(--scan)"/><rect width="1024" height="1024" fill="url(#sheen)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/></symbol>
+
+  <!-- ===== JUNO ===== -->
+  <symbol id="juno-a" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#j-bg)"/>
+    <g fill="#fff"><circle cx="220" cy="230" r="4" opacity=".7"/><circle cx="820" cy="210" r="5" opacity=".8"/><circle cx="760" cy="820" r="3" opacity=".6"/><circle cx="200" cy="760" r="4" opacity=".5"/><circle cx="880" cy="440" r="3" opacity=".6"/><circle cx="330" cy="160" r="3" opacity=".5"/></g>
+    <circle cx="512" cy="520" r="300" fill="#FF6A5A" opacity=".28" filter="url(#soft)"/>
+    <g transform="rotate(-18 512 520)"><ellipse cx="512" cy="520" rx="384" ry="96" fill="none" stroke="url(#j-orbit)" stroke-width="12" opacity=".55" clip-path="url(#j-back)"/></g>
+    <g clip-path="url(#j-planet)">
+      <rect x="280" y="290" width="470" height="52" fill="#FFE29A"/><rect x="280" y="342" width="470" height="40" fill="#FFB13C"/><rect x="280" y="382" width="470" height="62" fill="#FF8A4C"/>
+      <rect x="280" y="444" width="470" height="28" fill="#FFCFA0"/><rect x="280" y="472" width="470" height="58" fill="#FF5A5F"/><rect x="280" y="530" width="470" height="44" fill="#E23A8A"/>
+      <rect x="280" y="574" width="470" height="70" fill="#B8329A"/><rect x="280" y="644" width="470" height="110" fill="#6E1F78"/>
+      <ellipse cx="596" cy="598" rx="54" ry="26" fill="#FFD6B8" opacity=".85"/>
+      <circle cx="512" cy="520" r="224" fill="url(#j-shade)"/>
+    </g>
+    <circle cx="512" cy="520" r="224" fill="none" stroke="#FFD2B0" stroke-opacity=".35" stroke-width="5"/>
+    <g transform="rotate(-18 512 520)"><ellipse cx="512" cy="520" rx="384" ry="96" fill="none" stroke="url(#j-orbit)" stroke-width="14" clip-path="url(#j-front)"/>
+      <circle cx="806" cy="582" r="17" fill="#fff" filter="url(#bigglow)"/></g>
+    <rect width="1024" height="1024" fill="url(#scan)" style="opacity:var(--scan)"/><rect width="1024" height="1024" fill="url(#sheen)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/></symbol>
+
+  <symbol id="juno-l" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#j-bg)"/>
+    <circle cx="560" cy="560" r="320" fill="#B8329A" opacity=".35" filter="url(#soft)"/>
+    <path d="M626 300 L626 600 C626 772 400 790 372 640" fill="none" stroke="url(#sunsetV)" stroke-width="104" stroke-linecap="round" filter="url(#glow)"/>
+    <circle cx="410" cy="330" r="64" fill="url(#sunset)" filter="url(#glow)"/>
+    <ellipse cx="410" cy="330" rx="118" ry="28" fill="none" stroke="#fff" stroke-width="10" transform="rotate(-18 410 330)"/>
+    <rect width="1024" height="1024" fill="url(#scan)" style="opacity:var(--scan)"/><rect width="1024" height="1024" fill="url(#sheen)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/></symbol>
+
+  <!-- ===== SWAY ===== -->
+  <symbol id="sway-a" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#s-bg)"/>
+    <circle cx="300" cy="260" r="260" fill="#FFE08A" opacity=".35" filter="url(#soft)"/>
+    <g fill="none" stroke-linecap="round">
+      <g transform="rotate(-9 512 860)" stroke="#fff" stroke-width="54" opacity=".12"><path d="M372 860 C372 650 420 480 566 300"/><path d="M512 860 C512 670 560 520 708 400"/><path d="M652 860 C652 720 690 610 800 520"/></g>
+      <g transform="rotate(-4.5 512 860)" stroke="#fff" stroke-width="54" opacity=".26"><path d="M372 860 C372 650 420 480 566 300"/><path d="M512 860 C512 670 560 520 708 400"/><path d="M652 860 C652 720 690 610 800 520"/></g>
+      <g stroke="url(#s-blade)" stroke-width="58" filter="url(#glow)"><path d="M372 860 C372 650 420 480 566 300"/><path d="M512 860 C512 670 560 520 708 400"/><path d="M652 860 C652 720 690 610 800 520"/></g>
+    </g>
+    <rect width="1024" height="1024" fill="url(#scan)" style="opacity:calc(var(--scan) * .6)"/><rect width="1024" height="1024" fill="url(#sheen)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="3"/></symbol>
+
+  <symbol id="sway-l" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#s-dark)"/>
+    <circle cx="560" cy="520" r="330" fill="#FF4F6E" opacity=".3" filter="url(#soft)"/>
+    <g fill="none" stroke-linecap="round" stroke-width="108">
+      <path transform="translate(-76 0)" d="M692 318 C612 232 372 242 358 372 C344 502 676 512 676 652 C676 792 420 812 336 720" stroke="url(#sunset)" opacity=".14"/>
+      <path transform="translate(-38 0)" d="M692 318 C612 232 372 242 358 372 C344 502 676 512 676 652 C676 792 420 812 336 720" stroke="url(#sunset)" opacity=".32"/>
+      <path d="M692 318 C612 232 372 242 358 372 C344 502 676 512 676 652 C676 792 420 812 336 720" stroke="url(#sunset)" filter="url(#glow)"/>
+    </g>
+    <rect width="1024" height="1024" fill="url(#scan)" style="opacity:var(--scan)"/><rect width="1024" height="1024" fill="url(#sheen)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/></symbol>
+
+  <!-- ===== VEGA ===== -->
+  <symbol id="vega-a" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#v-bg)"/>
+    <g fill="#fff"><circle cx="230" cy="250" r="4" opacity=".6"/><circle cx="790" cy="230" r="3" opacity=".7"/><circle cx="820" cy="770" r="5" opacity=".5"/><circle cx="250" cy="800" r="3" opacity=".6"/><circle cx="700" cy="160" r="2.5" opacity=".6"/><circle cx="160" cy="520" r="3" opacity=".5"/></g>
+    <circle cx="512" cy="512" r="150" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="4"/>
+    <circle cx="512" cy="512" r="258" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="4"/>
+    <circle cx="530" cy="500" r="170" fill="url(#v-fringe)"/>
+    <use href="#sparkle" transform="rotate(45 512 512) translate(512 512) scale(.46) translate(-512 -512)" fill="#CFE4FF" opacity=".7"/>
+    <use href="#sparkle" transform="translate(512 512) scale(.82) translate(-512 -512)" fill="url(#v-star)" filter="url(#bigglow)"/>
+    <circle cx="512" cy="512" r="26" fill="#fff"/>
+    <rect width="1024" height="1024" fill="url(#scan)" style="opacity:var(--scan)"/><rect width="1024" height="1024" fill="url(#sheen)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/></symbol>
+
+  <symbol id="vega-l" viewBox="0 0 1024 1024"><g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#v-bg)"/>
+    <circle cx="512" cy="740" r="260" fill="#6E9BFF" opacity=".35" filter="url(#soft)"/>
+    <path d="M296 268 L512 744 L728 268" fill="none" stroke="url(#v-beam)" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"/>
+    <use href="#sparkle" transform="translate(512 744) scale(.4) translate(-512 -512)" fill="url(#v-star)" filter="url(#bigglow)"/>
+    <rect width="1024" height="1024" fill="url(#scan)" style="opacity:var(--scan)"/><rect width="1024" height="1024" fill="url(#sheen)"/></g>
+    <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/></symbol>
+</svg>
+
+<div class="wrap">
+  <section class="hero">
+    <h1>Five names, ten marks</h1>
+    <p>Each name gets an abstract mark and a letter mark. They all keep the Neon CRT's sunset colours and scanlines, so the family still feels like Ray.</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Mark style"><button data-style="a" aria-pressed="true">Abstract</button><button data-style="l" aria-pressed="false">Letter</button></div>
+      <div class="seg" role="group" aria-label="Scanlines"><button data-scan="on" aria-pressed="true">Scanlines</button><button data-scan="off" aria-pressed="false">Clean</button></div>
+    </div>
+    <div><div class="dock" id="dock"></div></div>
+  </section>
+
+  <h2>The marks</h2>
+  <div id="cards"></div>
+</div>
+
+<script>
+const marks = [
+  { id: "otto", name: "OTTO", wm: "w-otto", idea: "A palindrome, so the mark is a mirror.",
+    a: "Two rings meet, and where they overlap the light gets hottest. It reads as a reflection, or as two eyes: Otto has a face.",
+    l: "An O with a T standing inside it. Turned upside down or mirrored, it's still the same word." },
+  { id: "nami", name: "nami", wm: "w-nami", idea: "Japanese for \"wave\".",
+    a: "A curling wave breaks in front of a striped sunset sun: the CRT's scanlines become the sun's bands.",
+    l: "An N whose diagonal is a swell between two posts, with a small sun rising beside it." },
+  { id: "juno", name: "Juno", wm: "w-juno", idea: "The goddess, and NASA's probe that circles Jupiter.",
+    a: "A banded planet in the sunset palette, with a probe orbiting in front of it. The scanlines become the planet's cloud bands.",
+    l: "A bold J with a small ringed planet at its top." },
+  { id: "sway", name: "sway", wm: "w-sway", idea: "Motion with a little swagger.",
+    a: "Three blades bending in the wind, each leaving a fading trail behind it. It's the only light, warm tile in the set.",
+    l: "A ribbon S with two motion echoes, like a tab sliding into place." },
+  { id: "vega", name: "VEGA", wm: "w-vega", idea: "One of the brightest stars in the night sky.",
+    a: "A four-point star flaring blue-white, with a smaller one behind it and faint halo rings.",
+    l: "Two light beams meet in a V, and a star flares where they touch." },
+];
+const use = (id, cls = "icon", size) => `<svg class="${cls}" viewBox="0 0 1024 1024" ${size ? `width="${size}" height="${size}"` : ""} role="img" aria-label="${id}"><use href="#${id}"/></svg>`;
+
+let style = "a";
+function renderDock() {
+  document.getElementById("dock").innerHTML = marks.map(m => `<div class="d"><span>${m.name}</span>${use(`${m.id}-${style}`, "icon flat")}</div>`).join("");
+  bindDock();
+}
+document.getElementById("cards").innerHTML = marks.map(m => `
+  <div class="card">
+    <div class="head"><div class="wm ${m.wm}"><span class="grad">${m.name}</span></div><div class="idea">${m.idea}</div></div>
+    <div class="pair">
+      <div class="stage s-dark"><span class="tag">Abstract</span><div class="tilt">${use(`${m.id}-a`)}</div><div class="note">${m.a}</div></div>
+      <div class="stage s-light"><span class="tag">Letter</span><div class="tilt">${use(`${m.id}-l`)}</div><div class="note">${m.l}</div></div>
+    </div>
+    <div class="ladder">
+      <div class="g">${[96, 64, 32, 16].map(s => use(`${m.id}-a`, "icon flat", s)).join("")}</div>
+      <div class="g dk">${[64, 32, 16].map(s => use(`${m.id}-a`, "icon flat", s)).join("")}</div>
+      <div class="g">${[96, 64, 32, 16].map(s => use(`${m.id}-l`, "icon flat", s)).join("")}</div>
+      <div class="g dk">${[64, 32, 16].map(s => use(`${m.id}-l`, "icon flat", s)).join("")}</div>
+    </div>
+  </div>`).join("");
+
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function bindDock() {
+  const dock = document.getElementById("dock"), items = [...dock.children];
+  const base = () => (innerWidth <= 760 ? 52 : 84);
+  if (reduce) return;
+  dock.onmousemove = e => items.forEach(it => {
+    const r = it.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2));
+    it.style.width = base() * (1 + 0.6 * Math.max(0, 1 - d / 180)) + "px";
+  });
+  dock.onmouseleave = () => items.forEach(it => (it.style.width = base() + "px"));
+}
+renderDock();
+
+if (!reduce) document.querySelectorAll(".stage").forEach(st => {
+  const t = st.querySelector(".tilt");
+  st.addEventListener("mousemove", e => { const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    t.style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 18}deg) scale(1.04)`; });
+  st.addEventListener("mouseleave", () => (t.style.transform = ""));
+});
+
+document.querySelectorAll("[data-style]").forEach(b => b.onclick = () => {
+  style = b.dataset.style; document.querySelectorAll("[data-style]").forEach(x => x.setAttribute("aria-pressed", x === b)); renderDock(); });
+document.querySelectorAll("[data-scan]").forEach(b => b.onclick = () => {
+  document.body.classList.toggle("noscan", b.dataset.scan === "off"); document.querySelectorAll("[data-scan]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+</script>
+</body>
+</html>

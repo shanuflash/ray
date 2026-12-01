@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><radialGradient id="night" gradientUnits="userSpaceOnUse" cx="583.6" cy="358.1" r="900"><stop offset="0" stop-color="#011C24" stop-opacity="0"/><stop offset="0.3" stop-color="#011C24" stop-opacity="0.12"/><stop offset="0.62" stop-color="#011A22" stop-opacity="0.5"/><stop offset="1" stop-color="#01141C" stop-opacity="0.8"/></radialGradient></defs>
+<rect width="1024" height="1024" fill="url(#night)"/>
+</svg>

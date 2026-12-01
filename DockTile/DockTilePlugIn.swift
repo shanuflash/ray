@@ -31,7 +31,7 @@ final class RayDockTilePlugIn: NSObject, NSDockTilePlugIn {
   private func show(_ name: String?) {
     guard let dockTile else { return }
     // Only a plain icon name: it becomes a file name in the app's Resources.
-    if let name, name != "crt", !name.isEmpty, name.allSatisfy({ $0.isLetter || $0 == "-" }),
+    if let name, name != "stingray", !name.isEmpty, name.allSatisfy({ $0.isLetter || $0 == "-" }),
        let url = app?.url(forResource: name, withExtension: "png", subdirectory: "AppIcons"),
        let artwork = NSImage(contentsOf: url) {
       let view = NSImageView(frame: NSRect(origin: .zero, size: dockTile.size))

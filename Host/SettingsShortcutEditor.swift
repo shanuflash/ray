@@ -97,7 +97,7 @@ final class ShortcutEditor: NSView, SettingsWideControl, NSTextFieldDelegate {
   init() {
     super.init(frame: .zero)
     searchBox.field.delegate = self
-    resetAll.setAccessibilityLabel("Reset all shortcuts to Ray's defaults")
+    resetAll.setAccessibilityLabel("Reset all shortcuts to Stingray's defaults")
     resetAll.onClick = { [weak self] in _ = self?.pressResetAll() }
     addSubview(searchBox)
     addSubview(resetAll)
@@ -348,7 +348,7 @@ final class ShortcutEditor: NSView, SettingsWideControl, NSTextFieldDelegate {
 
   private func save(_ entries: [String: KeyCombo?]) {
     guard RaySettings.shared.set(.shortcuts, ShortcutOverrides(entries)) else {
-      if let id = recordingID ?? notice?.id { show(.problem(id: id, text: "Ray couldn't keep that shortcut.")) }
+      if let id = recordingID ?? notice?.id { show(.problem(id: id, text: "Stingray couldn't keep that shortcut.")) }
       return
     }
     rebuild()
@@ -494,8 +494,8 @@ private final class ShortcutRow: NSView {
       button.symbolConfiguration = .init(pointSize: 11, weight: .medium)
       button.contentTintColor = .secondaryLabelColor
       let original = MenuShortcuts.defaultKey(of: command)?.display ?? "none"
-      button.toolTip = "Back to Ray's shortcut (\(original))"
-      button.setAccessibilityLabel("Reset \(command.title) to Ray's shortcut")
+      button.toolTip = "Back to Stingray's shortcut (\(original))"
+      button.setAccessibilityLabel("Reset \(command.title) to Stingray's shortcut")
       button.target = self
       button.action = #selector(resetPressed)
       reset = button
