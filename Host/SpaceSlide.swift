@@ -224,15 +224,19 @@ private final class SpaceDockCell: NSView {
 
 // MARK: Switch motion
 
-/// The switch between two Spaces' lists (owner's pick 2C of `docs/mocks/spaces.html`): Arc's slide, the list
-/// following the fingers 1:1 and springing onto a Space, with the rows trailing a little behind each other and the
-/// Space's name moving at half speed. Favorites stay put: they're shared. Both lists are pictures of the real rows,
+/// The switch between two Spaces' lists (the owner's recording, 2026-12-01; replaces pick 2C's trail): the two lists
+/// are pages side by side, the old one leaving as the new one comes in, everything (name and rows) moving together,
+/// following the fingers 1:1 and springing onto a Space with no bounce (`spring`). Favorites stay put: they're shared. Both lists are pictures of the real rows,
 /// cut into one layer per row, over the hidden list while it moves, so nothing is laid out per frame.
 final class SpaceSlide: NSView {
-  /// How far each row lags the one above it at a full Space's distance.
-  static let trail: CGFloat = 7
-  /// The name's speed against the rows'.
-  static let headerSpeed: CGFloat = 0.55
+  /// How far each row lags the one above it at a full Space's distance (none: one page).
+  static let trail: CGFloat = 0
+  /// The name's speed against the rows' (the same: it's on the page).
+  static let headerSpeed: CGFloat = 1
+  /// The page's spring: quick and critically damped, as the recording settles (most of the way in ~0.12 s, at rest
+  /// by ~0.35 s, no overshoot).
+  static let response: CGFloat = 0.3
+  static let damping: CGFloat = 1
 
   struct Shot {
     let image: CGImage
@@ -358,7 +362,7 @@ final class SpaceSlide: NSView {
       for (slice, index, header) in list {
         let x = header ? distance * width * Self.headerSpeed : distance * width + distance * CGFloat(index) * Self.trail
         slice.transform = CATransform3DMakeTranslation(x, 0, 0)
-        slice.opacity = header ? Float(max(0, 1 - abs(distance) * 1.3)) : 1
+        slice.opacity = 1
       }
     }
     place(oldLayers, distance: -value * direction)

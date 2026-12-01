@@ -301,8 +301,9 @@ publicly or create accounts.
   its list (`SpaceHeaderView`), its icons sit in the footer (`SpaceDockView`, Arc's 26 pt cells, dots past what fits,
   hidden with one Space) with a + (New Space); a switch or a two-finger swipe (`SpaceSwipeScrollView` hands a
   sideways gesture to `spaceSwipe`, decided at its start) slides a picture of the leaving list cut per row and the incoming list's own rows by their frames
-  (a picture of rows made for the switch came out blank, and AppKit undoes layer transforms; `SpaceSlide`; state log `blankBands`, the
-  rows trailing 7 pt each, the name at 0.55 speed) on the sidebar's spring, the window colour following. A switch
+  (a picture of rows made for the switch came out blank, and AppKit undoes layer transforms; `SpaceSlide`; state log
+  `blankBands`) as two pages side by side, name and rows together (the owner's recording, 2026-12-01: no trail, no
+  fade), on `SpaceSlide.response`/`damping` (0.3 s, critically damped), the window colour changing in 0.1 s. A switch
   during a slide lands it first (`settleSlideNow`, state log `settledEarly`), so each switch animates. The footer's +
   is a menu (New Space…, New Folder, New Tab). New Space makes the Space and goes there, its sidebar Arc's "Create a
   Space" form in Ray's look (`Host/SpaceCreate.swift`, `SpaceCreateView` in `SidebarView.spaceForm`, the owner's

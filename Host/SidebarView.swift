@@ -2017,7 +2017,7 @@ final class SidebarView: NSView {
   private var previousSpaceIndex: Int?
   /// A swipe ended on another Space and already shows it: the switch that follows doesn't slide again.
   private var swipeLanded = false
-  private lazy var slideSpring = Spring(value: 0, response: Spring.response, dampingRatio: Spring.dampingRatio) {
+  private lazy var slideSpring = Spring(value: 0, response: SpaceSlide.response, dampingRatio: SpaceSlide.damping) {
     [weak self] value in self?.slideMoved(value)
   }
   private var slideTarget: (from: Int, to: Int)?
@@ -2104,7 +2104,7 @@ final class SidebarView: NSView {
       let x = row.header ? distance * width * SpaceSlide.headerSpeed
         : distance * width + distance * CGFloat(row.index) * SpaceSlide.trail
       row.view.setFrameOrigin(NSPoint(x: (row.home.x + x).rounded(), y: row.home.y))
-      if row.header { row.view.alphaValue = max(0, 1 - abs(distance) * 1.3) }
+
     }
   }
 

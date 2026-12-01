@@ -4267,8 +4267,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
         let fade = CABasicAnimation(keyPath: "backgroundColor")
         fade.fromValue = old
         fade.toValue = resolved
-        fade.duration = 0.3
-        fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        // The recording's colour changes with the page's first frame: a short fade, not a slow blend.
+        fade.duration = 0.1
+        fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
         layer.add(fade, forKey: "spaceColor")
       }
       layer.backgroundColor = resolved
