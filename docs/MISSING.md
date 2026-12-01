@@ -176,39 +176,46 @@ Smaller gaps found while building the items above. Each says where the fix goes.
     download once it has a path, drop one cancelled before it had one. Found 2026-10-29.
 14. **Reserved keys short of Helium's set.** `Shortcuts.isReserved` lacks Developer Tools (⌥⌘I), F12 and Search Tabs
     (⇧⌘A), so a page that cancels keydown can keep them (Ardia `dd242aac`). Found 2026-10-29.
-15. **JumpCloud Go can't sign in from Ray itself (relayed through Chrome since 2026-10-29).** Its extension (`jdoahkhfkeipblhbhppmcbdgapeoaopa`, same 3.3.5 in Arc
-    and Ray) asks JumpCloud's native host for the sign-in token (`runtime.sendNativeMessage`, host
-    `com.jumpcloud.jumpcloudgo`). Ray finds the host: its manifest is in `/Library/Google/Chrome/NativeMessagingHosts`,
-    which Helium's `scan-chrome-native-messaging-hosts` reads. But the host (`/opt/jc_user_ro/JumpCloudGo-Chrome`,
-    agent 2.200.0) checks who launched it: `proc_pidpath` of its parent (Chrome's browser process), then
-    `/usr/bin/codesign` on that app against a fixed list of identifier + Developer ID team: Chrome
-    (`com.google.Chrome`, EQHXZ8M8AV), Arc, Island, Brave, Firefox, Edge, Amazon WorkSpaces. Anything else gets
-    "Cannot validate parent process" for the token (its `info` call still answers). Ray is `dev.shanus.ray`, signed
-    "Ray Code Signing" with no team, so it can never match; Chrome Dev/Beta/Canary (`com.google.Chrome.dev`…) fail
-    the same way (the owner's Chrome is Chrome Dev 158). Stable Chrome passes. Not Local Network Access: the login
-    page's `http://localhost:1028` path is Android-only; on a Mac it talks only to the extension
-    (`externally_connectable`). Ray can't pass the check honestly (passing as another browser would defeat the
-    company's device check). **Workaround in Ray:** Settings › Passwords › "Sign in with JumpCloud Go through Chrome"
-    (`jumpCloudRelay`, off by default, `Host/JumpCloudRelay.swift`): on JumpCloud's /login page, Ray starts real
-    Google Chrome (signature checked: `com.google.Chrome`, team EQHXZ8M8AV) on its own profile
-    (`<data>/JumpCloud Relay`, 0700) over `--remote-debugging-pipe`, loads the console's own login page there
-    headless (`--headless=new`, ordinary Chrome's user agent and client hints, no window, no Dock icon, never
-    activated, so a full-screen Ray stays on its Space), and on reaching /userconsole copies only jumpcloud.com
-    cookies into Ray and reloads the tab (an app's sign-in, `context=sso` such as a SAML app, goes on to the app's
-    `https://sso.jumpcloud.com/` + `redirectTo` instead, since the login page doesn't forward an existing session; an
-    app whose policy asks for JumpCloud Go again sends a signed-in user to `/login/stepup?…mfaType=durt`, which relays
-    too since 2026-11-11 (Argo CD; whether Chrome's fresh check satisfies the app still needs the owner's real try)). If headless doesn't sign in within 10 s it starts again in a small visible
-    Chrome window (in full screen, Ray shows "Finish signing in to JumpCloud in Chrome" with a button instead of
-    switching Spaces). Set Up… installs the extension into that profile once. The owner's company sign-in worked
-    end to end on 2026-10-29 with the visible window (JumpCloud Go finishes by itself, no Touch ID); the headless
-    run still needs its real try (the native host's parent check should see the same signed Chrome executable).
-    Follow-ups: the relay clears all of jumpcloud.com's site data in Ray before importing (the engine's
-    `ac_cookies_import` keeps cookies Ray already has, and `ac_site_data_clear` is the only delete); the visible
-    fallback still shows a second Google Chrome in the Dock while it runs; a Chrome policy that turns off remote
-    debugging (`RemoteDebuggingAllowed`) makes it say Chrome didn't answer, and one that turns off headless mode
+15. **JumpCloud Go can't sign in from Ray itself (relayed through Chrome since 2026-10-29).** Its extension
+    (`jdoahkhfkeipblhbhppmcbdgapeoaopa`, same 3.3.5 in Arc and Ray) asks JumpCloud's native host
+    (`com.jumpcloud.jumpcloudgo`) for the sign-in token through `runtime.sendNativeMessage`. Ray finds the host: its
+    manifest is in `/Library/Google/Chrome/NativeMessagingHosts`, which Helium's `scan-chrome-native-messaging-hosts`
+    reads. But the host (`/opt/jc_user_ro/JumpCloudGo-Chrome`, agent 2.200.0) checks who launched it. It takes
+    `proc_pidpath` of its parent (Chrome's browser process), runs `/usr/bin/codesign` on that app, and compares the
+    identifier and Developer ID team against a fixed list: Chrome (`com.google.Chrome`, EQHXZ8M8AV), Arc, Island,
+    Brave, Firefox, Edge, Amazon WorkSpaces. Anything else gets "Cannot validate parent process" for the token (its
+    `info` call still answers). Ray is `dev.shanus.ray`, signed "Ray Code Signing" with no team, so it can never
+    match. Chrome Dev, Beta and Canary (`com.google.Chrome.dev`…) fail the same way (the owner's Chrome is Chrome Dev
+    158), and stable Chrome passes. It is not Local Network Access: the login page's `http://localhost:1028` path is
+    Android-only, and on a Mac the page talks only to the extension (`externally_connectable`). Ray can't pass the
+    check honestly, since passing as another browser would defeat the company's device check.
+
+    **Workaround:** Settings › Passwords › "Sign in with JumpCloud Go through Chrome" (`jumpCloudRelay`, off by
+    default, `Host/JumpCloudRelay.swift`). On JumpCloud's /login page, Ray starts real Google Chrome (signature
+    checked: `com.google.Chrome`, team EQHXZ8M8AV) on its own profile (`<data>/JumpCloud Relay`, 0700) over
+    `--remote-debugging-pipe`. Chrome loads the console's own login page headless (`--headless=new`, ordinary
+    Chrome's user agent and client hints, no window, no Dock icon, never activated, so a full-screen Ray stays on its
+    Space). On reaching /userconsole, Ray copies only jumpcloud.com cookies in and reloads the tab.
+    - An app's sign-in (`context=sso`, such as a SAML app) goes on to the app's `https://sso.jumpcloud.com/` plus
+      `redirectTo` instead, since the login page doesn't forward an existing session.
+    - An app whose policy asks for JumpCloud Go again sends a signed-in user to `/login/stepup?…mfaType=durt`. That
+      relays too since 2026-11-11 (Argo CD). Whether Chrome's fresh check satisfies the app still needs the owner's
+      real try.
+    - If headless doesn't sign in within 10 s, it starts again in a small visible Chrome window. In full screen, Ray
+      shows "Finish signing in to JumpCloud in Chrome" with a button instead of switching Spaces.
+    - Set Up… installs the extension into that profile once.
+
+    The owner's company sign-in worked end to end on 2026-10-29 with the visible window (JumpCloud Go finishes by
+    itself, no Touch ID). The headless run still needs its real try; the native host's parent check should see the
+    same signed Chrome executable.
+
+    Follow-ups: the relay clears all of jumpcloud.com's site data in Ray before importing, because the engine's
+    `ac_cookies_import` keeps cookies Ray already has and `ac_site_data_clear` is the only delete. The visible
+    fallback still shows a second Google Chrome in the Dock while it runs. A Chrome policy that turns off remote
+    debugging (`RemoteDebuggingAllowed`) makes Ray say Chrome didn't answer, and one that turns off headless mode
     (`HeadlessMode`) costs a fallback. Real fix: settle the bundle id, then ask JumpCloud to add Ray's identifier and
-    team to the host's list (Ray's team is the free Apple Development one, 96AWMN4CQ6: no Developer ID, owner
-    2026-11-03, so they may refuse; the relay stays). Found 2026-10-29.
+    team to the host's list. Ray's team is the free Apple Development one (96AWMN4CQ6; no Developer ID, owner
+    2026-11-03), so they may refuse, and the relay stays. Found 2026-10-29.
 16. **Tab rename details.** Arc's row tip says "Double-click to rename" once (Cra copies it); Ray shows no hint. A
     favorite's name is typed in a lifted row under its tile (Ardia and Crest use a sheet): worth a look by hand. A
     double click on an unloaded tab loads it and keeps the field focused in the hidden test window; not yet tried in
