@@ -41,9 +41,9 @@ friends must reinstall by hand. Until the real public key is in, builds warn and
 ## Cutting a release
 
 Commit everything, then run `scripts/release.sh 0.2.0 --notes notes.md`. Usage is
-`scripts/release.sh <version> [--notes file] [--deltas n]`. It:
+`scripts/release.sh <version> [--notes file] [--deltas n] [--sparkle-folder Stingray.app|Ray.app]`. It:
 
-1. Bumps `VERSION` and builds `build/Ray.app`.
+1. Bumps `VERSION` and builds `build/Stingray.app`.
 2. Zips it with `ditto`. One zip serves both first installs and Sparkle.
 3. Signs the zip from the keychain, then writes and checks `build/release/0.2.0/appcast.xml`.
 4. Adds Sparkle delta updates from the last `n` (default 3) published releases (`# MARK: Deltas`). The previous
@@ -116,7 +116,7 @@ Never export a signing key into the repo. Back keys up only into a password mana
 
 ## The DMG
 
-`scripts/make-dmg.sh <Ray.app> <out.dmg>` makes the first-install DMG with built-in tools only:
+`scripts/make-dmg.sh <Stingray.app> <out.dmg>` makes the first-install DMG with built-in tools only:
 - `hdiutil` (HFS+, LZFSE).
 - `tools/dmg-window.swift`, which draws the background at 1x and 2x (joined by `tiffutil`) and writes the
   `.DS_Store` directly: window size, icon view, icon spots, and the background's alias record, which it resolves
@@ -132,16 +132,19 @@ any background picture, dark mode included (checked on macOS 27), so the names m
 is the sand. The window's bounds include the 32 pt title bar, and its status and path bars, when shown, cover the
 bottom 50 pt.
 
-Never mark Ray.app's extension hidden. That writes Finder info on the bundle, which `codesign --strict` rejects
+Never mark Stingray.app's extension hidden. That writes Finder info on the bundle, which `codesign --strict` rejects
 (Finder hides ".app" by default anyway).
 
 To look at a change in real Finder, `open` a test image and use `screencapture -l`.
 
 ## The rename (0.15.0)
 
-Ray became Stingray in 0.15.0. Users see the new name everywhere; the bundle folder stays `Ray.app` because Sparkle
-installs an update over the running app's path and older copies only update when the archive's folder name matches
-(sparkle-project/Sparkle#400, #1442). Finder, the Dock, Launchpad and Spotlight show "Stingray" from the localized
-display name. The GitHub repo is `shanuflash/stingray`: GitHub redirects the old `shanuflash/ray` URLs, which is how
+Ray became Stingray in 0.15.0, app folder included: Finder, the Dock, Launchpad and Spotlight name an app by its
+folder (a localized display name only shows when the folder matches the app's own name). Sparkle installs an update
+over the running app's path, and only from a zip whose folder has that name (sparkle-project/Sparkle#400, #1442), so
+0.15.0 was released with `--sparkle-folder Ray.app`: 0.14.0 and older update to it in place, and its first launch
+renames `Ray.app` to `Stingray.app` and starts again from there (`Host/BundleRename.swift`, check `bundle-rename`).
+Every later release uses the default, `Stingray.app`; a copy still on 0.14.0 then needs 0.15.0 first or a new DMG.
+The DMG and the cask install `Stingray.app`. The GitHub repo is `shanuflash/stingray`: GitHub redirects the old `shanuflash/ray` URLs, which is how
 installs from 0.14.0 and older (their feed URL is the old one) find 0.15.0. Never create a new repo named
 `shanuflash/ray`: it would break that redirect.

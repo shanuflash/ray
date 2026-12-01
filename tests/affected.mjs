@@ -429,6 +429,7 @@ export const areas = {
   "Host/AppIcon.swift": ["app-icon", "stingray-icon-default", "settings-catalog", "settings-window", "settings-panes", "settings-appearance-mode"],
   "Host/AppIconCanvas.swift": ["app-icon"],
   "DockTile/": ["app-icon"],
+  "Host/BundleRename.swift": ["bundle-rename"],
   "Branding/Ray.icon/": ["app-icon", "about-panel"],
   "Branding/alternates/": ["app-icon"],
   "Host/SafeStorage.swift": ["safe-storage-migration"],

@@ -65,16 +65,20 @@ enum AppIconSet {
     }
   }
 
+  /// Whether this run set its own Dock image. The bundle's icon is only "restored" (`applicationIconImage = nil`) after
+  /// one: touching the image at all makes the Dock show a flat picture instead of the system's layered icon, which
+  /// loses macOS 26's Dark, Clear and Tinted looks.
+  private static var setsImage = false
+
   private static func apply() {
     let name = resolve(RaySettings.shared[.appIcon])
-    if name == fallback {
-      NSApp.applicationIconImage = nil
-      applied = "bundle"
-    } else if let artwork = artwork(name) {
+    if name != fallback, let artwork = artwork(name) {
       NSApp.applicationIconImage = AppIconCanvas.dockImage(artwork: artwork)
+      setsImage = true
       applied = name
     } else {
-      NSApp.applicationIconImage = nil
+      if setsImage { NSApp.applicationIconImage = nil }
+      setsImage = false
       applied = "bundle"
     }
     // The plug-in's copy of the choice (the app's own preference domain) and its notice.
@@ -92,7 +96,7 @@ enum AppIconSet {
     let chosen = RaySettings.shared[.appIcon]
     let plugIn = Bundle.main.builtInPlugInsURL?.appendingPathComponent("RayDockTile.docktileplugin")
     return [
-      "chosen": chosen, "resolved": resolve(chosen), "applied": applied, "posts": posts,
+      "chosen": chosen, "resolved": resolve(chosen), "applied": applied, "posts": posts, "image": setsImage,
       "prefs": CFPreferencesCopyAppValue("appIcon" as CFString, domain as CFString) as? String ?? "",
       "artwork": artwork(resolve(chosen)) != nil,
       "files": allNames.filter { artwork($0) != nil }.count,

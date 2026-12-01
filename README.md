@@ -73,9 +73,9 @@ first time, in `~/chromium-build`. Run the steps in `engine/patches/build/` in t
 `--apply`. Then:
 
 ```sh
-scripts/build-app.sh   # build/Ray.app (shown as Stingray), and build/RayTests.app for the tests
+scripts/build-app.sh   # build/Stingray.app, and build/RayTests.app for the tests
 scripts/test.sh        # unit tests, then checks on a hidden test build
-open build/Ray.app
+open build/Stingray.app
 ```
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the app is put together.

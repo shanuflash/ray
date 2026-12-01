@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prepares a Stingray release for Sparkle: bumps VERSION, builds build/Ray.app (the bundle folder keeps its old name), zips it, signs the zip with the EdDSA
+# Prepares a Stingray release for Sparkle: bumps VERSION, builds build/Stingray.app, zips it, signs the zip with the EdDSA
 # private key in your login keychain and writes the appcast, then the DMG for first installs, all under
 # build/release/<version>/, with the Homebrew cask (stingray.rb) pointing at that DMG. It publishes nothing: it prints the
 # `gh release create` command, the commit to make first and the tap's commit to make after.
@@ -7,6 +7,11 @@
 # app's team, cached in ~/Library/Caches/Ray/releases) go next to the new zip, so generate_appcast writes a
 # small .delta from each to this version; each is applied and checked before the release is ready.
 #   scripts/release.sh <version> [--notes <file.md|.html|.txt>] [--deltas <n, default 3; 0 for none>]
+#                      [--sparkle-folder <Stingray.app | Ray.app>]
+# --sparkle-folder names the app's folder inside the update zip. Sparkle installs over the running app's path and only
+# when the zip's folder has that name, so 0.15.0 (the first Stingray) ships its zip as Ray.app for 0.14.0 and older;
+# it renames itself on its first launch (Host/BundleRename.swift). Later releases use the default. The DMG is always
+# Stingray.app.
 # Needs Branding/sparkle-public-key.txt to be the real key (Sparkle's generate_keys, once; see CLAUDE.md).
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -16,11 +21,13 @@ die() { echo "error: $*" >&2; exit 1; }
 version=${1:-}
 notes=""
 deltas=3
+sparkle_folder=Stingray.app
 shift || true
 while [ $# -gt 0 ]; do
   case "$1" in
     --notes) notes=${2:-}; [ -n "$notes" ] || die "--notes needs a file"; shift 2 ;;
     --deltas) deltas=${2:-}; [[ "$deltas" =~ ^[0-9]+$ ]] || die "--deltas needs a number"; shift 2 ;;
+    --sparkle-folder) sparkle_folder=${2:-}; [[ "$sparkle_folder" =~ ^(Stingray|Ray)\.app$ ]] || die "--sparkle-folder is Stingray.app or Ray.app"; shift 2 ;;
     *) die "unknown argument $1" ;;
   esac
 done
@@ -62,7 +69,7 @@ trap '[ "$finished" = 1 ] || printf "%s\n" "$original_version" > "$root/VERSION"
 printf 'version=%s\nbuild=%s\n' "$version" "$build" > "$root/VERSION"
 
 "$root/scripts/build-app.sh" ray >/dev/null
-app="$root/build/Ray.app"
+app="$root/build/Stingray.app"
 plist_version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")
 plist_build=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Contents/Info.plist")
 plist_key=$(/usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" "$app/Contents/Info.plist")
@@ -73,15 +80,19 @@ out="$root/build/release/$version"
 rm -rf "$out"
 mkdir -p "$out"
 archive="Stingray-$version.zip"
-ditto -c -k --sequesterRsrc --keepParent "$app" "$out/$archive"
+# The zip holds the app under $sparkle_folder (see the usage above).
+staged=$(mktemp -d)
+ditto "$app" "$staged/$sparkle_folder"
+ditto -c -k --sequesterRsrc --keepParent "$staged/$sparkle_folder" "$out/$archive"
+rm -rf "$staged"
 # Sparkle checks the unpacked update's code signature too; make sure it survives the zip.
 check=$(mktemp -d)
 trap 'rm -rf "$check"; [ "$finished" = 1 ] || printf "%s\n" "$original_version" > "$root/VERSION"' EXIT
 ditto -x -k "$out/$archive" "$check"
-codesign --verify --deep --strict "$check/Ray.app" || die "the unzipped app's signature is broken"
+codesign --verify --deep --strict "$check/$sparkle_folder" || die "the unzipped app's signature is broken"
 # Friends' installs keep "Ray Safe Storage" without a prompt per update only with a Team ID (the keychain's partition
 # list), and their privacy permissions only while every release has the same identity.
-codesign -dvv "$check/Ray.app" 2>&1 | grep -E '^TeamIdentifier=[A-Z0-9]{10}$' >/dev/null \
+codesign -dvv "$check/$sparkle_folder" 2>&1 | grep -E '^TeamIdentifier=[A-Z0-9]{10}$' >/dev/null \
   || die "the app has no Team ID: build with your Apple Development certificate (Xcode › Settings › Apple Accounts)"
 
 if [ -n "$notes" ]; then
@@ -119,8 +130,9 @@ if [ "$deltas" -gt 0 ]; then
         || { rm -rf "$part"; echo "note: $tag has no Stingray-$old.zip or Ray-$old.zip; no delta from it" >&2; continue; }
       # Only a Ray signed by the same team as this one (friends' installs check the same).
       ditto -x -k "$part/$zip" "$part/app"
-      codesign --verify --deep --strict "$part/app/Ray.app" \
-        && [ "$(codesign -dvv "$part/app/Ray.app" 2>&1 | grep '^TeamIdentifier=')" = "$(codesign -dvv "$check/Ray.app" 2>&1 | grep '^TeamIdentifier=')" ] \
+      old_app=$(ls -d "$part/app"/*.app | head -1)
+      codesign --verify --deep --strict "$old_app" \
+        && [ "$(codesign -dvv "$old_app" 2>&1 | grep '^TeamIdentifier=')" = "$(codesign -dvv "$check/$sparkle_folder" 2>&1 | grep '^TeamIdentifier=')" ] \
         || { rm -rf "$part"; die "$tag's $zip isn't a Ray signed by this app's team"; }
       mv "$part/$zip" "$cache/$zip"
       rm -rf "$part"
@@ -181,7 +193,7 @@ print(e.get("{http://www.andymatuschak.org/xml-namespaces/sparkle}edSignature"))
 
 # Each delta must verify, and patch the release it's from into exactly this app (same code directory hash, valid
 # signature), as Sparkle will on friends' Macs.
-new_cdhash=$(codesign -dvvv "$check/Ray.app" 2>&1 | grep '^CDHash=')
+new_cdhash=$(codesign -dvvv "$check/$sparkle_folder" 2>&1 | grep '^CDHash=')
 delta_files=()
 while read -r delta from delta_signature; do
   [ -n "$delta" ] || continue
@@ -191,8 +203,9 @@ while read -r delta from delta_signature; do
   for zip in ${old_zips[@]+"${old_zips[@]}"}; do
     dir="$check/from-${zip%.zip}"
     [ -d "$dir" ] || ditto -x -k "$cache/$zip" "$dir"
-    if [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$dir/Ray.app/Contents/Info.plist")" = "$from" ]; then
-      source_app="$dir/Ray.app"
+    old_app=$(ls -d "$dir"/*.app | head -1)
+    if [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$old_app/Contents/Info.plist")" = "$from" ]; then
+      source_app=$old_app
     fi
   done
   [ -n "$source_app" ] || die "$delta is from build $from, which isn't one of ${old_zips[*]}"

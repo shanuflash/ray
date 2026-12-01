@@ -1413,6 +1413,13 @@ check `default-browser-ask`.
 
 ## App icons and branding
 
+`BundleRename` (`Host/BundleRename.swift`, the first line of `main.swift`): Ray became Stingray in 0.15.0, and
+Sparkle installs an update over the running app's path, so 0.14.0 copies receive 0.15.0 as `Ray.app`. On a launch
+from a folder named `Ray.app` (not on a disk image or App Translocation, no `Stingray.app` beside it, a writable
+folder) it renames the folder to `Stingray.app` and `execv`s the same executable there, before anything opens a file
+in the bundle; if that fails it puts the folder back and carries on. Test builds do it only with
+`RAY_TEST_BUNDLE_RENAME=1`; check `bundle-rename` (a copy of the test app named `Ray.app`).
+
 `Branding/Ray.icon` is an Icon Composer document (`actool` builds Assets.car and Ray.icns). It is a copy of
 `Branding/alternates/stingray.icon`, so re-copy it if `stingray` changes. `tools/rebrand-pak.py` renames "Ardia" to
 "Stingray" and
@@ -1452,7 +1459,8 @@ the real plug-in, and it never writes anything. The signed bundle is never writt
 the default (MISSING 79). `colour` follows `ProfileColor.didChange`.
 
 Tests: `appicon state|press <value>|colour <name|match>` (open `settings open appearance` first); state log
-`looks.appIcon` (`chosen`, `resolved`, `applied` "bundle" or a name, `posts`, `prefs`, `files`, `plugIn`,
+`looks.appIcon` (`chosen`, `resolved`, `applied` "bundle" or a name, `image` (whether this run set its own Dock
+image: touching it at all, even to nil, flattens the system's layered icon and loses the Tinted look), `posts`, `prefs`, `files`, `plugIn`,
 `plugInKey`); checks `app-icon`, `stingray-icon-default` (a profile's old icon loads as Stingray).
 
 ## Engine

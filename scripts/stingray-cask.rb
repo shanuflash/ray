@@ -16,8 +16,7 @@ cask "stingray" do
   depends_on arch: :arm64
   depends_on macos: :sonoma
 
-  # The bundle folder keeps its old name (Sparkle updates installs in place); macOS shows it as Stingray.
-  app "Ray.app"
+  app "Stingray.app"
 
   uninstall quit: "dev.shanus.ray"
 

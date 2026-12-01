@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds build/Ray.app (the user's app) and build/RayTests.app (same code plus test hooks, its own bundle id),
+# Builds build/Stingray.app (the user's app) and build/RayTests.app (same code plus test hooks, its own bundle id),
 # both linked against the prebuilt engine and signed ad hoc for local use.
 #   scripts/build-app.sh [ray|tests]     (default: both)
 set -euo pipefail
@@ -150,7 +150,6 @@ PLUGIN
   <key>CFBundleIdentifier</key><string>$id</string>
   <key>CFBundleName</key><string>$name</string>
   <key>CFBundleDisplayName</key><string>$name</string>
-  <key>LSHasLocalizedDisplayName</key><true/>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$build</string>
@@ -209,10 +208,6 @@ PLUGIN
   <key>NSBluetoothAlwaysUsageDescription</key><string>Websites you allow can connect to Bluetooth devices.</string>
 </dict></plist>
 PLIST
-  # The bundle folder stays Ray.app (installed copies update over their own path, and Sparkle needs the folder name
-  # to match), but Finder, the Dock, Launchpad and Spotlight show the localized display name: the app's name.
-  mkdir -p "$app/Contents/Resources/en.lproj"
-  printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$name" "$name" > "$app/Contents/Resources/en.lproj/InfoPlist.strings"
 
   local fwv="$app/Contents/Frameworks/$fw_name.framework/Versions/$fw_version"
   for lib in "$fwv"/Libraries/*.dylib; do sign "$lib"; done
@@ -235,7 +230,7 @@ PLIST
 
 which=${1:-both}
 if [ "$which" = both ] || [ "$which" = ray ]; then
-  build "$root/build/Ray.app" "$bundle_id" "Stingray"
+  build "$root/build/Stingray.app" "$bundle_id" "Stingray"
 fi
 if [ "$which" = both ] || [ "$which" = tests ]; then
   build "$root/build/RayTests.app" "$bundle_id.tests" "Stingray Tests" -D RAY_TEST_HOOKS

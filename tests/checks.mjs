@@ -3370,7 +3370,7 @@ const checks = {
           assert(!logged.includes(word), `the state log names "${word}"`);
       }
       // The hook that answers re-auth isn't in Ray.app at all (only RayTests.app passes --ray-background).
-      assert(!readFileSync(join(root, "build/Ray.app/Contents/MacOS/Ray")).includes("--ray-background"), "Ray.app has the re-auth test hook");
+      assert(!readFileSync(join(root, "build/Stingray.app/Contents/MacOS/Ray")).includes("--ray-background"), "Ray.app has the re-auth test hook");
       assert(readFileSync(join(app, "Contents/MacOS/Ray")).includes("--ray-background"), "the test app lost its re-auth hook");
       await it.stop();
     } finally {
@@ -5590,7 +5590,7 @@ const checks = {
     assert(["jumpCloudRelay", "jumpCloudRelay.setup"].every(id => win().rows.passwords.includes(id)), `Ray.app passwords rows ${win().rows.passwords}`);
     // Every pane has content of its own now, so none is hidden; Search opens as itself.
     assert(win().pane === "search", `Search opened as ${win().pane}`);
-    assert(win().rows.appearance.includes("appIcon") && win().rows.appearance.includes("appearanceMode") && win().rows.appearance.includes("scrollBars") && win().rows.appearance.includes("minimalURL"), `Ray.app rows ${win().rows.appearance}`);
+    assert(!win().rows.appearance.includes("appIcon") && win().rows.appearance.includes("appearanceMode") && win().rows.appearance.includes("scrollBars") && win().rows.appearance.includes("minimalURL"), `Ray.app rows ${win().rows.appearance}`);
     assert(win().rows.tabs.join() === "newTabNextToActive,recentTabCycling,showSidebarButton,fadeUnloadedTabs,tabReorderHaptics,autoPictureInPicture", `Ray.app tabs rows ${win().rows.tabs}`);
     if (process.env.SNAP_DIR) await command(`settings snap ${join(process.env.SNAP_DIR, "settings-as-app.png")}`);
     await command("settings asapp off");
@@ -6179,12 +6179,12 @@ const checks = {
     assert(names.join() === "stingray", `alternates ${names}`);
     for (const name of names) assert(statSync(join(app, "Contents/Resources/AppIcons", `${name}.png`)).size > 2000, `${name}.png is missing or empty`);
     assert(existsSync(join(app, "Contents/Resources/Assets.car")) && existsSync(join(app, "Contents/Resources/Ray.icns")), "the app icon isn't compiled");
-    // The app's name is Stingray on screen, though the bundle folder keeps its old name for Sparkle.
-    assert(main.CFBundleName === "Stingray Tests" && main.LSHasLocalizedDisplayName === true, `name ${main.CFBundleName}`);
-    assert(readFileSync(join(app, "Contents/Resources/en.lproj/InfoPlist.strings"), "utf8").includes('"CFBundleDisplayName" = "Stingray Tests";'), "no localized display name");
+    assert(main.CFBundleName === "Stingray Tests" && main.CFBundleDisplayName === "Stingray Tests", `name ${main.CFBundleName}`);
     const icon = async () => { await command("state"); return state().looks.appIcon; };
     let now = await icon();
     assert(now.chosen === "stingray" && now.resolved === "stingray" && now.applied === "bundle" && now.prefs === "stingray", `default ${JSON.stringify(now)}`);
+    // The bundle's icon is left to the system (never applicationIconImage = nil), so macOS 26's Tinted look reaches it.
+    assert(now.image === false, `the app set its own Dock image ${JSON.stringify(now)}`);
     assert(now.files === 1 && now.plugIn === true && now.plugInKey === "RayDockTile.docktileplugin", `bundle ${JSON.stringify(now)}`);
     // The old Ray icons are gone: their names and Colour are refused, and default is Stingray.
     for (const old of ["crt", "vice", "space-blue", "colour"]) {
@@ -8693,6 +8693,32 @@ const checks = {
     }
     await command("key w cmd keywin");
     await until("own tab closed", () => !state().tabs.some((t) => t.id === own));
+  },
+  async "bundle-rename"() {
+    // A 0.14.0 copy updated by Sparkle arrives as Ray.app: its first launch renames the folder to Stingray.app and
+    // goes on from there (Host/BundleRename.swift). A copy of the test app named Ray.app in a temporary folder.
+    const dir = mkdtempSync(join(tmpdir(), "ray-bundle-rename-"));
+    const data = mkdtempSync(join(tmpdir(), "ray-bundle-rename-data-"));
+    let proc;
+    try {
+      execFileSync("ditto", [app, join(dir, "Ray.app")]);
+      let log = "";
+      proc = spawn(join(dir, "Ray.app/Contents/MacOS/Ray"), [], {
+        env: { ...process.env, RAY_BACKGROUND: "1", RAY_LOG_STATE: "1", RAY_DATA_DIR: data, RAY_TEST_BUNDLE_RENAME: "1",
+          RAY_REMOTE_DEBUGGING_PORT: String(10400 + Math.floor(Math.random() * 100)), RAY_START_URL: `${origin}/b` },
+        stdio: ["ignore", "ignore", "pipe"],
+      });
+      proc.stderr.setEncoding("utf8");
+      proc.stderr.on("data", (chunk) => { log += chunk; });
+      await until("renamed and running", async () => existsSync(join(dir, "Stingray.app")) && log.includes(stateMarker), 30000);
+      assert(!existsSync(join(dir, "Ray.app")), "Ray.app is still there");
+      const comm = execFileSync("ps", ["-o", "comm=", "-p", String(proc.pid)], { encoding: "utf8" }).trim();
+      assert(comm.endsWith("/Stingray.app/Contents/MacOS/Ray"), `the process runs from ${comm}`);
+    } finally {
+      if (proc && proc.exitCode === null) { proc.kill("SIGTERM"); await new Promise((r) => { proc.on("exit", r); setTimeout(r, 10000); }); }
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(data, { recursive: true, force: true });
+    }
   },
   async "stingray-icon-default"() {
     // Ray became Stingray (0.15.0) and the Neon CRT icons are gone: a profile that saved one of them (here a theme)

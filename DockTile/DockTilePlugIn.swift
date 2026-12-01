@@ -39,6 +39,9 @@ final class RayDockTilePlugIn: NSObject, NSDockTilePlugIn {
       view.imageScaling = .scaleProportionallyUpOrDown
       dockTile.contentView = view
     } else {
+      // The bundle's own icon: leave the tile alone unless it was drawn over, so the Dock keeps the system's layered
+      // icon (macOS 26's Dark, Clear and Tinted looks) instead of a flat picture.
+      guard dockTile.contentView != nil else { return }
       dockTile.contentView = nil
     }
     dockTile.display()

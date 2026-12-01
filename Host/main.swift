@@ -1,5 +1,8 @@
 import AppKit
 
+// A 0.14.0 copy updated by Sparkle arrives as Ray.app: it becomes Stingray.app first (Host/BundleRename.swift).
+BundleRename.moveIfNeeded()
+
 let environment = ProcessInfo.processInfo.environment
 let launchedInBackground = TestEnvironment["RAY_BACKGROUND"] == "1"
 
