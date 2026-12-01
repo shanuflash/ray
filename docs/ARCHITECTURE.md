@@ -144,7 +144,7 @@ change and on load: a Today folder with no tab goes, as Chrome's group does. Eac
 
 ### Row menus
 
-Built at right-click through the rows' and tiles' `menuProvider` (`SidebarView`, MARK Row menus). Actions live in
+Built at right-click through the rows' and tiles' `menuProvider` (`SidebarView+RowMenus.swift`, MARK Row menus). Actions live in
 `BrowserWindowController+SidebarRows.swift` (MARK Row actions, MARK Row menus). Order and words follow Arc.
 
 - Tab: Copy Link (Copy URL's live key, ⇧⌘C by default), Share (`standardShareMenuItem`) | Change Icon…, Rename…,
@@ -206,7 +206,7 @@ under the folder's icon (over the sidebar, no arrow): "Icon" with a trash button
 applies and closes it, as do a click elsewhere, Escape and a tab switch. New folders start in the row's rename field
 with Done, as tabs do. Delete moves the tabs up a level.
 
-Moves that reshape the list (`SidebarView`, MARK Folder motion; `animateNextChange`) slide rows from where they
+Moves that reshape the list (`SidebarView+FolderMotion.swift`, MARK Folder motion; `animateNextChange`) slide rows from where they
 were and drop new ones in. A closed folder takes a drop on most of its row and springs open after 0.6 s of a tab held
 over it.
 
@@ -218,7 +218,7 @@ Tests: `rowaction changeicon|pinfolder|unpinfolder|closetabs <id>`, `rowaction c
 
 ### Multi-select
 
-`SidebarView` (MARK Selection), as Arc's. ⌘-click picks or drops a tab (the active one counts). ⇧-click picks the
+`SidebarView+RowMenus.swift` (MARK Selection), as Arc's. ⌘-click picks or drops a tab (the active one counts). ⇧-click picks the
 shown tabs from the anchor (the last ⌘-click, else the active tab), and ⌘⇧ adds a range. Neither switches tabs.
 A plain click ends the selection, but on a selected tab only at the release so the selection can be dragged. Picked
 rows take the active highlight. Right-click gives Copy N Links | New Folder with N Tabs, Duplicate N Tabs, Move to |
@@ -240,12 +240,12 @@ Tests: `sidebarlist scroll <y>|doubleclick`; state log `sidebar.activeInView`, `
 ### Drops from elsewhere
 
 A link dragged from a page, a file from Finder or text from anywhere opens as a tab where it lands, with the gap a
-dragged tab opens (a placeholder `SidebarDrag`). `SidebarView` (MARK Drops from elsewhere) and `BrowserWindowController+SidebarRows.swift`
+dragged tab opens (a placeholder `SidebarDrag`). `SidebarView+Drag.swift` (MARK Drops from elsewhere) and `BrowserWindowController+SidebarRows.swift`
 (MARK Sidebar drops) handle it. Links must be http(s) (`AddressInput.link(fromOtherApp:)`), files go through
 `document(fromOtherApp:)`, and text goes through `url(for:)` but only to an http(s) page or a search. At most 20
 items. ⌥-drag on a row leaves it and drops a copy with its history (`sidebar(_:duplicate:to:)`).
 
-Drag to peek (`BrowserWindowController+SidebarLayout.swift`, MARK Drag to peek; `SidebarView`, MARK Drop edge): Ray gets no pointer moves
+Drag to peek (`BrowserWindowController+SidebarLayout.swift`, MARK Drag to peek; `SidebarView+Drag.swift`, MARK Drop edge): Ray gets no pointer moves
 during a drag. So with the sidebar hidden, `SidebarDropEdge` (the window's left 8 pt, a drop target, only while
 hidden and not peeking) brings the sidebar out when such a drag reaches it. The peek stays while the drag is over
 the sidebar (`hasExternalDrag`), and the pointer decides after.
@@ -369,7 +369,7 @@ Tests: `key ctrltap`, `key left|right|return`, `key w ctrl keywin` (⌃W), `tabs
 ### Spaces
 
 Files: `Host/Spaces.swift`, `Host/SpaceSlide.swift`, `Host/SpaceCreate.swift`, `Host/SpaceEditor.swift`,
-`BrowserWindowController+Spaces.swift` (MARK Spaces and the sections after it), `SidebarView` (MARK Spaces). Design: picks 1A, 2C,
+`BrowserWindowController+Spaces.swift` (MARK Spaces and the sections after it), `SidebarView+Spaces.swift` (MARK Spaces). Design: picks 1A, 2C,
 4B and 5A of `docs/mocks/spaces.html` (2026-11-24), and `docs/mocks/spaces-create.html`.
 
 **Model.** `SidebarState.spaces` is never empty (Sidebar.json `spaces`; a file from before Spaces loads as one
