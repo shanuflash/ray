@@ -346,6 +346,8 @@ export const areas = {
   // JumpCloud Go through Chrome: the login pages, Chrome's pipe, the cookies (tests/ has its Chrome stand-in), and
   // Passwords' setup row.
   "Host/JumpCloudRelay.swift": ["jumpcloud-relay"],
+  "Host/JumpCloudLogin.swift": ["jumpcloud-relay"],
+  "Host/RelayChrome.swift": ["jumpcloud-relay"],
   "Host/SettingsJumpCloud.swift": ["settings-panes", "settings-search", "jumpcloud-relay"],
   "tests/jumpcloud-chrome-standin.mjs": ["jumpcloud-relay"],
   "Host/TestCommands.swift#JumpCloud relay": ["jumpcloud-relay"],
@@ -409,6 +411,10 @@ export const areas = {
   "Host/Spring.swift": [...sidebarMotion, "drag-reorder"],
   "Host/TabSwitcher.swift": ["settings-recent-tab-cycling", ...tabSwitchCost, "tab-pictures-dropped"],
   "Host/Notes.swift": ["notes", "copy-url", "page-commands", "find-in-page", "jumpcloud-relay", "link-preview", "default-browser-ask",
+    "screen-share"],
+  "Host/NoteView.swift": ["notes", "copy-url", "page-commands", "find-in-page", "jumpcloud-relay", "link-preview", "default-browser-ask",
+    "screen-share"],
+  "Host/NoteParts.swift": ["notes", "copy-url", "page-commands", "find-in-page", "jumpcloud-relay", "link-preview", "default-browser-ask",
     "screen-share"],
   "Host/Panels.swift": ["panels", "site-controls", "link-preview", "back-forward-list", "extensions", "extension-prompt", "settings-privacy", "warn-before-quitting", "warn-before-closing-window", ...folders],
   "Host/Surface.swift": ["surfaces-snap", "panels", "notes", "site-controls", "permission", "permission-allow", "downloads"],
