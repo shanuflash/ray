@@ -163,7 +163,7 @@ final class GeneralPaneContent: SettingsPaneContent {
     installSwitch.setAccessibilityLabel("Install updates automatically")
     installSwitch.onChange = { [weak self] on in self?.system.setAutomaticInstall(on) }
     checkNow.onClick = { [weak self] in self?.checkForUpdates() }
-    buildUpdateRows()
+    makeUpdateRows()
     var search = [SettingsSearchEntry(title: "Check for updates now", detail: "Ray's version, and whether a newer one is out",
                                       keywords: ["update", "version", "sparkle", "upgrade"])]
     if system.updates != nil {
@@ -179,7 +179,7 @@ final class GeneralPaneContent: SettingsPaneContent {
 
   /// With an updater: the two switches, then the version with Check Now. Without one (Ray.app until the release key
   /// exists): the version alone, saying updates aren't set up.
-  private func buildUpdateRows() {
+  private func makeUpdateRows() {
     let hasUpdater = system.updates != nil
     guard updateRowsForUpdater != hasUpdater else { return }
     updateRowsForUpdater = hasUpdater
@@ -235,7 +235,7 @@ final class GeneralPaneContent: SettingsPaneContent {
     askSwitch.isEnabled = downloads.loaded && !downloads.managed
     askSwitch.alphaValue = askSwitch.isEnabled ? 1 : 0.45
     if updateRowsForUpdater != nil, updateRowsForUpdater != (system.updates != nil) {
-      buildUpdateRows()
+      makeUpdateRows()
       changed = true
     }
     if let updates = system.updates {
