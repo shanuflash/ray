@@ -294,7 +294,7 @@ also accepts). It records ⌘W, row Close and Clear Today. Normal tabs are tagge
 Chrome's tab restore keeps their history, and `ac_tab_restore_take` plus `coreWindow.restoreTab` put them back in
 their sidebar place. Private windows keep their own in-memory list.
 
-`UndoCloseTab` (MARK Undo close tab) is always Edit › Undo's and Redo's target. Outside text, ⌘Z takes the newest of
+`UndoCloseTab` (`ClosedTabs.swift`, MARK Undo close tab) is always Edit › Undo's and Redo's target. Outside text, ⌘Z takes the newest of
 the window's last sidebar edit, a Clear Today batch and, with Settings › Reopen closed tabs with ⌘Z on, any closed
 tab (`ClosedTab.closedAt`, `nextUndo(reopeningClosedTabs:)`), reopening through `ClosedTabsMenu`. ⇧⌘Z redoes edits.
 In Ray's text fields, in an editable page element (the page view's `textInputType`, as Ardia reads it), or with
