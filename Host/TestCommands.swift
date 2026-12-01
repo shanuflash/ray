@@ -338,7 +338,7 @@ enum TestCommands {
   }
 
   /// `swipe start back|forward | progress <0…1> [finished] | navigate | dismiss`: Chrome's own swipe overlay on the
-  /// active tab, driven as its swiper would (`SwipeIndicator.swift`); `swipe reducemotion on|off|system`.
+  /// active tab, driven as its swiper would; `swipe reducemotion on|off|system`.
   private static func swipe(_ argument: String) -> String {
     #if RAY_TEST_HOOKS
     guard let controller = AppController.shared.current else { return "no window" }
@@ -481,8 +481,8 @@ enum TestCommands {
   /// The command's answer as JSON text; "null" when the value isn't JSON (a top-level null or string).
   private static func json(_ value: Any) -> String { SettingsPages.json(value, invalid: "null") }
 
-  /// `import <browserId> <profileId> <item,item,…>`: ImportSession.run into the current window (the state log's
-  /// `import` shows its events and summary). The profile id may have spaces ("Profile 1").
+  /// `import <browserId> <profileId> <item,item,…>`: ImportSession.run into the current window. The profile id may
+  /// have spaces ("Profile 1").
   private static func runImport(_ argument: String) -> String {
     let words = argument.split(separator: " ").map(String.init)
     let usage = "usage: import <browserId> <profileId> <\(ImportItem.allCases.map(\.rawValue).joined(separator: ","))>"
@@ -686,7 +686,7 @@ enum TestCommands {
       default: result = "usage: littleray open <url>|openinray|close|closelight|escape|copy|snap <path>|size <w> <h>|reset"
       }
     case "colorpad":
-      // `colorpad hue <0-1>|pick <s> <b>|close` (Ray's colour pad, `ColorPadPopup`).
+      // `colorpad hue <0-1>|pick <s> <b>|close`.
       let parts = argument.split(separator: " ").map(String.init)
       let numbers = parts.dropFirst().compactMap(Double.init).map { CGFloat($0) }
       guard parts.first == "close" || ColorPadPopup.pad != nil else { result = "no pad"; break }
@@ -699,7 +699,7 @@ enum TestCommands {
       if result == "ok", let data = try? JSONSerialization.data(withJSONObject: ColorPadPopup.debug),
          let text = String(data: data, encoding: .utf8) { result = text }
     case "library":
-      // `library toggle|tab downloads|bookmarks` (the sidebar footer's Library button and its tabs).
+      // `library toggle|tab downloads|bookmarks`.
       let parts = argument.split(separator: " ").map(String.init)
       guard let controller = AppController.shared.current else { result = "no window"; break }
       switch parts.first {
@@ -710,8 +710,8 @@ enum TestCommands {
       default: result = "usage: library toggle|tab downloads|bookmarks"
       }
     case "space":
-      // `space switch <n>|click <n>|next|previous|new|delete|deletenow|swipe <dx> [steps]
-      // [hold]|editor …|question cancel|delete|move <entry> <n>|state` (Spaces, `// MARK: Spaces`).
+      // `space switch <n>|click <n>|next|previous|new|delete|deletenow|swipe <dx> [steps] [hold]|editor …|question
+      // cancel|delete|move <entry> <n>|state`.
       guard let controller = AppController.shared.current else { result = "no window"; break }
       result = controller.spaceCommand(argument.split(separator: " ").map(String.init))
     case "sidebarlist":
@@ -763,7 +763,7 @@ enum TestCommands {
     case "swipe":
       result = swipe(argument)
     case "sidebarwidth":
-      // `sidebarwidth <n>|drag <dx> [hold]|release|double|sweep <dx> <frames>`: the sidebar's edge (`SidebarResize.swift`).
+      // `sidebarwidth <n>|drag <dx> [hold]|release|double|sweep <dx> <frames>`: the sidebar's edge.
       #if RAY_TEST_HOOKS
       result = AppController.shared.current?.testResize(argument) ?? "no window"
       #else
@@ -988,14 +988,14 @@ enum TestCommands {
     case "shortcuts":
       result = ShortcutsPaneContent.testCommand(argument, makeEvent: shortcutKeyEvent)
     case "dialogs":
-      // Chrome's tab-modal dialogs: their own windows, beside the browser window. Frames in screen points.
+      // Chrome's tab-modal dialogs are their own windows, beside the browser window. Frames in screen points.
       let browser = window
       let frames = NSApp.windows.filter { $0 !== browser && $0 is NSPanel == false
         && $0.contentView?.subviews.contains { "\(type(of: $0))" == "WebContentsViewCocoa" } == true }
         .map { NSStringFromRect($0.frame) }
       result = "[" + frames.map { "\"\($0)\"" }.joined(separator: ",") + "]"
     case "note":
-      // The notes' own test command (`Notes.test`): show, ask, press, dismiss, hover, progress.
+      // The notes' own test command: show, ask, press, dismiss, hover, progress.
       guard let controller = AppController.shared.current else { result = "no window"; break }
       if let answer = controller.notes.test(argument) { result = answer }
     case "zoom":

@@ -5,11 +5,9 @@ struct SidebarSpace {
   let id: UUID
   let name: String
   let icon: NSImage
-  /// An SF Symbol (drawn in the sidebar's ink) rather than an emoji or a dot.
   let template: Bool
 }
 
-/// A Space's lists, for the sidebar to draw the one a swipe is heading to before the switch happens.
 struct SidebarSpaceLists {
   let space: SidebarSpace
   let favorites: [SidebarEntry]
@@ -20,8 +18,7 @@ struct SidebarSpaceLists {
 
 // MARK: Space name
 
-/// The Space's name at the top of its list (Arc's): icon and name, small and semibold, in the sidebar's ink. A
-/// right-click has the Space's menu.
+/// The Space's name at the top of its list: icon and name, small and semibold, in the sidebar's ink.
 final class SpaceHeaderView: NSView {
   static let height: CGFloat = 28
   private let icon = NSImageView()
@@ -72,9 +69,9 @@ final class SpaceHeaderView: NSView {
 
 // MARK: Footer icons
 
-/// The Space icons in the sidebar's footer (Arc's): the current one bright, the others dimmed; a click goes to that
-/// Space, a right-click has its menu. Cells are Arc's 26 pt with no gap, so a press between icons still lands; past
-/// what fits they shrink to dots.
+/// The Space icons in the sidebar's footer: the current one bright, the others dimmed; a click goes to that Space, a
+/// right-click has its menu. Cells are 26 pt with no gap, so a press between icons still lands; past what fits they
+/// shrink to dots.
 final class SpaceDockView: NSView {
   static let cell: CGFloat = 26
   static let dot: CGFloat = 14
@@ -103,7 +100,7 @@ final class SpaceDockView: NSView {
     needsLayout = true
   }
 
-  /// One Space alone needs no switcher: Arc hides it too.
+  /// One Space alone needs no switcher.
   var shows: Bool { spaces.count > 1 }
 
   var cellWidth: CGFloat {
@@ -216,33 +213,28 @@ private final class SpaceDockCell: NSView {
 
 // MARK: Switch motion
 
-/// The switch between two Spaces' lists (the owner's recording, 2026-12-01; replaces pick 2C's trail): the two lists
-/// are pages side by side, the old one leaving as the new one comes in, everything (name and rows) moving together,
-/// following the fingers 1:1 and springing onto a Space with no bounce (`spring`). Favorites stay put: they're shared. Both lists are pictures of the real rows,
-/// cut into one layer per row, over the hidden list while it moves, so nothing is laid out per frame.
+/// The switch between two Spaces' lists: the two lists are pages side by side, the old one leaving as the new one
+/// comes in, everything (name and rows) moving together, following the fingers 1:1 and springing onto a Space with no
+/// bounce (`spring`). Favorites stay put: they're shared. Both lists are pictures of the real rows, cut into one layer
+/// per row, over the hidden list while it moves, so nothing is laid out per frame.
 final class SpaceSlide: NSView {
   /// How far each row lags the one above it at a full Space's distance (none: one page).
   static let trail: CGFloat = 0
-  /// The name's speed against the rows' (the same: it's on the page).
   static let headerSpeed: CGFloat = 1
-  /// The page's spring: quick and critically damped, as the recording settles (most of the way in ~0.12 s, at rest
-  /// by ~0.35 s, no overshoot).
+  /// The page's spring: quick and critically damped (most of the way in ~0.12 s, at rest by ~0.35 s, no overshoot).
   static let response: CGFloat = 0.3
   static let damping: CGFloat = 1
 
   struct Shot {
     let image: CGImage
-    /// Each row's band in the picture (points, top down), the header's flagged.
     let bands: [(rect: NSRect, header: Bool)]
     let size: NSSize
     let scale: CGFloat
-    /// Test builds: rows with nothing drawn in them.
     var blankBands = 0
   }
 
   private var oldLayers: [(CALayer, Int, Bool)] = []
   private var newLayers: [(CALayer, Int, Bool)] = []
-  /// +1: the new Space comes in from the right (a Space to the right of this one in the footer).
   private(set) var direction: CGFloat = 1
   private(set) var progress: CGFloat = 0
 
@@ -259,8 +251,8 @@ final class SpaceSlide: NSView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   /// A Space's page: each part (the favorites, the list's visible part) pictured from its own layers into one image of
-  /// `size`, at its place (top-left, flipped), as one band. Rendering the sidebar's own layer instead left the rows'
-  /// icons out.
+  /// `size`, at its place (top-left, flipped), as one band. Rendering the sidebar's own layer instead left the rows' icons
+  /// out.
   static func page(_ parts: [(view: NSView, at: NSPoint, visible: NSRect)], size: NSSize, scale: CGFloat) -> Shot? {
     guard size.width > 0, size.height > 0,
           let context = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale),
@@ -274,7 +266,6 @@ final class SpaceSlide: NSView {
       context.translateBy(x: part.at.x, y: size.height - part.at.y - part.visible.height)
       context.clip(to: CGRect(origin: .zero, size: part.visible.size))
       part.view.effectiveAppearance.performAsCurrentDrawingAppearance {
-        // As `shot` does for one view.
         if part.view.isFlipped {
           context.translateBy(x: 0, y: part.visible.height)
           context.scaleBy(x: 1, y: -1)
@@ -318,7 +309,6 @@ final class SpaceSlide: NSView {
     bands.sort { $0.0.minY < $1.0.minY }
     var shot = Shot(image: image, bands: bands.map { (rect: $0.0, header: $0.1) }, size: visible.size, scale: scale)
     if !pixels.isEmpty {
-      // The context's memory runs bottom row first: a band's rows counted from the top are flipped.
       shot.blankBands = bands.filter { band, _ in
         let top = max(0, Int(band.minY * scale)), bottom = min(height, Int(band.maxY * scale))
         guard bottom > top else { return false }
@@ -336,14 +326,12 @@ final class SpaceSlide: NSView {
     return shot
   }
 
-  /// Starts a slide from one list's picture to the other's.
-  /// `new` nil: no Space that way, the old list only stretches (a rubber band).
-  /// `new`: the incoming list's picture; nil when the list itself moves in (`SidebarView.startSlide`) or for a rubber
-  /// band.
+  /// Starts a slide from one list's picture to the other's. `new` is nil when the list itself moves in
+  /// (`SidebarView.startSlide`) or for a rubber band (no Space that way: the old list only stretches).
   func begin(from old: Shot, to new: Shot?, direction: CGFloat) {
     self.direction = direction
-    // No implicit actions: a sublayer added in an open transaction fades in over 0.25 s by default, which left the
-    // leaving page nearly invisible for its first frames (the owner's recording, 2026-12-01).
+    // No implicit actions: a sublayer added in an open transaction fades in over 0.25 s by default, which leaves the
+    // leaving page nearly invisible for its first frames.
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     layer?.sublayers?.forEach { $0.removeFromSuperlayer() }
@@ -375,7 +363,7 @@ final class SpaceSlide: NSView {
     return made
   }
 
-  /// 0 shows the old list, 1 the new one; between, both, offset Arc's way with the trail.
+  /// 0 shows the old list, 1 the new one; between, both, offset by the trail.
   func set(progress value: CGFloat) {
     progress = value
     let width = bounds.width
@@ -403,9 +391,8 @@ final class SpaceSlide: NSView {
   }
 }
 
-/// A layer with no implicit animations at all: the slide's host (it hosts its own layer, so AppKit's showing and hiding
-/// it, its frame and the pages added to it all faded by Core Animation's defaults: the leaving page came in nearly
-/// invisible over its first frames, the owner's recordings 2026-12-01) and its pages. Only what's set explicitly moves.
+/// A layer with no implicit animations at all: the slide's host and its pages. Core Animation's defaults would fade
+/// them in and out when AppKit shows, hides or resizes them. Only what's set explicitly moves.
 final class StillLayer: CALayer {
   override func action(forKey event: String) -> CAAction? { nil }
 }

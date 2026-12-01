@@ -4,20 +4,15 @@ import Foundation
 import Security
 import SQLite3
 
-/// The engine encrypts cookies, saved passwords, card numbers and sign-in tokens (os_crypt: "v10" + AES-128-CBC with a
-/// key derived from a password) with the password of "Ray Safe Storage" in the login keychain. Ray 0.1 ran on
-/// Ardia's prebuilt engine with Chromium's mock keychain, whose password is the public "mock_password", so its data
-/// is as good as plain text. `prepare` moves a data dir from the mock key to Ray's own key once, before the engine
-/// starts, and says whether the engine may leave the mock keychain.
-///
-/// It makes the keychain item itself (the engine would only make one for a fresh data dir and otherwise asks the
-/// user, engine/patches/chromium-safe-storage-no-silent-reset.patch), re-encrypts copies of the databases, then swaps
-/// them in. Anything that fails before the swap leaves the data dir as it was and the engine on the mock keychain for
-/// this launch; the next launch tries again. The originals stay in "Safe Storage Migration/backup" for a week.
+/// The engine encrypts cookies, passwords, card numbers and tokens (os_crypt: "v10" + AES-128-CBC) with the password of
+/// "Ray Safe Storage" in the login keychain. A data dir from the mock keychain (public password "mock_password") is as
+/// good as plain text, so `prepare` moves it to Ray's key once, before the engine starts, and says whether the engine
+/// may leave the mock keychain. It makes the keychain item itself (the engine would only make one for a fresh data
+/// dir), re-encrypts copies of the databases, then swaps them in. A failure before the swap leaves the data dir as it
+/// was and the engine on the mock keychain for this launch; originals stay in "Safe Storage Migration/backup" a week.
 enum SafeStorage {
   static let service = "Ray Safe Storage"
   static let account = "Ray"
-  /// In the engine's data dir: written once its databases are under Ray's key. Holds the date of the move.
   static let markerName = "Ray Safe Storage"
   /// Next to the engine's data dir: the copies being re-encrypted, the plan for swapping them in, the originals.
   static let workName = "Safe Storage Migration"
@@ -27,9 +22,7 @@ enum SafeStorage {
                           "Web Data", "Account Web Data"]
 
   enum Mode: String {
-    /// Start the engine on the mock keychain (`--use-mock-keychain`).
     case mock
-    /// Start it on Ray's keychain item.
     case keychain
     /// Don't start it: the swap stopped half way, and either key would lose data. Ask the user to try again.
     case blocked
@@ -37,9 +30,7 @@ enum SafeStorage {
 
   struct Report {
     var mode: Mode
-    /// Values re-encrypted by this launch.
     var moved = 0
-    /// Why, in a few words, for the state log. No paths, values or secrets.
     var note: String
   }
 

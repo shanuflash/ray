@@ -1,10 +1,8 @@
 import AppKit
 
-/// The site controls panel's content, under the address bar's sliders button, as in Dia: quick actions (share, copy
-/// link, find, cast), the extensions as tiles with a "+" for the Web Store, the site's permissions, and a footer with
-/// the connection's state and a "…" page (Site Settings, Reset Permissions, Clear Site Data, Developer Tools). The
-/// site is the tab's committed origin as the engine reports it, never anything the page says. `Panels` shows it (the
-/// look, the motion, closing on a click elsewhere, Escape, a tab switch or another site).
+/// The site controls panel's content, under the address bar's sliders button: quick actions, the extensions as tiles,
+/// the site's permissions, and a footer with the connection's state and a "…" page. The site is the tab's committed
+/// origin as the engine reports it, never anything the page says.
 final class SiteControlsView: NSView {
   enum Action {
     case share, copyLink, find, cast, addExtension, siteSettings, clearData, developerTools
@@ -26,20 +24,16 @@ final class SiteControlsView: NSView {
 
   var onAction: ((Action) -> Void)?
   var onClose: (() -> Void)?
-  /// Its size changed (a permission row came or went).
   var onResize: (() -> Void)?
-  /// Show this page in the panel instead (the "…" page), or nil for this view again.
   var onPage: ((NSView?) -> Void)?
   /// Which page is shown, for the state log: "main", "more", "permission" or "clearData".
   private(set) var page = "main"
 
-  /// The site's origin (from the engine), or nil for pages without one (ray:// pages, files).
   let origin: String?
   private let profile: RayCoreProfile
   private let security: String
   private let host: String
   private let zoom: Double
-  /// Settings › Page zoom: the level a site has unless the user zoomed it.
   private let defaultZoom: Double
   private let onResetZoom: () -> Void
 
@@ -115,7 +109,6 @@ final class SiteControlsView: NSView {
     }
   }
 
-  /// For tests: presses a tile by name ("share", "copyLink", "find", "cast", "add", or an extension's id).
   func press(_ name: String) -> Bool {
     if name == "add" { addTile.onPress?(); return true }
     if name == "more" { showMore(); return true }
@@ -150,7 +143,6 @@ final class SiteControlsView: NSView {
     }
   }
 
-  /// Pop-ups (the one most often wanted) and every permission this site has its own setting for.
   private func showSettings(_ settings: [(type: String, value: String, isDefault: Bool)]) {
     self.settings = settings
     rows.forEach { $0.removeFromSuperview() }
@@ -177,8 +169,7 @@ final class SiteControlsView: NSView {
     resize()
   }
 
-  /// A permission's choices as a page in the same panel: Allow, Block, Ask where it can, Reset to Default; the
-  /// current one ticked. A choice applies at once and goes back.
+  /// A permission's choices as a page in the same panel; the current one ticked. A choice applies at once and goes back.
   private func showChoices(for type: String, current: String, from row: NSView) {
     var values = ["allow", "block"]
     if Permission.askable.contains(type) { values.append("ask") }
@@ -198,7 +189,6 @@ final class SiteControlsView: NSView {
     onPage?(PanelKit.stack(views, width: Self.width - PanelKit.padding * 2, spacing: 2))
   }
 
-  /// Sets one permission for this site (`allow`, `block`, `ask` or `default`), then shows the engine's answer.
   func set(_ type: String, to value: String, completion: (() -> Void)? = nil) {
     guard let origin, isWeb, Permission.order.contains(type) else { return }
     EngineCalls.call("ac_site_settings_set", profile: profile, args: ["origin": origin, "type": type, "value": value, "offTheRecord": profile.offTheRecord]) {
@@ -210,7 +200,6 @@ final class SiteControlsView: NSView {
 
   // MARK: More
 
-  /// The "…" page in the same panel: the site's own actions, and back.
   private func showMore() {
     var views: [NSView] = [PanelKit.back(host.isEmpty ? "Site" : host) { [weak self] in self?.showMain() }]
     if isWeb {
@@ -237,8 +226,7 @@ final class SiteControlsView: NSView {
   private func openSiteSettings() { onAction?(.siteSettings) }
   private func clearData() { onAction?(.clearData) }
 
-  /// Clearing signs you out: asked on a page of its own (Cancel goes back), its Clear in red and taking no click for
-  /// its first half second.
+  /// Clearing signs you out: asked on a page of its own (Cancel goes back), its Clear taking no click for 0.5 s.
   private func confirmClearData() {
     page = "clearData"
     let question = PanelQuestion(
@@ -278,7 +266,6 @@ final class SiteControlsView: NSView {
     _ = layoutContent(apply: true)
   }
 
-  /// Lays the content out top down and returns the height it needs.
   private func layoutContent(apply: Bool) -> CGFloat {
     let pad = Self.padding, gap = Self.gap
     let inner = Self.width - pad * 2
@@ -351,7 +338,6 @@ enum PanelColors {
   static let tileHover = NSColor.dynamic(light: NSColor(white: 0, alpha: 0.085), dark: NSColor(white: 1, alpha: 0.13))
 }
 
-/// The engine's site permissions, as Chrome's page info names them.
 struct Permission {
   let title: String
   let symbol: String
@@ -413,7 +399,6 @@ struct Permission {
   }
 }
 
-/// A rounded square button with a resting fill, an SF Symbol or image in the middle.
 private final class PanelTile: NSView {
   var onPress: (() -> Void)?
   var isEnabled = true { didSet { imageView.alphaValue = isEnabled ? 1 : 0.35 } }
@@ -491,7 +476,6 @@ final class SettingRow: NSView {
   private let titleLabel: NSTextField
   private let subtitleLabel: NSTextField
   private let on: Bool
-  /// A choice in a list: no circle, the symbol (a tick, or nothing) in the profile's colour.
   private let plain: Bool
   private var hovered = false
 
@@ -551,7 +535,6 @@ final class SettingRow: NSView {
     if plain, icon.superview !== self { addSubview(icon) }
     icon.frame = plain ? NSRect(x: 10, y: mid - 9, width: 18, height: 18) : NSRect(x: 5, y: 5, width: 18, height: 18)
     let x: CGFloat = plain ? 34 : 44
-    // No value: the title alone, centred.
     titleLabel.frame = NSRect(x: x, y: subtitle.isEmpty ? mid - 9 : mid - 17, width: bounds.width - x - 6, height: 17)
     subtitleLabel.frame = NSRect(x: x, y: mid + 1, width: bounds.width - x - 6, height: 16)
     subtitleLabel.isHidden = subtitle.isEmpty
@@ -562,8 +545,8 @@ final class SettingRow: NSView {
   override func mouseDown(with event: NSEvent) { if isEnabled { onClick?(self) } }
 }
 
-/// The footer's connection state: "Secure" with a lock, "Not Secure" in red, and so on. The host in its tooltip
-/// is the engine's committed origin.
+/// The footer's connection state ("Secure" with a lock, "Not Secure" in red, …); the host in its tooltip is the committed
+/// origin.
 private final class SecurityPill: NSView {
   private let icon = NSImageView()
   private let label = NSTextField(labelWithString: "")

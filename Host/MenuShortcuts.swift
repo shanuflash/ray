@@ -1,29 +1,23 @@
 import AppKit
 
-// The keys of Ray's menu commands: what each one answers to, the user's own shortcuts over the defaults (Settings ›
-// Shortcuts, `SettingsShortcutEditor.swift`), and which keys Chrome's page never sees first (`Shortcuts.isReserved`).
-//
-// One place decides each item's key equivalent (`apply`): the user's shortcut for the command if they set one ("none"
-// takes its key away), else its default, which the ⇧⌘C and ⌘S switches of Settings › Shortcuts decide for Copy URL,
-// Toggle Sidebar and Save Page As, and which yields to a shortcut the user gave another command. The command bar
-// reads each item's key live (`BarActions.shortcut`), so it follows.
-//
-// What can change: Ray's own commands (AppController's and History's), except Quit and Settings, whose ⌘Q and ⌘, are
-// every Mac app's. macOS's items (Hide, Minimize, Cut, Copy, Paste, Undo, Full Screen…) aren't listed and keep their
-// keys, and no command may take one of them, nor a key macOS keeps for itself (⌘⇥, ⌘Space, screenshots).
-//
+// The keys of Ray's menu commands: the user's own shortcuts over the defaults, and which keys Chrome's page never sees
+// first (`Shortcuts.isReserved`).
+// 
+// `apply` decides each item's key equivalent: the user's shortcut if they set one ("none" takes its key away), else its
+// default, which yields to a shortcut the user gave another command. Only Ray's own commands can change, except Quit and
+// Settings. macOS's items (Hide, Minimize, Cut, Copy, Paste, Undo, Full Screen…) keep their keys, and no command may
+// take one of them or a key macOS keeps for itself (⌘⇥, ⌘Space, screenshots).
+// 
 // Reserved keys follow their commands, as Chrome reserves commands rather than keys
-// (`BrowserCommandController::IsReservedCommandOrKey`): New Tab moved to ⌃⌘J makes ⌃⌘J reach Ray before the page,
-// and ⌘T then goes to the page.
+// (`BrowserCommandController::IsReservedCommandOrKey`): New Tab moved to ⌃⌘J makes ⌃⌘J reach Ray before the page, and
+// ⌘T then goes to the page.
 
 // MARK: Key combinations
 
 /// A key with its modifiers, as a menu item answers to it, a key press reads, and the setting stores it
 /// ("ctrl+opt+shift+cmd+k": the modifiers in the order macOS draws them, then the key).
 struct KeyCombo: Hashable {
-  /// One character, lowercased ("k", "[", ","), or a key's name ("f5", "left", "return", "plus" for +).
   let key: String
-  /// Control, Option, Shift and Command only.
   let modifiers: NSEvent.ModifierFlags
 
   static let relevant: NSEvent.ModifierFlags = [.control, .option, .shift, .command]
@@ -48,7 +42,6 @@ struct KeyCombo: Hashable {
 
   private static func scalar(_ value: Int) -> String { String(Character(UnicodeScalar(UInt32(value))!)) }
 
-  // F1–F20's key codes, in order.
   private static let functionKeyCodes: [UInt16] = [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 105, 107, 113, 106, 64, 79, 80, 90]
 
   private static let named: [Named] = {
@@ -88,7 +81,6 @@ struct KeyCombo: Hashable {
     return out
   }()
 
-  /// A key the setting can name: one printable character, or a named key.
   private static func isKey(_ key: String) -> Bool {
     if byName[key] != nil { return true }
     guard key.count == 1, let character = key.first, key == key.lowercased() else { return false }
@@ -96,11 +88,11 @@ struct KeyCombo: Hashable {
       && !(0xF700...0xF8FF).contains(character.unicodeScalars.first!.value)
   }
 
-  /// F1–F20: a shortcut on its own, without a modifier (Ardia's rule).
+  /// F1–F20: a shortcut on its own, without a modifier.
   var isFunctionKey: Bool { key.count >= 2 && key.hasPrefix("f") && Int(key.dropFirst()).map { (1...20).contains($0) } == true }
 
-  /// What a menu can be given: ⌘ or ⌃ with the key, or a function key. ⌥ alone (or ⇧) would take a character away
-  /// from typing (⌥E is é), as a menu key equivalent fires before text input.
+  /// What a menu can be given: ⌘ or ⌃ with the key, or a function key. ⌥ alone (or ⇧) would take a character away from
+  /// typing (⌥E is é), as a menu key equivalent fires before text input.
   var isAssignable: Bool { !modifiers.intersection([.command, .control]).isEmpty || isFunctionKey }
 
   // MARK: Reading and writing
@@ -118,14 +110,13 @@ struct KeyCombo: Hashable {
     self.init(equivalent.lowercased(), modifiers)
   }
 
-  /// What the menu item takes: a shifted letter uppercase ("C" for ⇧⌘C, CLAUDE.md's gotcha).
+  /// What the menu item takes: a shifted letter uppercase ("C" for ⇧⌘C).
   var itemEquivalent: (key: String, modifiers: NSEvent.ModifierFlags) {
     if let named = Self.byName[key] { return (named.equivalent, modifiers) }
     let letter = key.count == 1 && key.first?.isLetter == true
     return (letter && modifiers.contains(.shift) ? key.uppercased() : key, modifiers)
   }
 
-  /// A key press: its key without Shift or Option applied ("]" for ⇧⌘], "e" for ⌥⌘E), and its modifiers.
   init?(event: NSEvent) {
     guard event.type == .keyDown else { return nil }
     let modifiers = event.modifierFlags.intersection(Self.relevant)
@@ -167,7 +158,6 @@ struct KeyCombo: Hashable {
     "!": "1", "@": "2", "#": "3", "$": "4", "%": "5", "^": "6", "&": "7", "*": "8", "(": "9", ")": "0",
   ]
 
-  /// The setting's text: "ctrl+opt+shift+cmd+k" (modifiers in this order, the key last).
   var text: String {
     var parts: [String] = []
     if modifiers.contains(.control) { parts.append("ctrl") }
@@ -177,7 +167,6 @@ struct KeyCombo: Hashable {
     return (parts + [key]).joined(separator: "+")
   }
 
-  /// From the setting's text; nil for anything that isn't one key with known modifiers.
   init?(text: String) {
     let parts = text.trimmingCharacters(in: .whitespaces).lowercased().split(separator: "+", omittingEmptySubsequences: false).map(String.init)
     guard let key = parts.last, Self.isKey(key) else { return nil }
@@ -197,7 +186,6 @@ struct KeyCombo: Hashable {
     self.init(key, modifiers)
   }
 
-  /// As a menu draws it: ⌃⌥⇧⌘ then the key ("⇧⌘C", "⌃⌘F5").
   var display: String {
     var text = ""
     if modifiers.contains(.control) { text += "⌃" }
@@ -210,10 +198,9 @@ struct KeyCombo: Hashable {
 
 // MARK: Setting
 
-/// The user's shortcuts: a menu command's id (`MenuCommand.id`, its action's name: "copyURL", "selectTab3") to a key,
-/// or nil for none (the command keeps no key). A command missing from the map has its default. Settings.json keeps an
-/// object of `"id": "ctrl+cmd+k"` or `"none"`; as text (the test command, the catalog check) it is that object's JSON on
-/// one line, keys sorted.
+/// The user's shortcuts: a menu command's id (its action's name: "copyURL", "selectTab3") to a key, or nil for none.
+/// A command missing from the map has its default. Settings.json keeps an object of `"id": "ctrl+cmd+k"` or `"none"`; as
+/// text it is that object's JSON on one line, keys sorted.
 struct ShortcutOverrides: SettingValue {
   var entries: [String: KeyCombo?]
 
@@ -221,8 +208,7 @@ struct ShortcutOverrides: SettingValue {
 
   static let most = 300
 
-  /// Why `combo` can't be any command's shortcut, in words; nil when it can. `except` is the command asking (its own
-  /// items don't count).
+  /// Why `combo` can't be any command's shortcut, in words; nil when it can. `except` is the command asking.
   static func refusal(_ combo: KeyCombo, for id: String? = nil) -> String? {
     if !combo.isAssignable { return "Use ⌘ or ⌃ with the key, or a function key (F1–F20)." }
     if let reason = MenuShortcuts.macOSKeys[combo] { return "\(combo.display) belongs to macOS: \(reason)." }
@@ -232,8 +218,8 @@ struct ShortcutOverrides: SettingValue {
     return nil
   }
 
-  /// The setting's validation: every key assignable and free of macOS's, no key twice, at most `most` entries, and
-  /// (once the menu is up) every id a command that can change.
+  /// Every key assignable and free of macOS's, no key twice, at most `most` entries, and (once the menu is up) every id
+  /// a command that can change.
   static func validate(_ value: ShortcutOverrides) -> ShortcutOverrides? {
     guard value.entries.count <= most else { return nil }
     var seen = Set<KeyCombo>()
@@ -273,7 +259,6 @@ struct ShortcutOverrides: SettingValue {
 
   var settingJSON: Any? { entries.isEmpty ? nil : json }
 
-  /// From text: strict, every entry valid.
   init?(settingText text: String) {
     guard let data = text.data(using: .utf8), let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
     var entries: [String: KeyCombo?] = [:]
@@ -292,7 +277,6 @@ struct ShortcutOverrides: SettingValue {
 }
 
 extension AnySettingKey {
-  /// The user's own shortcuts for Ray's menu commands (`MenuShortcuts`).
   static let shortcuts = SettingKey<ShortcutOverrides>(
     "shortcuts", default: ShortcutOverrides(), validate: ShortcutOverrides.validate,
     ui: SettingUI(
@@ -330,16 +314,12 @@ extension SettingGroup {
 final class MenuCommand {
   /// The action's name without its colon, plus the item's tag when it has one ("selectTab3"). Stable: the setting's key.
   let id: String
-  /// As the menu was built ("Close Tab", "Pin Tab"; validation renames some items as it goes).
   let title: String
-  /// The top-level menu it is in ("File").
   let menu: String
   let item: NSMenuItem
   fileprivate(set) var aliases: [(item: NSMenuItem, key: KeyCombo?)] = []
   let builtKey: KeyCombo?
-  /// Ray's own and not one every Mac app keeps (Quit, Settings).
   let rebindable: Bool
-  /// Why it can't change, for its row.
   let lockedReason: String?
 
   fileprivate init(id: String, title: String, menu: String, item: NSMenuItem, lockedReason: String?) {
@@ -352,21 +332,17 @@ final class MenuCommand {
     rebindable = lockedReason == nil
   }
 
-  /// Its key now, as the menu has it.
   var current: KeyCombo? { KeyCombo(item: item) }
 }
 
 enum MenuShortcuts {
-  /// Ray's commands in menu order (filled once the menu is built).
   private(set) static var commands: [MenuCommand] = []
   /// Items whose keys never change: macOS's own, and the ⌥ and ⌃Tab alternates.
   private static var fixed: [(item: NSMenuItem, menu: String)] = []
   static var isInstalled: Bool { !commands.isEmpty }
   private static var observation: SettingsObservation?
-  /// Posted after each `apply`.
   static let didApply = Notification.Name("RayMenuShortcutsDidApply")
 
-  /// Every Mac app's: they stay as they are, and nothing else may take their keys.
   private static let locked: [String: String] = [
     "quit": "⌘Q quits Ray, as in every Mac app",
     "showSettings": "⌘, opens Settings, as in every Mac app",
@@ -396,7 +372,6 @@ enum MenuShortcuts {
     return out
   }()
 
-  /// Chrome's reserved commands (`IsReservedCommandOrKey`): their keys reach Ray before the page.
   private static let reservedIDs: Set<String> = [
     "newTab", "closeTab", "newWindow", "newPrivateWindow", "quit", "showSettings", "reopenClosedTab", "nextTab",
     "previousTab", "nextTabWithControl", "previousTabWithControl",
@@ -417,7 +392,7 @@ enum MenuShortcuts {
   }
 
   /// Reads Ray's commands from the main menu, once it is built: the direct items of each top-level menu (not a
-  /// submenu's, like Recently Closed's tabs), each with the key it was built with.
+  /// submenu's), each with the key it was built with.
   static func install() {
     guard let main = NSApp.mainMenu else { return }
     commands = []
@@ -459,14 +434,12 @@ enum MenuShortcuts {
     }
   }
 
-  /// The user's shortcuts the menu can use: commands that can change, keys nothing fixed holds.
   static var overrides: [String: KeyCombo?] {
     RaySettings.shared[.shortcuts].entries.filter { id, combo in
       command(id)?.rebindable == true && combo.map { fixedHolder(of: $0, except: id) == nil } ?? true
     }
   }
 
-  /// Whether the user chose `command`'s key (or took it away).
   static func isCustomized(_ command: MenuCommand) -> Bool { overrides.keys.contains(command.id) }
 
   /// The one place each command's key is decided, then set on its items. At launch and after every change.
@@ -520,7 +493,6 @@ enum MenuShortcuts {
     return nil
   }
 
-  /// The command of Ray's that answers to `combo` now (or would, through a hidden alias), other than `id`.
   static func holder(of combo: KeyCombo, except id: String) -> MenuCommand? {
     commands.first { command in
       command.id != id && command.rebindable
@@ -530,14 +502,12 @@ enum MenuShortcuts {
 
   // MARK: Reserved keys
 
-  /// Whether a key press belongs to one of Chrome's reserved commands as the menu has them now.
   static func isReserved(_ event: NSEvent) -> Bool {
     KeyCombo.candidates(for: event).contains { reserved.contains($0) }
   }
 
   // MARK: Tests
 
-  /// For the state log: each listed command's key as the menu draws it ("" for none), and the reserved keys.
   static var debug: [String: Any] {
     [
       "keys": Dictionary(uniqueKeysWithValues: commands.map { ($0.id, $0.current?.display ?? "") }),

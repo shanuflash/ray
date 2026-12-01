@@ -1,9 +1,7 @@
 import AppKit
 
-/// New Space and Edit Space… (the owner's recording of Arc's flow, `docs/mocks/spaces-create.html`, 2026-11-25), in
-/// Ray's own look: the Space's sidebar becomes the form under its top row. A picture, "Create a Space", the name with
-/// an icon button (`SpaceIconPicker`), the Profile pop-up (New Profile… opens `NewProfileCard`), the Theme row (opens
-/// `SpaceThemePanel` beside the sidebar), Create Space and Cancel. Every change shows on the window at once.
+/// New Space and Edit Space…: the Space's sidebar becomes the form under its top row (name with an icon button, Profile
+/// pop-up, Theme row, Create Space and Cancel). Every change shows on the window at once.
 final class SpaceCreateView: NSView, NSTextFieldDelegate {
   private(set) var draft: SpaceDraft
   let isNew: Bool
@@ -95,7 +93,6 @@ final class SpaceCreateView: NSView, NSTextFieldDelegate {
     profileButton.selectItem(at: choices.firstIndex { $0.directory == draft.profile } ?? 0)
   }
 
-  /// A profile made in the card: chosen.
   func useProfile(_ directory: String, choices: [SpaceProfileChoice]) {
     draft.profile = directory
     reloadProfiles(choices)
@@ -176,7 +173,6 @@ final class SpaceCreateView: NSView, NSTextFieldDelegate {
       y += height
     }
     y += 16
-    // The name with its icon button inside the field's left end, as Arc's.
     nameField.frame = NSRect(x: inset, y: y, width: width, height: 34)
     iconButton.frame = NSRect(x: inset + 4, y: y + 4, width: 26, height: 26)
     nameField.contentInsetLeft = 32
@@ -243,7 +239,6 @@ final class SpaceCreateView: NSView, NSTextFieldDelegate {
 
 // MARK: Pieces of the form
 
-/// Three small window cards fanned, the front one in the Space's colour.
 final class SpaceArt: NSView {
   var tint: String? { didSet { needsDisplay = true } }
   override var isFlipped: Bool { true }
@@ -276,7 +271,6 @@ final class SpaceArt: NSView {
   }
 }
 
-/// The icon button in the name field: the Space's emoji or symbol, a dashed square with a plus when it has none.
 final class SpaceIconButton: NSView {
   var icon: String? { didSet { needsDisplay = true } }
   var onClick: (() -> Void)?
@@ -324,7 +318,6 @@ final class SpaceIconButton: NSView {
   }
 }
 
-/// An emoji or an SF Symbol ("sf:") centred in a rect.
 func drawIcon(_ icon: String, in rect: NSRect, size: CGFloat) {
   if icon.hasPrefix("sf:"), let symbol = NSImage(systemSymbolName: String(icon.dropFirst(3)), accessibilityDescription: nil)?
     .withSymbolConfiguration(.init(pointSize: size - 2, weight: .semibold)) {
@@ -343,7 +336,6 @@ func drawIcon(_ icon: String, in rect: NSRect, size: CGFloat) {
   }
 }
 
-/// "Theme" with the Window and Accent colours as two dots and a chevron; a click opens the theme panel.
 final class SpaceThemeRow: NSView {
   var colors: (String?, String?) = (nil, nil) { didSet { needsDisplay = true } }
   var onClick: (() -> Void)?
@@ -397,8 +389,8 @@ final class SpaceThemeRow: NSView {
 
 // MARK: Icon picker
 
-/// Arc's Space icon picker in Ray's panel: Emoji or Icon, a trash button, search (emoji by their Unicode names),
-/// the emoji grid with category tabs under it, or Ray's symbols.
+/// The Space icon picker as a panel: Emoji or Icon, a trash button, search (emoji by their Unicode names), the emoji
+/// grid with category tabs under it, or Ray's symbols.
 final class SpaceIconPicker: NSView, NSTextFieldDelegate {
   static let size = NSSize(width: 300, height: 330)
   var onPick: ((String?) -> Void)?
@@ -503,7 +495,6 @@ final class SpaceIconPicker: NSView, NSTextFieldDelegate {
     "dumbbell.fill", "pawprint.fill", "bicycle", "film.fill", "headphones", "sparkles", "square.grid.2x2.fill",
   ].filter { NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil }
 
-  /// For tests: the nth item now shown.
   func pick(_ index: Int) -> Bool {
     guard grid.items.indices.contains(index) else { return false }
     grid.onPick?(grid.items[index])
@@ -588,10 +579,9 @@ final class SpaceIconGrid: NSView {
   }
 }
 
-/// macOS's own emoji, the set its emoji picker shows (Arc's Space icons are these): every emoji macOS names in
-/// CoreEmoji's `AppleName.strings` (1,900-odd, ZWJ sequences and flags included, no skin tones), with those names for
-/// search, sorted into the picker's categories. Without that file (it's private and could move), every scalar
-/// Unicode shows as an emoji by default, named by Unicode.
+/// macOS's own emoji, the set its emoji picker shows: every emoji CoreEmoji's `AppleName.strings` names (ZWJ sequences
+/// and flags included, no skin tones), with those names for search, sorted into the picker's categories. Without that
+/// file (it's private and could move), every scalar Unicode shows as an emoji by default is listed, named by Unicode.
 enum EmojiCatalog {
   struct Category {
     let name: String
@@ -681,8 +671,7 @@ enum EmojiCatalog {
 
 // MARK: Theme panel
 
-/// The Space's theme, in a panel beside the sidebar: Light, Auto or Dark; the Window colour and how strong it is (Ray's
-/// light wash up to Arc's full colour); the Accent.
+/// The Space's theme, in a panel beside the sidebar: Light, Auto or Dark; the Window colour and its strength; the Accent.
 final class SpaceThemePanel: NSView {
   static let size = NSSize(width: 300, height: 238)
   var onChange: ((_ mode: String?, _ color: String?, _ strength: Double?, _ accent: String?) -> Void)?
@@ -756,7 +745,6 @@ final class SpaceThemePanel: NSView {
     changed()
   }
 
-  /// The + of the Window or Accent row, as a click.
   func openPad(accent: Bool) {
     let row = accent ? accentRow : windowRow
     if let onCustomHex = row.onCustomHex {
@@ -794,7 +782,7 @@ final class SpaceThemePanel: NSView {
 
 // MARK: New profile
 
-/// New Profile…: a card over the window that names the profile (Arc's).
+/// New Profile…: a card over the window that names the profile.
 final class NewProfileCard: NSView, NSTextFieldDelegate {
   static let size = NSSize(width: 320, height: 186)
   var onFinish: ((String?) -> Void)?
@@ -865,8 +853,8 @@ final class NewProfileCard: NSView, NSTextFieldDelegate {
 
 // MARK: Made
 
-/// Create Space's finish: the Space's icon on a card pops in the middle of the sidebar and goes (Arc's), on the
-/// sidebar's spring; none with Reduce Motion.
+/// Create Space's finish: the Space's icon on a card pops in the middle of the sidebar and goes, on the sidebar's
+/// spring; none with Reduce Motion.
 enum SpacePop {
   static func play(_ icon: String?, in view: NSView) {
     guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, let host = view.layer else { return }

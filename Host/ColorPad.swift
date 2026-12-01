@@ -1,8 +1,7 @@
 import AppKit
 
-/// Ray's own colour picker (owner's pick A, 2026-11-25): a saturation/brightness pad over a hue bar, with the colour
-/// and its hex under them. Every colour row's + swatch (`SwatchRow.onCustomHex`) opens it in place, instead of macOS's
-/// colour window: the Space theme, Settings › Spaces and Appearance, profile colours and the welcome.
+/// Ray's own colour picker: a saturation/brightness pad over a hue bar, with the hex under them. Every colour row's +
+/// swatch (`SwatchRow.onCustomHex`) opens it instead of macOS's colour window.
 final class ColorPadView: NSView, NSTextFieldDelegate {
   static let size = NSSize(width: 240, height: 214)
   var onChange: ((String) -> Void)?
@@ -96,7 +95,6 @@ final class ColorPadView: NSView, NSTextFieldDelegate {
   }
 }
 
-/// The pad: saturation left to right, brightness bottom to top, for one hue; a ring where the colour sits.
 final class ColorPadField: NSView {
   var hue: CGFloat = 0 { didSet { if oldValue != hue { picture = nil; needsDisplay = true } } }
   var point: (CGFloat, CGFloat) = (0, 1) { didSet { needsDisplay = true } }
@@ -133,7 +131,6 @@ final class ColorPadField: NSView {
     context.addPath(CGPath(roundedRect: bounds, cornerWidth: 8, cornerHeight: 8, transform: nil))
     context.clip()
     if let picture {
-      // Flipped view: draw the image upright.
       context.translateBy(x: 0, y: bounds.height)
       context.scaleBy(x: 1, y: -1)
       context.interpolationQuality = .high
@@ -159,7 +156,6 @@ final class ColorPadField: NSView {
   override func mouseDragged(with event: NSEvent) { pick(event) }
 }
 
-/// The hue bar under the pad.
 final class ColorHueBar: NSView {
   var hue: CGFloat = 0 { didSet { needsDisplay = true } }
   var onPick: ((CGFloat) -> Void)?
@@ -188,14 +184,12 @@ final class ColorHueBar: NSView {
 }
 
 /// The pad in a borderless child window under the + it came from: it works over Settings, the welcome and a browser
-/// window alike (and over Ray's panels, which are views). One at a time; a click elsewhere, Escape, Return in its
-/// field or its window going away closes it.
+/// window alike (and over Ray's panels, which are views). One at a time.
 enum ColorPadPopup {
   private static var window: NSWindow?
   private static var monitor: Any?
   private static var observer: NSObjectProtocol?
   private(set) static var pad: ColorPadView?
-  /// How many opened and how many colours they gave (tests).
   private(set) static var opened = 0
   private(set) static var changes = 0
 
@@ -259,7 +253,6 @@ enum ColorPadPopup {
   }
 }
 
-/// Takes keys (the hex field) without the app activating anything else.
 final class ColorPadWindow: NSWindow {
   override var canBecomeKey: Bool { true }
 }

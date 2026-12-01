@@ -1,18 +1,12 @@
 import AppKit
 import QuartzCore
 
-// Ray's notes: short messages at one of six spots on the page ("Copied Current URL" and the zoom level at the top
-// right, a download at the bottom left, …). One note per spot, never stacked: a new note in a taken spot reshapes
-// the one there, and notes in different spots show together. Any feature shows one with
-// `controller.notes.show(Note(…))`. Glass by default, solid in Settings › Appearance (`surfaceStyle`, Surface.swift).
-//
-// Motion is the sidebar's spring (response 0.26 s, damping 0.86: no bounce) for entering, reshaping and making way;
-// leaving is 160 ms. Reduce Motion keeps only the fades.
-//
-// Copy: a label for what just happened is Title Case, as Arc's ("Copied Current URL", "Password Saved"); anything
-// longer is one sentence in sentence case with no full stop ("Casting isn't available on this page").
+// Short messages at one of six spots on the page, one per spot: a new note in a taken spot reshapes the one there,
+// notes in different spots show together. Motion is the sidebar's spring (0.26 s, damping 0.86) in, reshaping and
+// making way; 160 ms out; Reduce Motion keeps only the fades.
+// Copy: a label for what just happened is Title Case ("Copied Current URL"); anything longer is one sentence in
+// sentence case with no full stop.
 
-/// Where a note sits on the page: a corner, or the middle of the top or bottom edge.
 enum NoteSpot: String, CaseIterable {
   case topLeading, top, topTrailing, bottomLeading, bottom, bottomTrailing
 
@@ -22,10 +16,8 @@ enum NoteSpot: String, CaseIterable {
 }
 
 enum NoteIcon: Equatable {
-  /// An SF Symbol in the profile's colour.
   case symbol(String)
   case spinner
-  /// 0…1, a ring that fills.
   case progress(Double)
   case done
   case warning
@@ -35,11 +27,9 @@ enum NoteIcon: Equatable {
 struct NoteAction {
   let title: String?
   let symbol: String?
-  /// Its name for VoiceOver, tests and the state log.
   let label: String
-  /// Whether pressing it closes the note (Share leaves it, so the share menu has somewhere to hang).
+  /// Whether pressing it closes the note (Share leaves it open for its share menu).
   let closesNote: Bool
-  /// Filled red (Stop Sharing).
   var destructive = false
   let run: (NSView) -> Void
 
@@ -52,7 +42,6 @@ struct NoteAction {
     self.run = { _ in run() }
   }
 
-  /// An icon button; `run` gets the button, for a menu shown from it.
   init(symbol: String, label: String, closesNote: Bool = true, run: @escaping (NSView) -> Void) {
     title = nil
     self.symbol = symbol
@@ -66,21 +55,17 @@ enum NoteLasting: Equatable {
   /// 2.4 s, longer for longer text (up to 6 s); 6 s with a button; 1.4 s for a figure.
   case auto
   case seconds(TimeInterval)
-  /// Until it's replaced or dismissed.
   case held
 }
 
 struct Note {
   var text: String
-  /// A second line under the text, in grey (a file's size so far, a site).
   var detail: String?
   var icon: NoteIcon?
-  /// Bold digits in a compact note ("110%"); a change rolls only the digits that changed.
   var figure: Bool
   var actions: [NoteAction]
   var spot: NoteSpot
   var lasts: NoteLasting
-  /// A shown note with the same key is updated in place, wherever it is.
   var key: String?
   /// A question: its buttons ignore clicks for its first 0.5 s, and ignoring it is "no".
   var asks: Bool
@@ -98,7 +83,6 @@ struct Note {
     self.asks = asks
   }
 
-  /// How long it stays, or nil for held.
   var lifetime: TimeInterval? {
     switch lasts {
     case .held: return nil
@@ -110,20 +94,17 @@ struct Note {
     return actions.isEmpty ? reading : max(reading, 6)
   }
 
-  /// Arc's: what was copied, with a share button.
   static func copied(_ text: String, share: @escaping (NSView) -> Void) -> Note {
     Note(text, icon: .symbol("link"),
          actions: [NoteAction(symbol: "square.and.arrow.up", label: "Share", closesNote: false, run: share)],
          lasts: .seconds(3))
   }
 
-  /// The zoom level after ⌘+ ⌘− ⌘0, at the top right.
   static func zoom(_ factor: Double) -> Note {
     Note("\(Int((factor * 100).rounded()))%", figure: true, key: "zoom")
   }
 }
 
-/// A note that was shown, to change or close it later (a no-op once it's gone or replaced).
 struct NoteHandle {
   fileprivate weak var notes: Notes?
   fileprivate let serial: Int
@@ -142,7 +123,6 @@ struct NoteHandle {
 
 // MARK: Notes
 
-/// One window's notes, in `host` over the page.
 final class Notes {
   static let inset: CGFloat = 10
   static let gap: CGFloat = 8
@@ -152,12 +132,9 @@ final class Notes {
   private var page: NSRect = .zero
   private var topTrailingClearance: CGFloat = 0
   private var serial = 0
-  /// How far each centre note has moved in to keep clear of a corner note.
   private var shifts: [NoteSpot: Spring] = [:]
   private var observation: SettingsObservation?
-  /// Animation steps, for the state log: entered, reshaped, rolled, made way, left.
   private(set) var steps: [String: Int] = ["entered": 0, "reshaped": 0, "rolled": 0, "madeWay": 0, "left": 0]
-  /// Buttons pressed (and how many clicks were too early), for checks.
   private(set) var pressed = 0
   private(set) var tooEarly = 0
   var onChange: (() -> Void)?
@@ -210,7 +187,6 @@ final class Notes {
     views.values.filter { !$0.leaving && $0.frame.intersects(frame.insetBy(dx: -4, dy: -4)) }.forEach { $0.leave() }
   }
 
-  /// The shown note with this key, changed in place; false when none is shown.
   @discardableResult
   func update(key: String, _ change: (inout Note) -> Void) -> Bool {
     guard let view = views.values.first(where: { $0.note.key == key && !$0.leaving }) else { return false }
@@ -311,7 +287,6 @@ final class Notes {
 
   // MARK: Notes state
 
-  /// For the state log: each spot's note, the style, the steps.
   var state: [String: Any] {
     var spots: [String: Any] = [:]
     for (spot, view) in views where !view.leaving {
@@ -330,15 +305,12 @@ final class Notes {
     ]
   }
 
-  /// Every shown note's text, for checks: "" with none.
   var text: String {
     NoteSpot.allCases.compactMap { spot in views[spot].flatMap { $0.leaving ? nil : $0.note.text } }.joined(separator: " | ")
   }
 
   // MARK: Notes test commands
 
-  /// `note show|ask <spot> <text>`, `note press <spot> [n]`, `note dismiss <spot>`, `note hover <spot> on|off`,
-  /// `note progress <spot> <0…1>`.
   func test(_ argument: String) -> String? {
     let words = argument.split(separator: " ", maxSplits: 2).map(String.init)
     guard words.count >= 2, let spot = NoteSpot(rawValue: words[1]) else { return "usage: note show|ask|press|dismiss|hover|progress <spot> …" }
@@ -375,7 +347,6 @@ final class NoteView: NSView {
   private(set) var note: Note
   private(set) var serial: Int
   private weak var notes: Notes?
-  /// Clips the content to the corners while the box reshapes; the backdrop is its bottom view.
   private let body = NSView()
   private let backdrop = SurfaceBackdrop(radius: NoteView.radius)
   private var content: NoteContentView
@@ -472,7 +443,6 @@ final class NoteView: NSView {
 
   private var reduce: Bool { Notes.reduceMotion }
 
-  /// 8 pt in from its edge on the sidebar's spring, fading in over 160 ms.
   fileprivate func enter() {
     guard let layer else { return }
     notes?.step("entered")
@@ -647,7 +617,6 @@ final class NoteView: NSView {
     action.run(button)
   }
 
-  /// For tests: press the nth button (1-based), through the same path as a click.
   fileprivate func press(_ number: Int) -> Bool {
     guard let button = content.button(number - 1) else { return false }
     pressed(number - 1, from: button)
@@ -758,7 +727,6 @@ final class NoteContentView: NSView {
     needsLayout = true
   }
 
-  /// Its natural size, at most `limit` wide (the text truncates past that).
   func size(limit: CGFloat) -> NSSize {
     self.limit = limit
     let size: NSSize
@@ -806,7 +774,6 @@ final class NoteContentView: NSView {
                             height: figure.lineHeight)
       return
     }
-    // Buttons from the right edge in.
     var right = size.width - (twoLines ? 10 : 6)
     for button in buttons.reversed() {
       right -= button.width
@@ -859,7 +826,6 @@ final class NoteContentView: NSView {
 
 // MARK: Note icon
 
-/// An 18 pt icon: a symbol, the done tick or warning, a spinner, or a progress ring, in the profile's colour.
 final class NoteIconView: NSView {
   private let kind: NoteIcon
   private let image = NSImageView()
@@ -988,8 +954,7 @@ final class NoteFigureView: NSView {
     return layer
   }
 
-  /// Lays the characters out right-aligned (units stay put; "90%" to "100%" adds a digit on the left) and rolls
-  /// those that differ from the old string at the same place from the right.
+  /// Characters are laid out right-aligned (units stay put; "90%" to "100%" adds a digit on the left).
   private func rebuild(rolling: (old: String, up: Bool)?) {
     cells.forEach { $0.removeFromSuperlayer() }
     cells = []

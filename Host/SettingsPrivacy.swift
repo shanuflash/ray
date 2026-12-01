@@ -1,10 +1,8 @@
 import AppKit
 
 /// Settings › Privacy: what each site may do, the sites you zoomed, the apps sites may open, and clearing what sites
-/// keep. Everything is the normal profile's, read from and written to the engine (`ac_site_settings_*`,
-/// `ac_site_data_clear`, `ac_zoom_*`, `ac_external_apps_*`); a private window's sites never show here. Chrome's Site
-/// settings pages (`chrome://settings/content`, All sites, a site's details, Zoom levels) and `ray://settings/privacy`
-/// open this pane (`AddressInput.nativeSettingsPaths`); Chrome's Privacy and security page stays Chrome's.
+/// keep. Everything is the normal profile's, read from and written to the engine; a private window's sites never show
+/// here.
 final class PrivacyPaneContent: SettingsPaneContent {
   struct Site {
     let origin: String
@@ -25,7 +23,6 @@ final class PrivacyPaneContent: SettingsPaneContent {
   private let appsList = SettingsDynamicList()
   private let dataList = SettingsDynamicList()
 
-  /// nil until the engine has answered once.
   private(set) var sites: [Site]?
   private(set) var zooms: [(host: String, factor: Double)]?
   private(set) var apps: [AppLink]?
@@ -35,7 +32,6 @@ final class PrivacyPaneContent: SettingsPaneContent {
   private var reloadWork: DispatchWorkItem?
   private var revealing: String?
 
-  // What tests press, by origin or host.
   private var siteRows: [String: SettingsItemRow] = [:]
   private var popUps: [String: [String: SettingsPopUp]] = [:]
   private var resetButtons: [String: SettingsButton] = [:]
@@ -109,7 +105,6 @@ final class PrivacyPaneContent: SettingsPaneContent {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
   }
 
-  /// Asks the engine for every list again. Answers to an older reload are dropped.
   func reload() {
     reloadWork?.cancel()
     guard let profile = SettingsPages.profile else { return }
@@ -123,7 +118,6 @@ final class PrivacyPaneContent: SettingsPaneContent {
     EngineCalls.call("ac_zoom_list", profile: profile) { [weak self] reply in
       guard let self, current == self.generation else { return }
       let levels = reply?["levels"] as? [String: Any] ?? [:]
-      // Only the hosts the user zoomed (Ray sets the default zoom per host too, which isn't theirs).
       self.zooms = RaySettings.shared.zoomedHosts
         .map { host in (host, pow(1.2, (levels[host] as? NSNumber)?.doubleValue ?? 0)) }
         .sorted { Self.order($0.host) < Self.order($1.host) }
@@ -139,7 +133,6 @@ final class PrivacyPaneContent: SettingsPaneContent {
     }
   }
 
-  /// Each origin's settings that aren't the default, in Site controls' order. Origins left with none are dropped.
   private func loadSites(_ origins: [String], profile: RayCoreProfile, generation current: Int) {
     guard !origins.isEmpty else {
       sites = []
@@ -288,7 +281,6 @@ final class PrivacyPaneContent: SettingsPaneContent {
 
   private var lastCleared: [String: Bool] = [:]
 
-  /// Site controls' "Site Settings…": this pane, that site opened and flashed (once the list has it).
   func reveal(_ origin: String) {
     opened.insert(origin)
     revealing = origin
@@ -377,12 +369,10 @@ final class PrivacyPaneContent: SettingsPaneContent {
 
   static func host(of origin: String) -> String { URLComponents(string: origin)?.host?.lowercased() ?? origin }
 
-  /// An origin as the list shows it: https is the usual, so only http keeps its scheme; a port stays.
   static func display(_ origin: String) -> String {
     origin.hasPrefix("https://") ? String(origin.dropFirst(8)) : origin
   }
 
-  /// Sites sort by their registrable domain, then the full host (www. and the bare domain together).
   private static func order(_ host: String) -> String {
     let bare = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     let isAddress = bare.allSatisfy { $0.isNumber || $0 == "." } || bare.contains(":")
@@ -392,8 +382,7 @@ final class PrivacyPaneContent: SettingsPaneContent {
   // MARK: Tests
 
   /// `privacy list|reload|open <origin>|set <origin> <type> <value>|reset <origin>|clear <origin>|confirm accept|cancel|
-  /// zoomreset <host>|appremove <origin> <scheme>|clearbrowsing|defaults`: the pane's lists as JSON, or a press as a click
-  /// would make it.
+  /// zoomreset <host>|appremove <origin> <scheme>|clearbrowsing|defaults`: the pane's lists as JSON, or a press as a click.
   static func test(_ argument: String) -> String {
     guard let pane = SettingsPanes.content(for: .privacy) as? PrivacyPaneContent else { return "no pane" }
     let words = argument.split(separator: " ").map(String.init)

@@ -1,15 +1,12 @@
 import AppKit
 
-// A page's sized pop-up (`window.open` with a width or height: Google, Apple and Microsoft sign-ins, payment checks,
-// "Connect to Slack") in a small window of its own at the size the page asked, as Arc, Chrome and Ardia open them;
-// Ray made them Today tabs before. The owner's pick B of docs/mocks/popup-window.html (2026-11-23): Ray's sidebar
-// colour framing the page as a card, one 38 pt row with Ray's traffic lights, the pop-up's address centred (host,
-// then the path in grey: a pop-up can be any site, so its address always shows, from the engine, never the page) and
-// Open as Tab, which moves the page into a Today tab beside its opener. Its own engine window adopts the tab (Ardia's
-// `ArdiaPopupWindow`). ⌘W closes it; a tab it opens goes to Ray's window, a pop-up it opens gets a window of its own.
+// A page's sized pop-up (`window.open` with a width or height: sign-ins, payment checks) in a small window of its own
+// at the size the page asked. Ray's sidebar colour frames the page as a card, one 38 pt row with the traffic lights,
+// the pop-up's address centred (from the engine, never the page: a pop-up can be any site) and Open as Tab, which moves
+// the page into a Today tab beside its opener. Its own engine window adopts the tab. A tab it opens goes to Ray's
+// window, a pop-up it opens gets a window of its own.
 
 final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
-  /// The open ones, so they live until their window closes.
   private(set) static var all: [PopupWindow] = []
   static let rowHeight: CGFloat = 38
   static let inset: CGFloat = 6
@@ -21,7 +18,6 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
   let tab: RayCoreTab
   private let coreWindow: RayCoreWindow
   private weak var owner: BrowserWindowController?
-  /// The sidebar entry of the tab that opened it: Open as Tab lands right after it.
   private let openerID: UUID?
   private let root = PopupRootView()
   private let lights = WindowLights()
@@ -36,8 +32,8 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
 
   var window: NSWindow { coreWindow.window }
 
-  /// A pop-up the page in `owner`'s window opened (the engine's `popup` disposition): its window, at the size and
-  /// place the page asked for (kept on the opener's screen).
+  /// A pop-up the page in `owner`'s window opened (the engine's `popup` disposition), at the size and place the page
+  /// asked for (kept on the opener's screen).
   @discardableResult
   static func open(_ tab: RayCoreTab, from owner: BrowserWindowController, opener: SidebarEntry?,
                    parent: NSWindow? = nil) -> PopupWindow {
@@ -48,7 +44,6 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
     return popup
   }
 
-  /// The pop-up window that's key, if one is (⌘W from the menu closes it, not a tab behind it).
   static var key: PopupWindow? { all.first { $0.window.isKeyWindow } }
 
   private init(tab: RayCoreTab, owner: BrowserWindowController, openerID: UUID?, parent: NSWindow) {
@@ -164,7 +159,6 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
     window.title = title.isEmpty || title == tab.url ? AddressInput.addressParts(for: tab.url).text : title
   }
 
-  /// Open as Tab: the page moves into a Today tab right after the tab that opened it, and this window goes.
   @objc private func openAsTab() {
     guard !closed, !tab.closed, let owner else { return }
     closed = true
@@ -177,12 +171,10 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
     owner.logState("popupWindow")
   }
 
-  /// For tests: the window's own views (Chrome's page draws nothing into it) as a PNG.
   func snapshot(to path: String) -> Bool {
     window.contentView?.superview?.writePNG(to: path) ?? false
   }
 
-  /// For tests: the Open as Tab button's click.
   func pressOpenAsTab() { openAsTab() }
 
   func close() {
@@ -240,7 +232,6 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
     return event.type == .keyDown && (NSApp.mainMenu?.performKeyEquivalent(with: event) ?? false)
   }
 
-  /// Close Tab's key as the menu has it now (⌘W unless Settings › Shortcuts moved it).
   static func isCloseKey(_ event: NSEvent) -> Bool {
     guard event.type == .keyDown, let item = MainMenu.item(for: #selector(AppController.closeTab(_:))),
           !item.keyEquivalent.isEmpty else { return false }
@@ -266,7 +257,6 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
     owner?.tab(tab, externalAppRequest: request)
   }
 
-  /// For the state log.
   var debug: [String: Any] {
     ["url": tab.url, "address": address.text, "frame": NSStringFromRect(window.frame),
      "card": NSStringFromRect(card.frame), "page": NSStringFromRect(tab.view.frame),
@@ -276,7 +266,6 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
   }
 }
 
-/// The pop-up's root: flipped, the row free to drag the window by.
 private final class PopupRootView: NSView {
   var onLayout: (() -> Void)?
   override var isFlipped: Bool { true }
@@ -287,8 +276,8 @@ private final class PopupRootView: NSView {
   }
 }
 
-/// The pop-up's address: the connection's icon (a lock for a secure page, Ray's marks otherwise), the host in medium
-/// weight, then the rest in grey, cut at the end; the engine's URL, never anything the page says.
+/// The pop-up's address: the connection's icon, the host in medium weight, then the rest in grey, cut at the end; the
+/// engine's URL, never anything the page says.
 final class PopupAddressView: NSView {
   private let icon = NSImageView()
   private let label = NSTextField(labelWithString: "")

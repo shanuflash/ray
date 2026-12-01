@@ -1,25 +1,19 @@
 import AppKit
 
-/// One pane of the Settings window, the scroll view's document: the pane's name large, its call to action, then its
-/// groups. Rows come from the catalog (`SettingPane.shownSettings`, grouped by `group`, rare ones at the end of their
-/// group); the pane's `SettingsPaneContent` adds sections, header controls, custom controls and live pictures. One
-/// column, at most 600 pt wide with 24 pt sides, on the content grey; each group is a header (13 pt semibold, 7 pt
-/// above its card) and a rounded card (`SettingsCardBox`: 10 pt corners, rows 14 pt in, 44 pt rows split by inset
-/// hairlines), 24 pt apart. Every control sets its setting through `RaySettings.apply`, as the test command `setting`
-/// does.
+/// One pane of the Settings window, the scroll view's document: the pane's name, its call to action, then its groups.
+/// Rows come from the catalog (`SettingPane.shownSettings`, grouped by `group`, rare ones last); the pane's
+/// `SettingsPaneContent` adds sections, header controls, custom controls and live pictures. One column, at most 600 pt
+/// wide with 24 pt sides. Every control sets its setting through `RaySettings.apply`.
 final class SettingsPaneView: NSView {
   static let maxColumn: CGFloat = 600
   static let side: CGFloat = 24
   static let top: CGFloat = 34
-  /// Between groups (and sections), and from a header to its card.
   static let groupGap: CGFloat = 24
   static let headerGap: CGFloat = 7
-  /// A header's text starts this far in from the card's edge.
   static let headerInset: CGFloat = 4
 
   let pane: SettingPane
 
-  /// A setting's control, as the pane built it.
   enum Control {
     case toggle(RaySwitch)
     case choice(NSPopUpButton)
@@ -42,7 +36,6 @@ final class SettingsPaneView: NSView {
   private var blocks: [Block] = []
   private(set) var controls: [(key: AnySettingKey, control: Control)] = []
   private var settingsObservation: SettingsObservation?
-  /// Called when the pane's height changes.
   var onResize: (() -> Void)?
 
   override var isFlipped: Bool { true }
@@ -128,8 +121,7 @@ final class SettingsPaneView: NSView {
     }
   }
 
-  /// A setting's row: its control on the right (pictures and wide lists under its text). Every control sets the
-  /// setting through `RaySettings.apply`.
+  /// A setting's row: its control on the right (pictures and wide lists under its text).
   private func row(for key: AnySettingKey) -> SettingsRowView {
     let ui = key.ui
     let settings = RaySettings.shared
@@ -183,7 +175,6 @@ final class SettingsPaneView: NSView {
     return made
   }
 
-  /// Shows the settings as they are now.
   func refresh() {
     let settings = RaySettings.shared
     for (key, control) in controls {
@@ -222,7 +213,6 @@ final class SettingsPaneView: NSView {
     return nil
   }
 
-  /// Every row and section the pane shows, by id.
   var anchors: [String] {
     blocks.flatMap { block -> [String] in
       switch block {
@@ -288,7 +278,6 @@ final class SettingsPaneView: NSView {
     return out
   }
 
-  /// The live pictures on top of groups' cards, by the setting id that gave them.
   var picturesDebug: [String: Any] {
     var out: [String: Any] = [:]
     for block in blocks {
@@ -309,13 +298,11 @@ final class SettingsPaneView: NSView {
 
   // MARK: Layout
 
-  /// The column: at most 600 pt, 24 pt sides, centred when the window is wider.
   private func column(_ width: CGFloat) -> (x: CGFloat, width: CGFloat) {
     let inner = min(Self.maxColumn, max(200, width - Self.side * 2))
     return (((width - inner) / 2).rounded(), inner)
   }
 
-  /// Lays the pane out at `width` and returns its height.
   @discardableResult
   private func place(width: CGFloat, apply: Bool) -> CGFloat {
     let (x, inner) = column(width)
@@ -370,16 +357,14 @@ func sizedHeight(_ view: NSView, width: CGFloat) -> CGFloat {
 
 // MARK: Group
 
-/// A group: its header (13 pt semibold, 4 pt in, 7 pt above the card, with room for one control on the right), then
-/// its card: the group's live picture across the top on a band, if it has one, then its rows (rare ones last, and
-/// untitled sections placed after the group) with inset hairlines between them.
+/// A group: its header (13 pt semibold, 4 pt in, 7 pt above the card, room for one control on the right), then its card:
+/// the live picture across the top on a band, then its rows and untitled sections placed after it, with inset hairlines.
 final class SettingsGroupView: NSView {
   let group: SettingGroup
   private let header: NSTextField?
   private let accessory: NSView?
   private let rows: [SettingsRowView]
   private let extra: [NSView]
-  /// The live picture on top of the card, and the setting it came from.
   let picture: (key: String, view: NSView)?
   private let card: SettingsCardBox
   private let list: SettingsRowList
@@ -447,8 +432,7 @@ final class SettingsGroupView: NSView {
 // MARK: Card
 
 /// A group's card: rounded (10 pt), the card colour with a 0.5 pt edge, its content 14 pt in from each side. Groups,
-/// pane sections (unless they draw their own, `SettingsSection.card`) and the data panes' stacks
-/// (`SettingsStack.cards`) sit on one.
+/// pane sections and the data panes' stacks sit on one.
 final class SettingsCardBox: NSView, SettingsSizing {
   static let inset: CGFloat = 14
   static let radius: CGFloat = 10
@@ -475,7 +459,6 @@ final class SettingsCardBox: NSView, SettingsSizing {
   }
 }
 
-/// The card's look alone, behind rows laid out by someone else (`SettingsStack`'s runs).
 final class SettingsCardBackground: NSView {
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -495,8 +478,8 @@ final class SettingsCardBackground: NSView {
   }
 }
 
-/// A group's live picture on top of its card: centred on a band in a slightly different grey, 16 pt above and below,
-/// a hairline under it. It spans the card edge to edge (the card's inset is undone), its top corners the card's.
+/// A group's live picture on top of its card: centred on a band in a slightly different grey, 16 pt above and below, a
+/// hairline under it. It spans the card edge to edge (the card's inset is undone), its top corners the card's.
 final class SettingsPictureBand: NSView, SettingsSizing {
   private let picture: NSView
   private let line = Hairline()
@@ -530,7 +513,6 @@ final class SettingsPictureBand: NSView, SettingsSizing {
   }
 }
 
-/// A hairline between rows.
 final class Hairline: NSView {
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -551,13 +533,11 @@ final class Hairline: NSView {
 // MARK: Rows
 
 /// One row: a 13 pt title over a 12 pt grey description on the left and a control on the right; or a wider accessory
-/// (picture choices, a list) under the text, or alone with no title. At least 44 pt. Panes' own sections use it too
-/// (`SettingsRowList`), so they look like the generated rows.
+/// under the text, or alone with no title. At least 44 pt. Panes' own sections use it too (`SettingsRowList`).
 final class SettingsRowView: NSView, SettingsSizing {
   private static let padding = NSEdgeInsets(top: 11, left: 0, bottom: 11, right: 0)
   static let minHeight: CGFloat = 44
 
-  /// The setting id (or a section's own id) search results and links scroll to.
   var anchor: String?
   private let titleLabel: NSTextField
   private let detailLabel: NSTextField
@@ -589,8 +569,7 @@ final class SettingsRowView: NSView, SettingsSizing {
   override var isFlipped: Bool { true }
 
   var title: String { titleLabel.stringValue }
-  /// The grey line under the title. A pane's own row may say something new (a folder, a status); then call
-  /// `settingsPaneChanged()` so the pane makes room.
+  /// The grey line under the title. A pane's own row may change it; then call `settingsPaneChanged()` so the pane makes room.
   var detail: String {
     get { detailLabel.stringValue }
     set {
@@ -611,7 +590,6 @@ final class SettingsRowView: NSView, SettingsSizing {
     return (title, detail, title + (detail > 0 ? (title > 0 ? 2 : 0) + detail : 0))
   }
 
-  /// The part above an accessory: the text and the control, or nothing with neither.
   private func topHeight(_ width: CGFloat) -> CGFloat { max(textBlock(width).total, controlSize.height) }
 
   /// From the top part to the accessory: 12 pt, or 3 pt for an accessory alone (with the padding, 14 pt from the top).
@@ -647,7 +625,6 @@ final class SettingsRowView: NSView, SettingsSizing {
   }
 }
 
-/// Rows with hairlines between them, for a pane's own section.
 final class SettingsRowList: NSView, SettingsSizing {
   let rows: [NSView]
   private var lines: [Hairline] = []
@@ -683,7 +660,6 @@ final class SettingsRowList: NSView, SettingsSizing {
   }
 }
 
-/// A row's value as grey text on the right (a version number), selectable so it can be copied.
 final class SettingsValueLabel: NSTextField {
   init(_ text: String) {
     super.init(frame: .zero)

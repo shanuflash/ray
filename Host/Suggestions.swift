@@ -6,10 +6,8 @@ struct Suggestion {
     case url(String)
     case search(String)
     case history(String)
-    /// A bookmarked page ("Bookmark" on the right), visited or not.
     case bookmark(String)
     case action(BarAction)
-    /// A pane, setting or section of Ray's Settings window ("Settings: …").
     case setting(SettingsTarget)
   }
 
@@ -17,12 +15,11 @@ struct Suggestion {
   let title: String
   let detail: String
   let icon: NSImage?
-  /// A search suggestion from the search engine (not what you typed).
   var suggested = false
-  /// The leading row's host, which the field completes inline after what was typed (Chrome's and Arc's inline
-  /// autocomplete): "shanu" shows "shanu.surveysparrow.com" with the rest selected.
+  /// The leading row's host, which the field completes inline after what was typed: "shanu" shows
+  /// "shanu.surveysparrow.com" with the rest selected.
   var completion: String?
-  /// An open tab of another Space: that Space's name, shown with "Switch to Tab" (Arc shows the Space).
+  /// An open tab of another Space: that Space's name, shown with "Switch to Tab".
   var space: String?
 
   var key: String {
@@ -35,9 +32,8 @@ struct Suggestion {
   }
 
   /// What ↑ ↓ or Tab to this row puts in the bar's field (Chrome's temporary text): a search its query, a page its
-  /// address (the engine's, through `AddressInput.display`: no `user:pass@`, percent-encoded). Nil keeps what was typed:
-  /// menu commands and settings (Chrome's actions keep it too), and an address the bar doesn't show
-  /// (`javascript:`, `data:`, `file:`).
+  /// address (through `AddressInput.display`). Nil keeps what was typed: menu commands and settings, and an address the
+  /// bar doesn't show (`javascript:`, `data:`, `file:`).
   var fieldText: String? {
     switch kind {
     case .search: return title
@@ -75,7 +71,6 @@ struct HistoryItem {
   /// doesn't hand out visit transitions, so a typed visit counts as any other (Chromium gives it 1.5).
   let frecency: Double
   let titleLower: String
-  /// The address as matched: lowercased, without the scheme and "www.".
   let urlLower: String
   /// The address's host, registrable domain and whether it is its site's front page (`Suggestions.facts`), read once
   /// here: the bar asks for them on every key.
@@ -92,7 +87,6 @@ struct HistoryItem {
     site = Suggestions.facts(url)
   }
 
-  /// Chromium's `days_ago_to_recency_score` (scored_history_match.cc), as a fraction.
   static func recency(days: Double) -> Double {
     let d = max(0, days)
     if d <= 4 { return 1 }
@@ -103,7 +97,6 @@ struct HistoryItem {
   }
 }
 
-/// A bookmark as the bar matches it (`Bookmarks.barItems`).
 struct BookmarkItem {
   let url: String
   let title: String
@@ -125,10 +118,8 @@ final class HistoryCache {
 
   private var byHost: [String: Double] = [:]
 
-  /// Frecency of a page by its exact address (0 when it isn't in history).
   func frecency(of url: String) -> Double { byURL[url].map { entries[$0].frecency } ?? 0 }
 
-  /// How much you use a site: its pages' frecency added up, by host without "www." (the bar's site search offer).
   func use(ofHost host: String) -> Double { byHost[host] ?? 0 }
 
   /// The profile the entries are from: another one's (a Space switch) clears them, so the bar never shows one
@@ -166,9 +157,8 @@ final class HistoryCache {
   }
 }
 
-/// An icon's main colour, as Arc's FaviconDominantColorFetcher and Ardia's `iconAccent`: the heaviest band of hues
-/// (24 bins, a bin and its neighbours) among the saturated, bright pixels, averaged; nil when under 8% of the icon has
-/// colour (a black or grey logo).
+/// An icon's main colour: the heaviest band of hues (24 bins, a bin and its neighbours) among the saturated, bright
+/// pixels, averaged; nil when under 8% of the icon has colour (a black or grey logo).
 enum IconAccent {
   static func color(of image: NSImage) -> NSColor? {
     let side = 24
@@ -226,7 +216,6 @@ final class FaviconCache {
 
   private var accents: [String: NSColor?] = [:]
 
-  /// A page's icon's main colour, nil for a grey icon or none loaded (`IconAccent`), kept per page.
   func accent(for page: String) -> NSColor? {
     if let known = accents[page] { return known }
     guard let image = images[page] else { return nil }
@@ -255,8 +244,8 @@ final class FaviconCache {
   }
 }
 
-/// The default engine's suggestions as you type (`SearchEngines.suggestURL`): nothing is sent when Settings › Search
-/// suggestions is off or the engine has none, and what one engine said is never shown for another.
+/// The default engine's suggestions as you type: nothing is sent when suggestions are off or the engine has none, and
+/// what one engine said is never shown for another.
 final class SearchSuggestions {
   static var userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
   private static let minimumInterval: TimeInterval = 0.1
@@ -275,10 +264,8 @@ final class SearchSuggestions {
   private var lastRequest = Date.distantPast
   private var scheduled: DispatchWorkItem?
   private var wanted = ""
-  /// The endpoint the cache is from.
   private var cachedFrom: String?
 
-  /// The endpoint to ask now, with the cache emptied when it changed (another engine, suggestions turned off).
   private func endpoint() -> String? {
     let now = SearchEngines.suggestURL
     if now != cachedFrom {
@@ -345,11 +332,10 @@ final class SearchSuggestions {
   }
 }
 
-/// The command bar's rows, ranked as Arc ranks them: a page you go to often that matches what you typed leads (Enter
-/// opens it), then what you typed, then the other pages, and the search engine's suggestions to fill what's left of
-/// the five rows the bar shows at once (all ten, scrolling, when nothing of yours matches).
+/// The command bar's rows, ranked: a page you go to often that matches what you typed leads (Enter opens it), then what
+/// you typed, then the other pages, and the search engine's suggestions fill what's left of the five rows shown (all
+/// ten, scrolling, when nothing of yours matches).
 enum Suggestions {
-  /// Rows in all; the bar shows `visibleRows` of them at once and scrolls to the rest.
   static let limit = 10
   static let visibleRows = 5
   private static let globe = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)
@@ -363,9 +349,9 @@ enum Suggestions {
   /// ... and only one you go to: two visits in the last four days, or one in a tab that's open (Chromium promotes a
   /// history match to the default row only once it was typed more than once).
   static let leadFrecency = 1.5
-  /// What being open counts for, in visits (Ardia ranks open tabs a little up).
+  /// What being open counts for, in visits.
   private static let openTabFrecency = 1.0
-  /// ... and being bookmarked (Chrome and Ardia rank bookmarks up): one recent visit then lets it lead.
+  /// ... and being bookmarked: one recent visit then lets it lead.
   private static let bookmarkFrecency = 1.0
 
   /// A page that matched what you typed: an open tab, a history entry or a bookmark. Its row is made only once it is
@@ -439,9 +425,8 @@ enum Suggestions {
   }
   private static var sites: [String: Site] = [:]
 
-  /// For the state log and the check `bar-key-work`: what the last `build` cost. `matched` pages of `scanned` history
-  /// entries, `rowsMade` page rows made (a few, however many matched), `parses` addresses parsed (none once seen),
-  /// `ms` on the main thread.
+  /// What the last `build` cost: `matched` pages of `scanned` history entries, `rowsMade` page rows made (a few, however
+  /// many matched), `parses` addresses parsed (none once seen), `ms` on the main thread.
   struct Work {
     var builds = 0
     var scanned = 0
@@ -476,8 +461,7 @@ enum Suggestions {
     let others = tabs.filter { $0 !== active }
     let openURLs = Set(tabs.map(\.url))
     if query.isEmpty {
-      // The tabs you were on last first (Arc ranks recent switches; Ardia lists recent tabs), so ⌘T and Return goes
-      // back to the tab before; ties keep the sidebar's order.
+      // The tabs you were on last first, so ⌘T and Return goes back to the tab before; ties keep the sidebar's order.
       let recent = others.enumerated().sorted { (lastUsed($0.element), $1.offset) > (lastUsed($1.element), $0.offset) }
         .map(\.element)
       let open = recent.prefix(limit).map { tabSuggestion($0, name: name($0)) }
@@ -552,9 +536,9 @@ enum Suggestions {
         candidateHost: page.site.host, domain: page.site.domain, typedHost: typedHost, lowercasedQuery: lower,
         trusted: page.isTab || page.frecency >= leadFrecency)
     }
-    // A host the field completes inline leads as the site itself, as in Arc: its open tab ("Switch to Tab"), else its
-    // root page. Its other pages, and other sites' pages but their best (or root) one, step aside: typing the start
-    // of a host is looking for a site, so the list offers sites, one row each.
+    // A host the field completes inline leads as the site itself: its open tab ("Switch to Tab"), else its root page. Its
+    // other pages, and other sites' pages but their best (or root) one, step aside: typing the start of a host is looking
+    // for a site, so the list offers sites, one row each.
     var site: String?
     var autocomplete = completing.map { $0.row(favicon: favicon) }
     if let completing, typedHost == nil, completing.site.host.hasPrefix(lower), completing.site.host != lower {
@@ -590,8 +574,8 @@ enum Suggestions {
     }
     if pages.count > limit { pages.removeSubrange(limit...) }
     let pageRows = pages.map { $0.row(favicon: favicon) }
-    // Menu commands right after what you typed (Ardia: after the first row and the search). An exact name ("zoom in")
-    // leads, so Enter runs it, but never over a host the field autocompletes, and an address never matches one.
+    // Menu commands right after what you typed. An exact name ("zoom in") leads, so Enter runs it, but never over a host
+    // the field autocompletes, and an address never matches one.
     var actionRows: [Suggestion] = []
     var leading: Suggestion?
     if typedHost == nil {
@@ -609,9 +593,9 @@ enum Suggestions {
         if index == 0, match.exact, leading == nil, autocomplete == nil, pages.isEmpty { leading = row } else { settingRows.append(row) }
       }
     }
-    // With nothing else to lead, the best page you go to leads over a search for what you typed (Arc; Chromium's
-    // "allowed to be default match"): only for a search (a typed address still goes there), from three characters,
-    // matched at word starts, and never an old search results page (Enter would run that search, not yours).
+    // With nothing else to lead, the best page you go to leads over a search for what you typed (Chromium's "allowed to
+    // be default match"): only for a search (a typed address still goes there), from three characters, matched at word
+    // starts, and never an old search results page (Enter would run that search, not yours).
     var rows: [Suggestion] = []
     if let first = autocomplete ?? leading {
       rows.append(first)
@@ -623,9 +607,8 @@ enum Suggestions {
     rows += actionRows
     rows += settingRows
     rows += pageRows.filter { row in !rows.contains { same($0, row) } }
-    // Search suggestions fill what's left of the five rows the bar shows at once, after your own rows, so once those
-    // and what you typed take three they get two at most. With nothing of yours (no site, tab, page, bookmark,
-    // command or setting), they fill all ten rows, as Chrome's and Arc's lists do.
+    // Search suggestions fill what's left of the five rows shown, after your own rows, so once those and what you typed
+    // take three they get two at most. With nothing of yours they fill all ten rows.
     let own = rows.filter { row in typed.map { $0.key != row.key } ?? true }.count
     let room = own == 0 ? limit - rows.count : max(0, visibleRows - rows.count)
     rows += searches
@@ -713,7 +696,6 @@ enum Suggestions {
     }
   }
 
-  /// An address as matched: lowercased, without the scheme and "www.".
   static func matchable(_ url: String) -> String {
     var text = url.lowercased()
     for prefix in ["https://", "http://"] where text.hasPrefix(prefix) {
@@ -724,9 +706,9 @@ enum Suggestions {
     return text
   }
 
-  /// A page's address as a row shows it after the title, like Arc: the host, then the end of the path, the middle
-  /// elided ("github.com…ng-config/pull/644"). A long host loses its start instead, so the part that says whose site it
-  /// is stays. No scheme, no query, no credentials; the path stays percent-encoded.
+  /// A page's address as a row shows it after the title: the host, then the end of the path, the middle elided
+  /// ("github.com…ng-config/pull/644"). A long host loses its start instead, so the part that says whose site it is
+  /// stays. No scheme, no query, no credentials; the path stays percent-encoded.
   static func shortAddress(_ url: String) -> String {
     guard let components = URLComponents(string: url), var host = components.host, !host.isEmpty,
           let scheme = components.scheme?.lowercased(), scheme == "http" || scheme == "https"
@@ -737,7 +719,7 @@ enum Suggestions {
     var path = components.percentEncodedPath
     while path.hasSuffix("/") { path.removeLast() }
     let full = host + path
-    // Arc keeps about 16 characters of the path's end ("…job/configupdate") and some 30 in all.
+    // About 16 characters of the path's end ("…job/configupdate") and some 30 in all.
     let budget = 32
     if full.count <= budget { return full }
     let head = host.count <= 20 ? host : "…" + host.suffix(15)
@@ -749,7 +731,7 @@ enum Suggestions {
   private static func typedSuggestion(_ query: String) -> Suggestion? {
     guard let url = AddressInput.url(for: query) else { return nil }
     if AddressInput.isSearch(url) {
-      // Just what you typed, as Arc shows it: no engine name.
+      // Just what you typed: no engine name.
       return Suggestion(kind: .search(url), title: query, detail: "", icon: magnifier)
     }
     return Suggestion(kind: .url(url), title: AddressInput.display(for: url), detail: "Open", icon: globe)
@@ -781,14 +763,12 @@ enum Suggestions {
     return [Suggestion(kind: .search(url), title: query, detail: "", icon: magnifier)]
   }
 
-  /// Whether to ask the search engine for suggestions as you type this: a search (not an address), with suggestions on.
   static func wantsSearchSuggestions(for raw: String) -> Bool {
     let query = raw.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !query.isEmpty, SearchEngines.suggestURL != nil, query.count <= 200, let url = AddressInput.url(for: query) else { return false }
     return AddressInput.isSearch(url)
   }
 
-  /// A page row: its title, then its short address (only the full address when it has no title).
   private static func pageSuggestion(kind: Suggestion.Kind, url: String, title: String, icon: NSImage?) -> Suggestion {
     Suggestion(
       kind: kind, title: title.isEmpty ? AddressInput.display(for: url) : title,
@@ -801,12 +781,10 @@ enum Suggestions {
     return row
   }
 
-  /// The Space of an open tab when it isn't the one on screen (the window sets it before each build).
   static var spaceName: (RayCoreTab) -> String? = { _ in nil }
 
-  /// Other Spaces' tabs never crowd out this one's (owner, 2026-11-25): with nothing typed, the recent tabs are this
-  /// Space's only; typing, at most one other Space's tab shows, after this Space's tabs, unless it's the host the field
-  /// completes inline (a strong match, which keeps its lead).
+  /// Other Spaces' tabs never crowd out this one's: with nothing typed, the recent tabs are this Space's only; typing, at
+  /// most one other Space's tab shows, after this Space's tabs, unless it's the host the field completes inline.
   static func fewerFromOtherSpaces(_ rows: [Suggestion], query: String) -> [Suggestion] {
     guard rows.contains(where: { $0.space != nil }) else { return rows }
     if query.isEmpty { return rows.filter { $0.space == nil } }
@@ -829,7 +807,6 @@ enum Suggestions {
     pageSuggestion(kind: .bookmark(bookmark.url), url: bookmark.url, title: bookmark.title, icon: favicon(bookmark.url) ?? globe)
   }
 
-  /// The front page of an address's site.
   private static func root(of url: String) -> String {
     guard var components = URLComponents(string: url) else { return url }
     components.path = "/"

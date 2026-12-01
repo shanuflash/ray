@@ -1,14 +1,11 @@
 import AppKit
 import QuartzCore
 
-// ⌘Z and ⇧⌘Z for the sidebar's organisation, as Arc's: pinning, favorites, moves, folders, names, icons and colours
-// undo and redo, interleaved in time with closed tabs (Clear Today, ⌘W) when Settings › Reopen closed tabs with ⌘Z is
-// on. The timeline of sidebar edits and closed tabs follows Circa's SidebarUndoRouter
-// (github.com/okafrancois/circa, MIT License, Copyright (c) 2026 Okatech); the edits here are snapshots of the
-// sidebar's shape, not Circa's command journal.
+// ⌘Z and ⇧⌘Z for the sidebar's organisation, interleaved in time with closed tabs when Settings › Reopen closed tabs
+// with ⌘Z is on. The timeline follows Circa's SidebarUndoRouter (github.com/okafrancois/circa, MIT License, Copyright
+// (c) 2026 Okatech); the edits here are snapshots of the sidebar's shape, not Circa's command journal.
 
-/// The sidebar's shape at one moment: each row's place and the fields an edit can change. Never the page, its history
-/// or the tab itself.
+/// The sidebar's shape at one moment: each row's place and the fields an edit can change. Never the page or the tab.
 struct SidebarSnapshot {
   struct Row: Equatable {
     let id: UUID
@@ -36,7 +33,7 @@ struct SidebarSnapshot {
       isOpen = entry.isOpen
     }
 
-    /// What an edit changes, compared without the page's own (address, title): a tab that loads isn't an edit.
+    /// What an edit changes, compared without the page's own address and title: a tab that loads isn't an edit.
     func sameShape(_ other: Row) -> Bool {
       id == other.id && kind == other.kind && parentID == other.parentID && pinnedURL == other.pinnedURL
         && customTitle == other.customTitle && color == other.color && icon == other.icon
@@ -44,10 +41,9 @@ struct SidebarSnapshot {
     }
   }
 
-  /// Every list a row can be in, by key: each profile's favorites (`fav:<profile>`), each Space's pinned
-  /// (`pin:<space>`) and Today (`today:<space>`), in a fixed order.
+  /// Every list a row can be in, by key (`fav:<profile>`, `pin:<space>`, `today:<space>`), in a fixed order.
   let lists: [(key: String, rows: [Row])]
-  /// The Spaces themselves, in order (Delete Space is an edit too): what a deleted one needs to come back.
+  /// The Spaces themselves, in order, so a deleted one can come back.
   struct SpaceRow: Equatable {
     let id: UUID
     let name: String
@@ -98,12 +94,10 @@ struct SidebarSnapshot {
       && zip(lists, other.lists).allSatisfy { $0.key == $1.key && same($0.rows, $1.rows) }
   }
 
-  /// Puts the sidebar back in this shape, in every Space. `other` is the shape being left (the edit's other side):
-  /// rows it has that this one hasn't were made by the edit and go (unless live: a tab is never closed by an undo).
-  /// Rows in neither (opened since) stay where they are. A pinned row, favorite or folder this shape has that's gone
-  /// since comes back unloaded; a Today tab that's gone was closed, and ⇧⌘T (or ⌘Z) is what brings it back. A list
-  /// whose Space was deleted since is left out. `leavingToday`: a Today folder that leaves Today, before it does (its
-  /// Chrome group is taken apart).
+  /// Puts the sidebar back in this shape, in every Space. `other` is the shape being left: rows it has that this one
+  /// hasn't were made by the edit and go (unless live: an undo never closes a tab). Rows in neither stay. A pinned row,
+  /// favorite or folder gone since comes back unloaded; a gone Today tab was closed, and ⇧⌘T brings it back.
+  /// `leavingToday`: a Today folder that leaves Today, before it does (its Chrome group is taken apart).
   func restore(into state: SidebarState, leaving other: SidebarSnapshot, leavingToday: (SidebarEntry) -> Void,
                revived: (UUID) -> Void = { _ in }, dropped: (SidebarEntry) -> Void = { _ in }) {
     // Spaces first: one this shape has that's gone (deleted) comes back where it was, with its look; one the edit
@@ -192,7 +186,7 @@ struct SidebarSnapshot {
   }
 }
 
-/// One undoable sidebar edit: its name for Edit › Undo ("Pin Tab"), the shape before and after, and when.
+/// One undoable sidebar edit: its name for Edit › Undo, the shape before and after, and when.
 struct SidebarEdit {
   let name: String
   let before: SidebarSnapshot
@@ -200,19 +194,18 @@ struct SidebarEdit {
   let at: CFTimeInterval
 }
 
-/// A window's sidebar edits, newest last, and the ones undone (for redo). In memory only, as Arc's.
+/// A window's sidebar edits, newest last, and the ones undone (for redo). In memory only.
 final class SidebarUndo {
   static let limit = 100
 
   private(set) var undoStack: [SidebarEdit] = []
   private(set) var redoStack: [SidebarEdit] = []
-  /// Undos and redos done, for the state log.
   private(set) var steps: [String] = []
   private var depth = 0
   private var pending: (name: String, before: SidebarSnapshot)?
 
-  /// Runs `body` as one edit named `name`: whatever it changes undoes in one step. Nested edits (a menu item that
-  /// moves several rows) fold into the outermost one. A body that changes nothing records nothing.
+  /// Runs `body` as one edit named `name`: whatever it changes undoes in one step. Nested edits fold into the outermost;
+  /// a body that changes nothing records nothing.
   func edit<T>(_ name: String, state: SidebarState, _ body: () -> T) -> T {
     if depth == 0 { pending = (name, SidebarSnapshot(state)) }
     depth += 1

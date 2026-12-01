@@ -1,12 +1,8 @@
 import AppKit
 
-// The contract between the importer (Importer/Sources/RayImport, Ardia's import core) and the screens that use it
-// (onboarding, File › Import from Browser…). The screens only see these types; ImportSession does the reading, the
-// one Keychain prompt and the writing into Ray (sidebar, engine history, passwords, cookies, autofill).
-//
-// Never imported: another browser's settings (Ray keeps its own).
+// The contract between the importer (Importer/Sources/RayImport) and the screens that use it. ImportSession does the
+// reading, the one Keychain prompt and the writing into Ray. Another browser's settings are never imported.
 
-/// What can be brought over, in the order the screens list it.
 enum ImportItem: String, CaseIterable {
   case pinnedTabs, favorites, openTabs, history, bookmarks, passwords, cookies, autofill, extensions
 
@@ -24,7 +20,6 @@ enum ImportItem: String, CaseIterable {
     }
   }
 
-  /// SF Symbol for the row.
   var symbol: String {
     switch self {
     case .pinnedTabs: "pin"
@@ -50,13 +45,10 @@ struct ImportProfile: Equatable {
 }
 
 struct ImportSource: Equatable {
-  /// The importer's browser id ("arc", "chrome", "dia", "safari", "firefox", …).
   let id: String
   let name: String
-  /// The browser's app icon, when it's installed.
   let icon: NSImage?
   let profiles: [ImportProfile]
-  /// Arc: listed first and marked Recommended.
   let recommended: Bool
   /// A short note under the name when something stands in the way ("Needs Full Disk Access"), else nil.
   let note: String?
@@ -97,12 +89,10 @@ struct ImportSummary {
 // MARK: Session
 
 /// Runs an import. Owned by the importer side: screens call these and nothing else. Test builds read browsers from
-/// RAY_IMPORT_SOURCE_DIR (a fake ~/Library/Application Support, e.g. Importer/fixtures/home/Library/Application
-/// Support) and use RAY_IMPORT_SECRET as every browser's Safe Storage secret, so tests never touch a real profile or
-/// the Keychain.
+/// RAY_IMPORT_SOURCE_DIR (a fake ~/Library/Application Support, e.g. Importer/fixtures/home/Library/Application Support) and
+/// use RAY_IMPORT_SECRET as every browser's Safe Storage secret, so tests never touch a real profile or the Keychain.
 final class ImportSession {
-  /// Holds the browsers' derived keys during a run (dropped when it ends). Nil in a test build without
-  /// RAY_IMPORT_SOURCE_DIR.
+  /// Holds the browsers' derived keys during a run (dropped when it ends). Nil in a test build without RAY_IMPORT_SOURCE_DIR.
   private lazy var importer: Importer? = ImportPlaces.discovery().map { Importer(discovery: $0) }
   private var running = false
 
@@ -143,8 +133,8 @@ final class ImportSession {
         completion(summary)
       }
     }
-    // Owner's pick 4A: an Arc profile other than Default becomes a Ray profile of its own (found again next time), and
-    // everything of it goes there: its Spaces, favorites, history, passwords, cookies and autofill.
+    // An Arc profile other than Default becomes a Ray profile of its own (found again next time) and everything of it goes
+    // there.
     if source.id == "arc", profile.id != "Default", !controller.isPrivate {
       controller.importProfile(source: "arc:\(profile.id)", name: profile.name) { directory, loaded in
         start(loaded ?? controller.mainProfile, loaded == nil ? nil : directory)

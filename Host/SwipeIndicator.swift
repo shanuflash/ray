@@ -1,19 +1,16 @@
 import AppKit
 import ObjectiveC
 
-// The back/forward swipe's indicator (two fingers on the trackpad, or one on a Magic Mouse): Dia's frosted chip with
-// a chevron (owner's pick A of `docs/mocks/swipe-indicator.html`, 2026-11-10; sizes from Ardia's `SwipeOverlay.tsx`).
-// Chrome still recognises the gesture and navigates (`HistorySwiper`: its threshold, vertical cancel and the System
-// Settings switch); only what it draws is Ray's. Chrome's own overlay (`HistoryOverlayController`, a dark 140 pt
-// half-circle) is a view it adds to the page's render view, so `ChromeSwipeHook` wraps three of its methods through
-// the Objective-C runtime, hides Chrome's view and tells the window. No engine change; if a later engine renames the
-// class, Chrome's overlay simply stays (`hook` false in the state log, and the check fails).
+// The back/forward swipe's indicator: a frosted chip with a chevron (sizes from Ardia's `SwipeOverlay.tsx`). Chrome
+// still recognises the gesture and navigates (`HistorySwiper`); only what it draws is Ray's. Chrome's own overlay
+// (`HistoryOverlayController`, a dark 140 pt half-circle) is a view it adds to the page's render view, so
+// `ChromeSwipeHook` wraps three of its methods through the Objective-C runtime, hides Chrome's view and tells the
+// window. If an engine bump renames the class, Chrome's overlay simply stays.
 
 enum ChromeSwipeHook {
   private(set) static var installed = false
   /// Chrome's delegate call that navigates: a swipe let go past the threshold. Without it, "armed" stands in.
   private(set) static var navigateHooked = false
-  /// Chrome's latest overlay view, for the state log (hidden while Ray draws its own).
   private(set) static weak var chromeView: NSView?
 
   static func install() {
@@ -91,11 +88,9 @@ final class SwipeIndicator {
   static let inset: CGFloat = 14
   static let chevron: CGFloat = 28
   static let armedChevron: CGFloat = 34
-  /// Every leave ends by then, even when the display link doesn't tick (a window off screen).
   static let leaveDeadline: TimeInterval = 1
 
   private weak var host: NSView?
-  /// The view it goes below (the floating sidebar): a peeking sidebar covers it.
   private let below: () -> NSView?
   private let clip = SwipeClipView()
   private let chip = SwipeChipView()
@@ -116,7 +111,6 @@ final class SwipeIndicator {
   private lazy var leave = Spring(value: 0, response: Spring.response, dampingRatio: Spring.dampingRatio) {
     [weak self] _ in self?.leaveStep()
   }
-  /// For the state log.
   private(set) var steps: [String] = []
   private(set) var haptics = 0
   #if RAY_TEST_HOOKS
@@ -139,7 +133,6 @@ final class SwipeIndicator {
     return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
   }
 
-  /// The page's frame in the host and its corners.
   func layout(in page: NSRect, radius: CGFloat) {
     clip.layer?.cornerRadius = radius
     guard page != self.page else { return }
@@ -204,7 +197,6 @@ final class SwipeIndicator {
     onChange?()
   }
 
-  /// Gone at once (a tab switch); Chrome's later calls for this swipe are ignored.
   func hide() {
     session = nil
     finish(log: shown)
@@ -242,7 +234,6 @@ final class SwipeIndicator {
     }
   }
 
-  /// The chip's size, where it sits (its near edge's distance in from the page's edge), its opacity and scale.
   private var geometry: (size: CGFloat, x: CGFloat, alpha: CGFloat, scale: CGFloat, grown: CGFloat) {
     let grown = min(1.2, max(0, grow.value))
     let size = Self.size + (Self.armedSize - Self.size) * grown
@@ -266,7 +257,6 @@ final class SwipeIndicator {
     chip.update(back: back, grown: g.grown, scale: g.scale)
   }
 
-  /// Where the chip would sit once settled, in the host (the check's yardstick, since springs need frames).
   private var target: NSRect {
     let size = armed ? Self.armedSize : Self.size
     let x = Self.reduceMotion ? Self.inset : amount * (size + Self.inset) - size
@@ -304,7 +294,6 @@ final class SwipeIndicator {
   }
 }
 
-/// The page's rect, clipping the chip to the page card's corners; never takes a click.
 final class SwipeClipView: NSView {
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -318,8 +307,8 @@ final class SwipeClipView: NSView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
-/// Dia's chip: the panels' frosted surface as a circle, a bold chevron (half strength until armed) and, in light mode,
-/// a white wash when armed.
+/// The panels' frosted surface as a circle, a bold chevron (half strength until armed) and, in light mode, a white wash
+/// when armed.
 final class SwipeChipView: NSView {
   private let backdrop = SurfaceBackdrop(radius: SwipeIndicator.size / 2)
   private let wash = NSView()
@@ -378,9 +367,7 @@ final class SwipeChipView: NSView {
 #if RAY_TEST_HOOKS
 // MARK: Test driving
 
-/// Drives Chrome's real overlay on the active tab's render view, as its swiper would, so the hook runs end to end:
-/// `start back|forward`, `progress <0…1> [finished]`, `navigate` (Chrome's delegate: the page really goes),
-/// `dismiss`.
+/// Drives Chrome's real overlay on the active tab's render view, as its swiper would, so the hook runs end to end.
 extension ChromeSwipeHook {
   private static var testOverlay: NSViewController?
   private static var testBack = true

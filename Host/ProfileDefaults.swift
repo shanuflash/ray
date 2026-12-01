@@ -1,13 +1,9 @@
 import Foundation
 
-/// Chrome's defaults where the engine's differ and Ray's app can't set them through the engine. Helium's
-/// `inox-patchset/modify-default-prefs.patch` blocks third-party cookies (`profile.cookie_controls_mode` 1); Chrome and
-/// Arc allow them (0, blocked only in private windows), and sites that embed another site's page need them (Teams'
-/// app tabs: "This app may have issues in the web version of Teams"). The engine's own default goes back to Chrome's
-/// at the next engine build (docs/MISSING.md #75); until then, and for profiles made before it, Ray writes Chrome's
-/// value into the profile's Preferences before the engine starts,
-/// only where the user never chose (the key absent). The RayCore profile only sets booleans, and this one is a
-/// number. A missing Preferences file is left alone: writing one would make Chrome take a new profile for an old one
+/// Chrome's defaults where the engine's differ and RayCore can't set them (it sets booleans only). Helium blocks
+/// third-party cookies (`profile.cookie_controls_mode` 1); Chrome allows them outside private windows, and embedded
+/// apps (Teams' app tabs) need them. Ray writes 0 into the profile's Preferences before the engine starts, only where
+/// the key is absent. A missing file is left alone: writing one would make Chrome take a new profile for an old one
 /// (`ProfileImpl::IsNewProfile`), so a new data dir gets it at its second launch.
 enum ProfileDefaults {
   static let cookieKey = "cookie_controls_mode"
@@ -36,10 +32,9 @@ enum ProfileDefaults {
     }
   }
 
-  /// The Preferences text with `"cookie_controls_mode":0` added to its top-level `profile` object, or nil when the
-  /// user already has a value, or the file isn't the JSON object Chrome writes. Only those bytes change: a round trip
-  /// through JSONSerialization would rewrite every number (a double 1.0 back as the integer 1, which Chrome reads as
-  /// the wrong type).
+  /// The Preferences text with `"cookie_controls_mode":0` added to its top-level `profile` object, or nil when the user
+  /// already has a value or the file isn't a JSON object. Only those bytes change: a JSONSerialization round trip would
+  /// rewrite a double 1.0 as the integer 1, which Chrome reads as the wrong type.
   static func withThirdPartyCookies(_ data: Data) -> Data? {
     guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
     let profile = root["profile"]
@@ -67,7 +62,6 @@ enum ProfileDefaults {
     return result
   }
 
-  /// The index of the `{` that opens the value of `key` in the top-level object.
   static func topLevelObjectStart(of key: String, in bytes: [UInt8]) -> Int? {
     let quote = UInt8(ascii: "\""), backslash = UInt8(ascii: "\\")
     var depth = 0, i = 0

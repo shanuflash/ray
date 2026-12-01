@@ -1,23 +1,16 @@
 import AppKit
 
-// Settings › Autofill: the engine's addresses and cards (`ac_autofill_addresses`, `ac_autofill_cards`,
-// `ac_autofill_save_address`, `ac_autofill_save_card`, `ac_autofill_remove`; engine/chromium/src/chrome/browser/ray/
-// ac_autofill.cc, ac_autofill_edit.cc).
-//
-// Addresses: a list; a row opens its editor (Save, Delete…); Add…. Cards: a list with the network and last four
-// digits; a row opens its details, where Show asks the engine for the full number (`ac_autofill_card_number`, which asks
-// for Touch ID or the login password every time, as Chrome's mandatory re-auth does); Edit (name, expiry, a new number),
-// Delete…, Add…. A card number goes to the engine through `EngineCalls.callWithSecret` (`SecretJSON`); a shown one lives
-// only in its label until the card closes, the window closes, five minutes pass or the Mac sleeps (`SettingsDataGuard`).
-// The state log carries counts and ids, never a name, an address or a number.
+// Settings › Autofill: the engine's addresses and cards (`ac_autofill_*`). A card's full number comes only from
+// `ac_autofill_card_number`, which re-authenticates every time; it lives only in its label until the card closes, the
+// window closes, five minutes pass or the Mac sleeps (`SettingsDataGuard`). The state log carries counts and ids, never
+// a name, an address or a number.
 
 extension SettingGroup {
   static let autofillSaving = SettingGroup(id: "autofillSaving", title: "Saving and filling")
 }
 
 extension AnySettingKey {
-  /// Chrome's "Save and fill addresses" (`AutofillPrompts.followSettings`: Chrome's `autofill.profile_enabled`, and the
-  /// prompt itself).
+  /// Chrome's "Save and fill addresses" (`autofill.profile_enabled`, which also drives the save prompt).
   static let autofillAddresses = SettingKey<Bool>(
     "autofillAddresses", default: true,
     ui: SettingUI(
@@ -25,7 +18,7 @@ extension AnySettingKey {
       detail: "", about: "Ray offers to save the addresses you type into forms, and fills them in next time.",
       keywords: ["addresses", "autofill", "forms", "shipping", "phone", "email"], control: .toggle))
 
-  /// Chrome's "Save and fill payment methods" (`autofill.credit_card_enabled`, as above).
+  /// Chrome's "Save and fill payment methods" (`autofill.credit_card_enabled`).
   static let autofillCards = SettingKey<Bool>(
     "autofillCards", default: true,
     ui: SettingUI(
@@ -34,7 +27,6 @@ extension AnySettingKey {
       keywords: ["credit card", "debit card", "payment methods", "autofill", "checkout"], control: .toggle))
 }
 
-/// The Autofill pane's own content: addresses, then cards.
 final class AutofillPaneContent: SettingsPaneContent {
   static let shared = AutofillPaneContent()
 
@@ -65,7 +57,6 @@ final class AutofillPaneContent: SettingsPaneContent {
     ]
   }
 
-  /// For the state log: counts and ids, never what they hold.
   var debug: [String: Any] {
     [
       "addresses": addresses.ids.count, "addressIds": addresses.ids, "cards": cards.ids.count, "cardIds": cards.ids,
@@ -79,8 +70,7 @@ final class AutofillPaneContent: SettingsPaneContent {
   // MARK: Tests
 
   /// `autofill load|addaddress <i>|addcard <i>|open address|card <n>|close|edit <i>|reveal|revealcheck <i>|copy|
-  /// remove|confirm yes|no`: as clicks and typing would; `<i>` is a fixture (`RAY_TEST_SECRETS`), so no card number
-  /// is in the line. `edit` and `remove` act on the open address or card.
+  /// remove|confirm yes|no`: `<i>` is a fixture (`RAY_TEST_SECRETS`), so no card number is in the line.
   func test(_ line: String, _ argument: String) -> String? {
     let words = argument.split(separator: " ").map(String.init)
     let first = words.first ?? ""
@@ -134,9 +124,8 @@ final class AutofillPaneContent: SettingsPaneContent {
 
 // MARK: Addresses
 
-/// The saved addresses: a header with Add…, a row each (the name, then the street and town), the open one's editor.
 final class AutofillAddressesView: NSView, SettingsSizing {
-  /// The engine's address fields (`kAddressFields`, ac_autofill_internal.h) in the editor's order, with their labels.
+  /// The engine's address fields in the editor's order, with their labels.
   static let fields: [(key: String, label: String)] = [
     ("name", "Name"), ("organization", "Organization"), ("street", "Street"), ("city", "City"), ("state", "State or region"),
     ("postalCode", "Postal code"), ("country", "Country"), ("phone", "Phone"), ("email", "Email"),
@@ -150,7 +139,6 @@ final class AutofillAddressesView: NSView, SettingsSizing {
   private(set) var openID: String?
   private var form: SettingsForm?
   private var formCard: SettingsCard?
-  /// The editor is for a new address.
   private(set) var adding = false
   private var busy = false
   private(set) var last = ""
@@ -166,7 +154,6 @@ final class AutofillAddressesView: NSView, SettingsSizing {
     addSubview(stack)
     header.setTrailing([addButton])
     SettingsDataGuard.shared.register { [weak self] in self?.forget() }
-    // Back in Settings (after a save prompt, say), the list again.
     watch.onShow = { [weak self] in self?.load() }
     watch.onWindowKey = { [weak self] in self?.load() }
     render()
@@ -199,7 +186,6 @@ final class AutofillAddressesView: NSView, SettingsSizing {
     }
   }
 
-  /// The window closed or the pane locked: an editor open goes, with what it held.
   private func forget() {
     guard formCard != nil else { return }
     endEditing()
@@ -226,7 +212,6 @@ final class AutofillAddressesView: NSView, SettingsSizing {
     settingsContentDidResize(self)
   }
 
-  /// "1 Main St, Springfield, 12345, United States" on one line.
   static func summary(of address: [String: String]) -> String {
     let street = address["street"]?.components(separatedBy: .newlines).first
     let country = address["country"].map { Locale.current.localizedString(forRegionCode: $0) ?? $0 }
@@ -266,14 +251,12 @@ final class AutofillAddressesView: NSView, SettingsSizing {
     render()
   }
 
-  /// For tests: opens the n-th address.
   func openRow(_ index: Int) -> Bool {
     guard list.indices.contains(index), let id = list[index]["id"] else { return false }
     if openID != id { startEditing(id) }
     return true
   }
 
-  /// The editor for an address (nil: a new one), in place of its row's details or at the top for a new one.
   private func startEditing(_ id: String?) {
     endEditing()
     let address = id.flatMap { id in list.first { $0["id"] == id } } ?? [:]
@@ -343,14 +326,12 @@ final class AutofillAddressesView: NSView, SettingsSizing {
     }
   }
 
-  /// For tests: Add…, the fixture typed in, Save.
   func addFixture(_ item: [String: Any]) {
     startEditing(nil)
     fill(item)
     save()
   }
 
-  /// For tests: the open address's fields from the fixture, Save.
   func editFixture(_ item: [String: Any]) -> Bool {
     guard openID != nil else { return false }
     fill(item)
@@ -383,8 +364,6 @@ final class AutofillAddressesView: NSView, SettingsSizing {
 
 // MARK: Cards
 
-/// The saved cards: a header with Add…, a row each ("Visa •••• 4242", the name and expiry), the open one's details
-/// (Show asks for Touch ID) or editor.
 final class AutofillCardsView: NSView, SettingsSizing {
   struct Card {
     let id: String
@@ -401,7 +380,6 @@ final class AutofillCardsView: NSView, SettingsSizing {
   private lazy var addButton = SettingsButton("Add…") { [weak self] in self?.startEditing(nil) }
   private var list: [Card] = []
   private(set) var openID: String?
-  /// The open card's full number while it shows; nil when it hides, the card closes or the pane locks.
   private var number: String?
   private var form: SettingsForm?
   private var formCard: SettingsCard?
@@ -422,7 +400,6 @@ final class AutofillCardsView: NSView, SettingsSizing {
     addSubview(stack)
     header.setTrailing([addButton])
     SettingsDataGuard.shared.register { [weak self] in self?.forget() }
-    // Back in Settings (after a save prompt, say), the list again.
     watch.onShow = { [weak self] in self?.load() }
     watch.onWindowKey = { [weak self] in self?.load() }
     render()
@@ -458,7 +435,6 @@ final class AutofillCardsView: NSView, SettingsSizing {
     }
   }
 
-  /// The window closed, five minutes passed or the Mac slept: the number goes, and any editor with what it held.
   private func forget() {
     guard number != nil || formCard != nil else { return }
     number = nil
@@ -501,7 +477,6 @@ final class AutofillCardsView: NSView, SettingsSizing {
     return sum % 10 == 0
   }
 
-  /// "4242 4242 4242 4242": groups of four.
   static func grouped(_ digits: String) -> String {
     var out = ""
     for (index, character) in digits.enumerated() {
@@ -573,7 +548,6 @@ final class AutofillCardsView: NSView, SettingsSizing {
     settingsDataChanged("autofill")
   }
 
-  /// For tests: opens the n-th card.
   func openRow(_ index: Int) -> Bool {
     guard list.indices.contains(index) else { return false }
     if openID != list[index].id { toggle(list[index].id) }
@@ -629,7 +603,6 @@ final class AutofillCardsView: NSView, SettingsSizing {
     return true
   }
 
-  /// The editor: name, number (for a card already saved, only to change it) and expiry.
   private func startEditing(_ id: String?) {
     let card = id.flatMap { id in list.first { $0.id == id } }
     form?.wipe()
@@ -715,14 +688,12 @@ final class AutofillCardsView: NSView, SettingsSizing {
     }
   }
 
-  /// For tests: Add…, the fixture typed in, Save.
   func addFixture(_ item: [String: Any]) {
     startEditing(nil)
     fill(item)
     save()
   }
 
-  /// For tests: Edit on the open card, the fixture's name (and nothing else) typed, Save.
   func editFixture(_ item: [String: Any]) -> Bool {
     guard let id = openID else { return false }
     startEditing(id)

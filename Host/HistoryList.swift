@@ -1,16 +1,12 @@
 import AppKit
 
-// Back and forward's history lists (Chrome's back/forward menu, `back_forward_menu_model.cc`): a right-click, ⌃-click,
-// a press held 0.5 s or a drag down on either button (the page bar's or the sidebar's, `HistoryButton.onHistory`)
-// lists the pages that way, nearest first, at most 12, then Show Full History (not in private windows). Ray's own
-// panel (owner's pick 2026-11-05, `docs/mocks/tab-details.html`): 300 pt wide, 32 pt rows (Ardia's), favicons from
-// Chrome's favicon store, titles from the engine's `navigationEntries`. A click goes there (`goToOffset`), ⌘-click
-// opens it in a new background tab; ↑ ↓ ⏎ and Escape work. Dia's two-finger swipe-and-hold list is a later step.
+// Back and forward's history lists (after Chrome's `back_forward_menu_model.cc`): a right-click, ⌃-click, a press held
+// 0.5 s or a drag down on either button lists the pages that way, nearest first, at most 12, then Show Full History
+// (not in private windows). Favicons come from Chrome's favicon store, titles from the engine's `navigationEntries`.
 
 struct BackForwardItem: Equatable {
   let title: String
   let url: String
-  /// Steps from the current entry: -1 is one back, 1 one forward.
   let offset: Int
 }
 
@@ -19,7 +15,7 @@ enum HistoryList {
   static let width: CGFloat = 300
   static let rowHeight: CGFloat = 32
   static let padding: CGFloat = 6
-  /// Page favicons, kept for the run (`ac_favicons_get`).
+  /// Page favicons, kept for the run.
   static let favicons = FaviconCache()
 
   /// The pages back (or forward) from the current entry, nearest first. A page with no title shows its address.
@@ -46,7 +42,6 @@ final class HistoryListView: NSView {
   var onChoose: ((Choice) -> Void)?
   let items: [BackForwardItem]
   private var rows: [HistoryRowView] = []
-  /// The row ↑ ↓ (or the pointer) lit last, in `rows`.
   private(set) var highlighted: Int?
   private var monitor: Any?
 
@@ -86,7 +81,6 @@ final class HistoryListView: NSView {
   override var isFlipped: Bool { true }
   override var mouseDownCanMoveWindow: Bool { false }
 
-  /// Favicons that came in since the list opened.
   func reloadIcons() {
     for (row, item) in zip(rows, items) { row.setIcon(HistoryList.favicons.image(for: item.url)) }
   }
@@ -100,7 +94,6 @@ final class HistoryListView: NSView {
 
   func returnPressed() { if let highlighted { choose(highlighted) } }
 
-  /// ↑ ↓: the next row lit, wrapping; the first press lights the first (or last) row.
   func move(_ step: Int) {
     guard !rows.isEmpty else { return }
     let next = highlighted.map { ($0 + step + rows.count) % rows.count } ?? (step > 0 ? 0 : rows.count - 1)
@@ -131,7 +124,6 @@ final class HistoryListView: NSView {
     }
   }
 
-  /// The list is going: no more keys or choices.
   func stop() {
     onChoose = nil
     if let monitor { NSEvent.removeMonitor(monitor) }
@@ -196,8 +188,7 @@ final class HistoryRowView: NSView {
     layer?.backgroundColor = lit ? Self.litFill.cgColor : NSColor.clear.cgColor
   }
 
-  /// The lit row: a solid wash of the profile's colour over the panel's card, Settings' selected row's mix (it
-  /// follows dark mode and a black profile colour).
+  /// The lit row: a solid wash of the profile's colour over the panel's card (follows dark mode and a black profile colour).
   static let litFill = ProfileColor.mix(NSColor(name: nil) { _ in ProfileColor.accent }, over: SurfaceBackdrop.solidFill, 0.17, dark: 0.26)
 
   override func viewDidChangeEffectiveAppearance() {

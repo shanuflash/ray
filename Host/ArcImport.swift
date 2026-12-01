@@ -1,11 +1,11 @@
 import Foundation
 
-/// Arc's sidebar, read from its StorableSidebar.json (read-only, and only when the user asks to import): the
-/// default profile's favorites and each space's pinned tabs and folders. The format follows Ardia's importer
-/// (`packages/import/ios/Core/ArcSidebar.swift`): flat lists of [id, object] pairs linked by `childrenIds`.
+/// Arc's sidebar, read from its StorableSidebar.json (read-only, and only when the user asks to import): the default
+/// profile's favorites and each space's pinned tabs and folders. The format follows Ardia's importer: flat lists of
+/// [id, object] pairs linked by `childrenIds`.
 struct ArcImport {
   indirect enum Node {
-    /// `name`: the browser's own name for the tab (Arc's Rename), kept as Ray's; `title` is the page's.
+    /// `name`: the browser's own name for the tab, kept as Ray's; `title` is the page's.
     case tab(url: String, title: String, name: String?)
     case folder(title: String, children: [Node])
   }
@@ -24,7 +24,6 @@ struct ArcImport {
       .appendingPathComponent("Library/Application Support/Arc/StorableSidebar.json")
   }
 
-  /// Arc's sidebar file is tens of MB at most; refuse anything far larger.
   static let maxBytes = 64 * 1024 * 1024
 
   static func load() -> ArcImport? {

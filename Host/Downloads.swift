@@ -43,13 +43,10 @@ final class DownloadsController {
     var fraction: Double { total > 0 ? min(max(received / total, 0), 1) : 0 }
   }
 
-  /// Newest first: the profile's download history, then this session's as they come.
   private(set) var items: [Item] = []
   var onChange: ((_ newlyWaiting: Bool) -> Void)?
   private let profile: RayCoreProfile
-  /// The window's other profiles (Spaces on profiles of their own): their downloads list here too.
   private var others: [RayCoreProfile] = []
-  /// Which profile each download belongs to (by path), for its commands.
   private var owners: [String: String] = [:]
   /// A private window lists only private downloads and a normal one only normal ones, never each other's.
   private let offTheRecord: Bool
@@ -87,14 +84,12 @@ final class DownloadsController {
     }
   }
 
-  /// Adds a profile a Space uses (its downloads join the list).
   func watch(_ other: RayCoreProfile) {
     guard !offTheRecord, other !== profile, !others.contains(where: { $0 === other }) else { return }
     others.append(other)
     load(other)
   }
 
-  /// Merges the engine's full list (history included) into ours.
   func loadHistory() {
     for each in [profile] + others { load(each) }
   }
@@ -133,12 +128,10 @@ final class DownloadsController {
     command(name, id)
   }
 
-  /// For the state log: the last answer to a held download ("keep", "discard"), never which file.
   private(set) var lastAnswer: String?
   private var debugHeld: Set<String> = []
 
-  /// Test builds: a held dangerous download that isn't real (this engine never holds one; it cancels insecure
-  /// downloads), so the list's Keep and Discard can be checked.
+  /// Test builds: a held dangerous download that isn't real (this engine never holds one; it cancels insecure downloads).
   func debugHold(_ id: String) {
     guard TestEnvironment.isTestBuild, let item = Item(["id": id, "filename": "held.dmg", "state": "downloading",
                                                          "dangerous": true, "url": "https://ray.test/held.dmg"]) else { return }
@@ -151,7 +144,6 @@ final class DownloadsController {
   func pause(_ id: String) { command("pause", id) }
   func resume(_ id: String) { command("resume", id) }
 
-  /// Takes a finished, failed or cancelled download off the list (the file stays where it is).
   func remove(_ id: String) {
     items.removeAll { $0.id == id }
     command("remove", id)
@@ -164,7 +156,6 @@ final class DownloadsController {
     NSWorkspace.shared.open(URL(fileURLWithPath: item.path))
   }
 
-  /// The folder downloads land in (from the newest finished file, else ~/Downloads).
   var folder: URL {
     if let path = items.first(where: { $0.state == "finished" && !$0.path.isEmpty })?.path {
       return URL(fileURLWithPath: path).deletingLastPathComponent()
@@ -184,8 +175,7 @@ final class DownloadsController {
   }
 }
 
-/// The downloads list in the sidebar's panel: a header, then one row per download, newest first (Arc's layout: file
-/// icon, name, a quiet status line, a thin progress bar while it comes in, and small actions that show on hover).
+/// The downloads list: a header, then one row per download, newest first.
 final class DownloadsListView: NSView {
   private let stack = NSStackView()
   private let header = NSView()
@@ -196,7 +186,6 @@ final class DownloadsListView: NSView {
   weak var controller: DownloadsController?
   var onClose: (() -> Void)?
   var width: CGFloat = 251
-  /// In the Library sheet: no header row (the sheet has the tabs, the folder button and closing).
   var showsHeader = true
 
   override init(frame: NSRect) {
@@ -364,13 +353,11 @@ final class DownloadRowView: NSView {
     needsDisplay = true
   }
 
-  /// A click on a finished download opens it, as in Arc.
   override func mouseUp(with event: NSEvent) {
     guard let item, item.state == "finished", bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
     controller?.open(item.id)
   }
 
-  /// Waiting for Keep or Discard: Keep ignores clicks for its first half second.
   var keepReady: Bool { item?.waiting == true && keep.isEnabled }
 
   func show(_ item: DownloadsController.Item) {
@@ -457,7 +444,6 @@ final class DownloadRowView: NSView {
     controller?.discard(item.id)
   }
 
-  /// For tests: press Keep or Discard the way a click would.
   func press(keep pressKeep: Bool) -> Bool {
     let button = pressKeep ? keep : discard
     guard !button.isHidden, button.isEnabled else { return false }

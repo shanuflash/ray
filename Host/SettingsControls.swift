@@ -1,34 +1,26 @@
 import AppKit
 
 // The Settings window's colours and controls, all in the profile's colour (`ProfileColor`), never the system accent.
-// `RaySwitch` and `SwatchRow` are also the welcome's (Onboarding.swift).
+// `RaySwitch` and `SwatchRow` are also the welcome's.
 
 enum SettingsColors {
-  /// The window's sidebar: Ray's own sidebar colour, darker than the content.
   static let sidebar = SidebarColors.background
-  /// The content column behind the cards.
   static let content = NSColor.dynamic(
     light: NSColor(srgbRed: 0.949, green: 0.949, blue: 0.957, alpha: 1), dark: NSColor(white: 0.118, alpha: 1))
-  /// A group's card, which its rows sit on (`SettingsCardBox`), and its 0.5 pt edge.
   static let card = NSColor.dynamic(light: NSColor(white: 1, alpha: 1), dark: NSColor(white: 0.157, alpha: 1))
   static let cardEdge = NSColor.dynamic(light: NSColor(white: 0, alpha: 0.06), dark: NSColor(white: 1, alpha: 0.07))
-  /// The band across the top of a card that holds its live picture.
   static let band = NSColor.dynamic(
     light: NSColor(srgbRed: 0.969, green: 0.969, blue: 0.976, alpha: 1), dark: NSColor(white: 0.14, alpha: 1))
-  /// A segmented control's chosen side: a raised thumb, not the profile's colour.
   static let thumb = NSColor.dynamic(light: NSColor(white: 1, alpha: 1), dark: NSColor(white: 1, alpha: 0.17))
   /// Kept for the welcome, which sits on the sidebar colour.
   static let background = SidebarColors.background
   static let separator = PanelColors.border
   static let switchOff = NSColor.dynamic(light: NSColor(white: 0, alpha: 0.2), dark: NSColor(white: 1, alpha: 0.25))
-  /// A segmented control's track and the search field's fill.
   static let track = SidebarColors.fill
   static let hover = SidebarColors.hover
 
-  /// The selected sidebar row: `SelectedRow`'s wash over the sidebar.
   static let selectedFill = SelectedRow.fill(over: sidebar)
-  /// Its icon and name: a tint of the profile's colour (darker in light mode, lighter in dark), moved just far enough
-  /// to read on the wash (4.5:1).
+  /// Its icon and name: a tint of the profile's colour moved just far enough to read on the wash (4.5:1).
   static let selectedInk = ProfileColor.legible(
     NSColor(name: nil) { appearance in
       let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
@@ -43,11 +35,8 @@ enum SettingsColors {
       return out
     },
     on: selectedFill, minimum: 4.5)
-  /// A search hit's flash over its row.
   static var flash: NSColor { ProfileColor.mix(NSColor(name: nil) { _ in ProfileColor.accent }, over: card, 0.16, dark: 0.26) }
-  /// Accent marks on the cards: rings, checks, links.
   static let mark = ProfileColor.visible(on: card)
-  /// The call-to-action strip.
   static let strip = ProfileColor.mix(NSColor(name: nil) { _ in ProfileColor.accent }, over: content, 0.1, dark: 0.18)
 }
 
@@ -57,13 +46,11 @@ func textHeight(_ label: NSTextField, width: CGFloat) -> CGFloat {
 }
 
 extension NSView {
-  /// Every view in the tree redraws (accent colours that views read in `updateLayer` or `draw`).
   func setNeedsDisplayRecursively() {
     needsDisplay = true
     subviews.forEach { $0.setNeedsDisplayRecursively() }
   }
 
-  /// What the view draws now (its layers included) in `rect` (its bounds), for the test commands' pictures.
   func displayedBitmap(in rect: NSRect? = nil) -> NSBitmapImageRep? {
     let area = rect ?? bounds
     guard let rep = bitmapImageRepForCachingDisplay(in: area) else { return nil }
@@ -71,7 +58,6 @@ extension NSView {
     return rep
   }
 
-  /// The view's picture as a PNG file.
   func writePNG(to path: String) -> Bool {
     guard let png = displayedBitmap()?.representation(using: .png, properties: [:]) else { return false }
     return (try? png.write(to: URL(fileURLWithPath: path))) != nil
@@ -90,7 +76,7 @@ func settingsLabel(_ text: String, size: CGFloat, weight: NSFont.Weight = .regul
 
 // MARK: Switch
 
-/// A switch in the profile's colour (NSSwitch follows the system accent instead).
+/// A switch in the profile's colour (NSSwitch follows the system accent).
 final class RaySwitch: NSControl {
   var onChange: ((Bool) -> Void)?
   var isOn = false {
@@ -157,7 +143,6 @@ final class RaySwitch: NSControl {
     if event.characters == " " { press() } else { super.keyDown(with: event) }
   }
 
-  /// A click or the space bar.
   func press() {
     guard isEnabled else { return }
     isOn.toggle()
@@ -174,7 +159,7 @@ final class RaySwitch: NSControl {
 // MARK: Segmented
 
 /// Two or three options side by side: a track in the sidebar's fill, the chosen one on a raised thumb (white in light
-/// mode, a lighter grey in dark), as macOS's own; the profile's colour stays for switches and rings.
+/// mode, a lighter grey in dark); the profile's colour stays for switches and rings.
 final class RaySegmentedControl: NSControl {
   var onChoose: ((Int) -> Void)?
   let titles: [String]
@@ -266,7 +251,6 @@ final class RaySegmentedControl: NSControl {
     }
   }
 
-  /// A click on segment `index`, or a test's press.
   @discardableResult
   func press(_ index: Int) -> Bool {
     guard titles.indices.contains(index) else { return false }
@@ -282,12 +266,11 @@ final class RaySegmentedControl: NSControl {
 
 // MARK: Picture choices
 
-/// Options shown as pictures (each drawn by the setting's own builder, a `MiniRayWindow` say) with captions under
-/// them. The chosen one has a 2.5 pt ring in the profile's colour and a check before its caption.
+/// Options shown as pictures (each drawn by the setting's own builder) with captions under them. The chosen one has a
+/// 2.5 pt ring in the profile's colour and a check before its caption.
 final class PictureChoiceControl: NSView, SettingsSizing {
   var onChoose: ((String) -> Void)?
   private(set) var cards: [PictureCard] = []
-  /// The chosen value.
   var selection: String? {
     didSet { cards.forEach { $0.isSelected = $0.value == selection } }
   }
@@ -316,7 +299,6 @@ final class PictureChoiceControl: NSView, SettingsSizing {
     onChoose?(value)
   }
 
-  /// A test's press of picture `index`.
   func press(index: Int) -> Bool {
     guard cards.indices.contains(index) else { return false }
     choose(cards[index].value)
@@ -353,7 +335,6 @@ final class PictureCard: NSView {
   private let caption: NSTextField
   private let check = NSImageView()
 
-  /// Ring room (4), the picture, a gap and the caption's line.
   static let height: CGFloat = 4 + PictureChoiceControl.pictureSize.height + 4 + 8 + 16
 
   init(choice: SettingChoice, picture: NSView) {
@@ -423,8 +404,7 @@ final class PictureCard: NSView {
 
 // MARK: Call to action
 
-/// A pane's one call to action, at its top: a strip tinted with the profile's colour, an icon, one sentence and one
-/// button ("Make Ray your default browser" · Make Default). Not a dialog.
+/// A pane's one call to action, at its top: a strip tinted with the profile's colour, an icon, one sentence and one button.
 final class SettingsCallToAction: NSView, SettingsSizing {
   private let icon = NSImageView()
   private let label: NSTextField
@@ -471,12 +451,10 @@ final class SettingsCallToAction: NSView, SettingsSizing {
     label.frame = NSRect(x: 50, y: ((bounds.height - height) / 2).rounded(), width: textWidth(bounds.width), height: height)
   }
 
-  /// For tests: what a click on its button does.
   func press() { button.onClick?() }
 }
 
-/// A 28 pt button filled with the profile's colour (`ButtonLook`'s primary), for a pane's one call to action. Its title
-/// stays 13 pt, Settings' text size.
+/// A 28 pt button filled with the profile's colour (`ButtonLook`'s primary), for a pane's one call to action.
 final class AccentButton: NSControl {
   var onClick: (() -> Void)?
   private let label: NSTextField
@@ -541,24 +519,19 @@ final class AccentButton: NSControl {
 
 // MARK: Colour swatches
 
-/// The row of colour choices: the default, the presets, and a custom colour that opens the colour panel. Also the
-/// onboarding's colour step.
+/// The row of colour choices: the default, the presets, and a custom colour that opens the colour pad. Also the welcome's.
 final class SwatchRow: NSView {
   var onChoose: ((String?) -> Void)?
   var onCustom: (() -> Void)?
-  /// Set: the + opens Ray's colour pad (`ColorPadPopup`) under itself and each colour picked comes here.
   var onCustomHex: ((String) -> Void)?
-  /// The + swatch (the pad hangs from it).
   var customButton: NSView { custom }
   private var buttons: [SwatchButton] = []
   private let custom = SwatchButton(hex: nil, isCustom: true, name: "Custom Colour…")
 
   var count: Int { buttons.count + 1 }
-  /// Smaller swatches closer together, on a row's right (Settings › Appearance); the onboarding keeps the big ones.
   var compact = false { didSet { needsLayout = true } }
   private var metrics: (size: CGFloat, gap: CGFloat) { compact ? (24, 5) : (28, 10) }
 
-  /// The chosen colour as `#RRGGBB`, nil for the default.
   var selection: String? {
     didSet { updateSelection() }
   }
@@ -584,8 +557,7 @@ final class SwatchRow: NSView {
     self.init(entries: [(nil, "Lavender")] + ProfileColor.presets.map { ($0.hex as String?, $0.name) })
   }
 
-  /// Other swatches (a Space's Window and Accent): `none` is what the nil choice shows (Ray's own colour), lavender
-  /// when it's nil too.
+  /// Other swatches (a Space's Window and Accent): `none` is what the nil choice shows, lavender when it's nil too.
   init(entries: [(String?, String)], none: NSColor? = nil) {
     super.init(frame: .zero)
     for (hex, name) in entries {
@@ -629,9 +601,7 @@ final class SwatchRow: NSView {
   }
 }
 
-/// One round colour choice; selected, it has a ring and a check mark in the colour that reads best on it.
 private final class SwatchButton: NSControl {
-  /// `#RRGGBB`; nil is the lavender, or for the custom button, no colour of its own yet.
   var hex: String? {
     didSet { if oldValue != hex { needsDisplay = true } }
   }
@@ -644,7 +614,6 @@ private final class SwatchButton: NSControl {
   private let rainbow = CAGradientLayer()
   private let ring = CAShapeLayer()
   private let check = NSImageView()
-  /// What a nil colour shows instead of the lavender.
   var noneColor: NSColor?
 
   init(hex: String?, isCustom: Bool, name: String) {
@@ -683,7 +652,6 @@ private final class SwatchButton: NSControl {
   override var acceptsFirstResponder: Bool { true }
   override func hitTest(_ point: NSPoint) -> NSView? { bounds.contains(convert(point, from: superview)) ? self : nil }
 
-  /// What shows inside the ring: the colour itself (the lavender follows the appearance).
   private var color: NSColor? {
     if let hex, let rgb = ProfileColor.parse(hex) {
       return NSColor(srgbRed: rgb.r, green: rgb.g, blue: rgb.b, alpha: 1)
@@ -724,12 +692,11 @@ private final class SwatchButton: NSControl {
 
 // MARK: Text field
 
-/// Settings' one text field: a line of text on a rounded fill, as the window's search field is, with no bezel and no
-/// system focus ring. `secure` never shows what it holds. On a card (`SettingsCard`) it takes the content's colour.
+/// Settings' one text field: a line of text on a rounded fill, with no bezel and no system focus ring. `secure` never
+/// shows what it holds. On a card (`SettingsCard`) it takes the content's colour.
 final class EditorField: NSView {
   let field: NSTextField
   var fill: NSColor = SettingsColors.track { didSet { needsDisplay = true } }
-  /// Room at the left for something drawn over the field (the Space form's icon button).
   var contentInsetLeft: CGFloat = 0 { didSet { if oldValue != contentInsetLeft { needsLayout = true } } }
 
   init(placeholder: String = "", secure: Bool = false) {
@@ -768,10 +735,8 @@ final class EditorField: NSView {
 
 // MARK: Link
 
-/// A text link in the profile's colour (readable on whatever it sits on).
 final class LinkButton: NSButton {
   var onClick: (() -> Void)?
-  /// What the link sits on, for its contrast.
   var background: NSColor = SettingsColors.card
 
   init(title: String) {

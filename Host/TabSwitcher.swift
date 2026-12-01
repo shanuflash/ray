@@ -4,18 +4,14 @@ import QuartzCore
 // ⌃W closing the chosen card's tab and Control's state read at delivery follow Circa's BrowserTabSwitcher
 // (github.com/okafrancois/circa, MIT License, Copyright (c) 2026 Okatech).
 //
-// Arc's ⌃Tab switcher (its ModalItemSwitcher; sizes measured on Arc 1.170 by Cra, docs/arc-reverse-engineering.md,
-// and in the owner's recording): the most recently used tabs as cards with a picture of the page, as ⌘Tab shows
-// apps. ⌃Tab starts on the next card and the panel shows after a short hold, so a quick tap just switches; Tab / ⇧Tab
-// and ← → move and wrap; the pointer picks the card it moves over. Releasing Control, Return or a click switches;
-// Escape, a click elsewhere or the window resigning key cancel. The page behind stays until the switch. No
-// animation, as Arc. Ray's look: Panels and notes' surface (`SurfaceBackdrop`), the selected card in the profile's
-// colour. Settings › Tabs › recently used order off: ⌃Tab walks the sidebar with no switcher.
+// The ⌃Tab switcher: the most recently used tabs as cards with a picture of the page, as ⌘Tab shows apps (sizes
+// measured on Arc 1.170). ⌃Tab starts on the next card and the panel shows after a short hold, so a quick tap just
+// switches; Tab / ⇧Tab and ← → move and wrap; Releasing Control, Return or a click switches; Escape, a click
+// elsewhere or the window resigning key cancel. The page behind stays until the switch. No animation.
 
 /// Pictures of pages for the switcher's cards. Chrome draws nothing for a hidden page, so only the shown one can be
 /// copied: a tab is pictured as it's left, and the current one when the switcher opens. In memory, per window.
 final class TabPictures {
-  /// The card's picture at 2×.
   static let pixels = CGSize(width: TabSwitcherView.thumbnail.width * 2, height: TabSwitcherView.thumbnail.height * 2)
   private var pictures: [UUID: CGImage] = [:]
   var onChange: ((UUID) -> Void)?
@@ -29,7 +25,6 @@ final class TabPictures {
   /// The engine hands over the page at full size; fitting it to a card is 10 ms of colour matching and
   /// interpolation, so it happens here, never on the main thread, one picture at a time.
   private static let work = DispatchQueue(label: "dev.shanus.ray.tab-pictures", qos: .utility)
-  /// For the state log: copies asked of the engine (one per tab left).
   private(set) var copies = 0
 
   func capture(_ entry: SidebarEntry) {
@@ -59,16 +54,13 @@ final class TabPictures {
     }
   }
 
-  /// Drops the pictures of tabs no longer open.
   func keep(_ ids: Set<UUID>) { pictures = pictures.filter { ids.contains($0.key) } }
 
-  /// A tab closed (or went to sleep): its picture goes with it, not at the next ⌃Tab walk.
   func drop(_ id: UUID) { pictures[id] = nil }
 
   var count: Int { pictures.count }
   var ids: [UUID] { Array(pictures.keys) }
 
-  /// Fills the card: the page's top, centred across.
   private static func scaled(_ image: CGImage) -> CGImage? {
     let (w, h) = (CGFloat(image.width), CGFloat(image.height))
     // In the page's own colour space when a bitmap can be in it: the card's layer matches colours as it draws, and
@@ -88,10 +80,9 @@ final class TabPictures {
   }
 }
 
-/// One ⌃Tab walk: the cards, which one is chosen, and the keys and clicks while Control is held.
 final class TabSwitcher {
   static let maxCards = 5
-  /// ⌃Tab to panel: Arc showed it 0.18–0.26 s after the key and never for a 0.13 s tap (Cra); Ardia waits 0.14 s.
+  /// ⌃Tab to panel: Arc showed it 0.18–0.26 s after the key and never for a 0.13 s tap; Ardia waits 0.14 s.
   static let showDelay: TimeInterval = 0.15
 
   private(set) var items: [SidebarEntry] = []
@@ -99,14 +90,12 @@ final class TabSwitcher {
   private(set) var shown = false
   var isOpen: Bool { !items.isEmpty }
   let view = TabSwitcherView()
-  /// How the last walk ended, for the state log: the tab chosen, how, and whether the panel had shown.
   private(set) var lastResult: [String: Any]?
 
   var onShow: (() -> Void)?
   var onHide: (() -> Void)?
   var onChange: (() -> Void)?
   var onCommit: ((SidebarEntry) -> Void)?
-  /// ⌃W on a card: close that card's tab (the controller's user close, so ⇧⌘T brings it back).
   var onClose: ((SidebarEntry) -> Void)?
   var describe: ((SidebarEntry) -> TabSwitcherView.Card)?
 
@@ -114,7 +103,6 @@ final class TabSwitcher {
   private var monitor: Any?
   private var pointerAtShow: NSPoint?
   private var movedByTab: TimeInterval?
-  /// Tabs ⌃W closed during this walk, for the state log.
   private var closedInWalk: [String] = []
 
   /// Whether Control is down now, read from the keyboard rather than from a queued key: a ⌃W handled after Control
@@ -127,8 +115,8 @@ final class TabSwitcher {
     view.onClick = { [weak self] index in self?.click(index) }
   }
 
-  /// ⌃Tab (step 1) or ⌃⇧Tab (-1): opens on the next (or last) card, or moves. `held`: Control is down, so the walk
-  /// waits for its release; from a menu click nothing is held and it switches at once.
+  /// ⌃Tab (step 1) or ⌃⇧Tab (-1): opens on the next (or last) card, or moves. `held`: Control is down, so the walk waits
+  /// for its release; from a menu click nothing is held and it switches at once.
   func step(_ step: Int, order: [SidebarEntry], cards: Int, held: Bool) {
     if isOpen { return tabPressed(NSApp.currentEvent, step) }
     let list = Array(order.prefix(max(2, min(Self.maxCards, cards))))
@@ -164,8 +152,8 @@ final class TabSwitcher {
     move(step)
   }
 
-  /// ⌃W (Arc's): the chosen card's tab closes, its card leaves and the walk goes on from the card after it (the one
-  /// before when it was the last); with no card left the walk ends.
+  /// ⌃W: the chosen card's tab closes, its card leaves and the walk goes on from the card after it (the one before when
+  /// it was the last); with no card left the walk ends.
   func closeChosen() {
     guard isOpen, items.indices.contains(index) else { return }
     let entry = items.remove(at: index)
@@ -178,7 +166,6 @@ final class TabSwitcher {
     onChange?()
   }
 
-  /// A tab closed some other way while the walk is open: its card leaves.
   func removed(_ entry: SidebarEntry) {
     guard isOpen, let at = items.firstIndex(where: { $0 === entry }) else { return }
     items.remove(at: at)
@@ -188,13 +175,10 @@ final class TabSwitcher {
     onChange?()
   }
 
-  /// Control was let go: switch to the chosen card.
   func commit(_ how: String) { finish(how, choose: true) }
 
-  /// Escape, a click elsewhere, the window resigning or a tab chosen some other way: the tab stays.
   func cancel(_ how: String) { finish(how, choose: false) }
 
-  /// A picture came in while the panel is up.
   func pictureChanged(_ id: UUID) {
     guard shown, items.contains(where: { $0.id == id }) else { return }
     reloadCards()
@@ -284,7 +268,6 @@ final class TabSwitcher {
   }
 }
 
-/// The switcher's panel: a row of cards on the panels' surface, centred on the window.
 final class TabSwitcherView: NSView {
   struct Card {
     let title: String
@@ -298,7 +281,6 @@ final class TabSwitcherView: NSView {
   static let padding = NSEdgeInsets(top: 16, left: 16.5, bottom: 16, right: 16.5)
   static let radius: CGFloat = 22
 
-  /// How many cards fit a window this wide (at most `TabSwitcher.maxCards`).
   static func cards(fitting width: CGFloat) -> Int {
     Int((width - 48 - padding.left - padding.right + pitch - card.width) / pitch)
   }
@@ -376,7 +358,6 @@ final class TabSwitcherView: NSView {
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// One card: the page's picture (or an empty one with the favicon), then the favicon and title under it.
 private final class TabSwitcherCard: NSView {
   private let holder = CALayer()
   private let picture = CALayer()
@@ -455,7 +436,6 @@ private final class TabSwitcherCard: NSView {
     let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    // The chosen card: `SelectedRow`'s wash, as every list of Ray's marks its choice.
     layer?.backgroundColor = selected ? SelectedRow.fill(over: SurfaceBackdrop.solidFill).cgColor : nil
     // Arc's empty card (#1C1C1C) for a tab not seen since launch.
     picture.backgroundColor = dark ? NSColor(white: 28 / 255, alpha: 1).cgColor : NSColor(white: 0.9, alpha: 1).cgColor

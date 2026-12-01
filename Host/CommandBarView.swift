@@ -4,11 +4,11 @@ protocol CommandBarDelegate: AnyObject {
   func commandBar(_ bar: CommandBarView, queryChanged query: String)
   /// A row chosen; `newTab` with ⌘↩ (or ⌘-click): a page opens in a new tab even from ⌘L.
   func commandBar(_ bar: CommandBarView, choose suggestion: Suggestion, newTab: Bool)
-  /// Return with no row: ⌘L's bar on the unchanged address reloads the page, as Arc's does.
+  /// Return with no row: ⌘L's bar on the unchanged address reloads the page.
   func commandBarReturnWithoutRow(_ bar: CommandBarView, newTab: Bool)
   func commandBarDismiss(_ bar: CommandBarView)
   /// Whether a click at this point (window coordinates) goes through to what's under the bar: the sidebar takes its
-  /// clicks while the bar is open, as Arc's does.
+  /// clicks while the bar is open.
   func commandBar(_ bar: CommandBarView, passesClickAt point: NSPoint) -> Bool
 }
 
@@ -17,7 +17,7 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
   private static let rowHeight: CGFloat = 50
   private static let listPadding: CGFloat = 7
   private static let maxWidth: CGFloat = 765
-  /// Rows shown at once (Arc's five); more scroll.
+  /// Rows shown at once; more scroll.
   private static let shownRowLimit = Suggestions.visibleRows
   static let contentInset: CGFloat = 52
   static let iconCenter: CGFloat = 31
@@ -33,7 +33,7 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
   private let hint = ScopeHint()
   /// The site search the bar is scoped to (a keyword, then Tab or a space): what you type searches there.
   private(set) var scope: SearchScope?
-  /// The site search Tab would scope to, shown at the field's end (Arc's "Search YouTube  Tab"); `offer(_:)`.
+  /// The site search Tab would scope to, shown at the field's end; `offer(_:)`.
   private(set) var offered: SearchScope?
   /// What the field held before Tab or a space scoped it: Delete with nothing typed puts it back.
   private var scopeFrom: String?
@@ -41,7 +41,6 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
   var iconColor: ((SearchScope) -> NSColor?)?
   /// The scoped site's colour, as a fill readable on the bar: the chip, the glow and the chosen row.
   private(set) var scopeFill: NSColor?
-  /// For tests: how many times entering a scope pulsed the bar.
   private(set) var pulses = 0
   private let glow = CALayer()
   private let tint = CALayer()
@@ -88,16 +87,12 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
     if !hint.isHidden { offsets["hint"] = hint.frame.midY - searchIcon.frame.midY }
     return offsets
   }
-  /// For tests: the hint at the field's end, when shown.
   var hintText: String? { hint.isHidden ? nil : hint.text }
-  /// For tests: the host completed inline, if any.
   var inlineCompletion: String? { completedFrom == nil ? nil : field.stringValue }
 
   var selectedIndex: Int { tableView.selectedRow }
-  /// For test snapshots: where the panel sits in the bar.
   var panelFrame: NSRect { panel.frame }
 
-  /// For tests: the rows the list shows whole (`first` is where it's scrolled to).
   var shownRows: (first: Int, count: Int) {
     layoutSubtreeIfNeeded()
     let visible = scrollView.contentView.documentVisibleRect.insetBy(dx: 0, dy: -0.5)
@@ -126,13 +121,12 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
     super.init(frame: frame)
     wantsLayer = true
 
-    // The panels' look (glass or solid, Settings › Appearance › Panels and notes), the panels' shadow.
     panel.wantsLayer = true
     panel.addSubview(backdrop)
     addSubview(panel)
 
     searchIcon.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)
-    // Sizes measured against Arc's command bar (2026-10-28): field 18 pt, icon 13 pt, rows 13 pt medium.
+    // Sizes measured against Arc's command bar: field 18 pt, icon 13 pt, rows 13 pt medium.
     searchIcon.symbolConfiguration = .init(pointSize: 13, weight: .semibold)
     searchIcon.contentTintColor = .secondaryLabelColor
     panel.addSubview(searchIcon)
@@ -178,8 +172,7 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
     scrollView.automaticallyAdjustsContentInsets = false
     scrollView.contentInsets = NSEdgeInsets()
     panel.addSubview(scrollView)
-    // Entering a site search pulses the bar in the site's colour (Arc's red glow for YouTube): a glow under the panel
-    // and a tint over its card.
+    // Entering a site search pulses the bar in the site's colour: a glow under the panel and a tint over its card.
     layer?.insertSublayer(glow, below: panel.layer)
     panel.layer?.insertSublayer(tint, above: backdrop.layer)
     glow.shadowOpacity = 0
@@ -247,7 +240,6 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
     lastTyped = query
     window?.makeFirstResponder(field)
     field.currentEditor()?.selectAll(nil)
-    // Grows a little about its middle on the panels' spring, fading in over 140 ms (Reduce Motion: the fade only).
     layoutSubtreeIfNeeded()
     guard let layer = panel.layer else { return }
     if !Panels.reduceMotion {
@@ -294,8 +286,8 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
     needsLayout = true
   }
 
-  /// Arc's and Chrome's inline autocomplete: the leading row's host after what was typed, the rest selected, so
-  /// typing on replaces it, Delete removes it and Enter goes to that row.
+  /// Inline autocomplete: the leading row's host after what was typed, the rest selected, so typing on replaces it,
+  /// Delete removes it and Enter goes to that row.
   private func complete(with completion: String?) {
     guard let editor = field.currentEditor() as? NSTextView else { return }
     let typed = self.typed
@@ -330,7 +322,7 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
     SurfaceBackdrop.shadow(on: panel, radius: 12)
     CATransaction.commit()
     searchIcon.frame = NSRect(x: Self.iconCenter - 9, y: (Self.fieldHeight - 18) / 2, width: 18, height: 18)
-    // Scoped, the chip sits where the text starts (after the icon, as Arc's) and the text follows it.
+    // Scoped, the chip sits where the text starts (after the icon) and the text follows it.
     let chipWidth = chip.isHidden ? 0 : chip.intrinsicContentSize.width
     chip.frame = NSRect(x: Self.contentInset - 4, y: ((Self.fieldHeight - 26) / 2).rounded(), width: chipWidth, height: 26)
     let fieldX = chip.isHidden ? Self.contentInset - 2 : chip.frame.maxX + 8
@@ -355,7 +347,7 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
     scrollView.verticalScrollElasticity = suggestions.count > Self.shownRowLimit ? .automatic : .none
   }
 
-  /// ↑ ↓ and Tab: the selection moves and the field shows the row (Chrome's, Dia's and Ardia's temporary text).
+  /// ↑ ↓ and Tab: the selection moves and the field shows the row (Chrome's temporary text).
   func moveSelection(by step: Int) {
     guard !suggestions.isEmpty else { return }
     let next = max(0, min(suggestions.count - 1, tableView.selectedRow + step))
@@ -430,7 +422,7 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
                                     length: min(selection.length, length - min(selection.location, length))))
   }
 
-  /// Return: the chosen row; ⌘↩ opens a page in a new tab (Ardia's, Chrome's ⌥↩), ⌥↩ is Return (never a newline).
+  /// Return: the chosen row; ⌘↩ opens a page in a new tab, ⌥↩ is Return (never a newline).
   func returnPressed(modifiers: NSEvent.ModifierFlags = []) {
     chooseSelected(newTab: modifiers.contains(.command))
   }
@@ -513,8 +505,7 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
     return ProfileColor.legible(color, on: SurfaceBackdrop.solidFill, minimum: 1.5)
   }
 
-  /// White on a site's colour, as Arc's pill and row (YouTube's red), unless white has under 3:1 there (Amazon's
-  /// orange): then black.
+  /// White on a site's colour, unless white has under 3:1 there (Amazon's orange): then black.
   static func brandInk(on fill: NSColor) -> NSColor {
     NSColor(name: nil) { appearance in
       let name = appearance.bestMatch(from: [.darkAqua, .aqua]) ?? .aqua
@@ -543,8 +534,8 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
     enter(offered, from: typed)
   }
 
-  /// Arc's pulse: a glow under the bar and a tint over it in the site's colour rise in 100 ms and fade out over a
-  /// second. Reduce Motion: none (the chip carries the colour).
+  /// A glow under the bar and a tint over it in the site's colour rise in 100 ms and fade out over a second. Reduce
+  /// Motion: none (the chip carries the colour).
   private func pulse(_ color: NSColor) {
     pulses += 1
     guard !Panels.reduceMotion else { return }
@@ -565,13 +556,13 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
     }
   }
 
-  /// Tab on an offered site search scopes the bar (Arc's, Chrome's keyword mode); elsewhere it moves down.
+  /// Tab on an offered site search scopes the bar; elsewhere it moves down.
   private func tabPressed() {
     if scope == nil, beforeArrowing == nil, offered != nil { return enterOffered() }
     moveSelection(by: 1)
   }
 
-  /// Delete with nothing typed leaves the scope, what was typed before it back in the field (Chrome, Ardia).
+  /// Delete with nothing typed leaves the scope, what was typed before it back in the field.
   private func leaveScope() -> Bool {
     guard let scope, field.stringValue.isEmpty else { return false }
     setScope(nil)
@@ -620,7 +611,7 @@ final class CommandBarView: NSView, NSTextFieldDelegate, NSTableViewDataSource, 
   func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
     let cell = (tableView.makeView(withIdentifier: .init("suggestion"), owner: nil) as? SuggestionCell) ?? SuggestionCell()
     cell.identifier = .init("suggestion")
-    // Scoped, the chosen row is filled with the site's colour and its text is white or black on it, as Arc's.
+    // Scoped, the chosen row is filled with the site's colour and its text is white or black on it.
     cell.ink = scopeFill.map(Self.brandInk(on:))
     cell.show(suggestions[row])
     cell.selected = row == tableView.selectedRow
@@ -642,8 +633,7 @@ final class FlippedView: NSView {
   override var isFlipped: Bool { true }
 }
 
-/// The site a scoped bar searches, before the text: Arc's pill, "YouTube" in white on YouTube's red, with a soft glow
-/// of that colour.
+/// The site a scoped bar searches, before the text, with a soft glow of its colour.
 private final class ScopeChip: NSView {
   private let label = NSTextField(labelWithString: "")
   var name = "" {
@@ -654,7 +644,6 @@ private final class ScopeChip: NSView {
       needsLayout = true
     }
   }
-  /// The site's colour (`CommandBarView.scopeFill`).
   var fill: NSColor? {
     didSet { needsDisplay = true }
   }
@@ -697,7 +686,7 @@ private final class ScopeChip: NSView {
   }
 }
 
-/// What Tab would do, at the field's end: "Search YouTube" in grey and a "Tab" key cap (Arc's). A click does it too.
+/// What Tab would do, at the field's end: "Search YouTube" in grey and a "Tab" key cap. A click does it too.
 private final class ScopeHint: NSView {
   private let label = NSTextField(labelWithString: "")
   private let key = NSTextField(labelWithString: "Tab")
@@ -764,8 +753,7 @@ private final class ScopeHint: NSView {
   }
 }
 
-/// The list's scroll view: its scroller shows only while it scrolls (overlay style, whatever System Settings says), as
-/// in the onboarding's list.
+/// The list's scroll view: its scroller shows only while it scrolls (overlay style, whatever System Settings says).
 private final class QuietScrollView: NSScrollView {
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -781,7 +769,6 @@ private final class QuietScrollView: NSScrollView {
 }
 
 private final class SuggestionRowBackground: NSTableRowView {
-  /// A scoped bar's site colour for the chosen row, in place of the usual wash.
   var fill: NSColor?
 
   override func drawSelection(in dirtyRect: NSRect) {
@@ -800,7 +787,7 @@ private final class SuggestionCell: NSTableCellView {
   private let iconBox = NSView()
   private let icon = NSImageView()
   private let label = NSTextField(labelWithString: "")
-  /// On the right: "Switch to Tab" on a tab, "Bookmark" on a bookmark, an action's keyboard shortcut (Ardia's hint).
+  /// On the right: "Switch to Tab" on a tab, "Bookmark" on a bookmark, an action's keyboard shortcut.
   private let action = NSTextField(labelWithString: "Switch to Tab")
   private let arrowBox = NSView()
   private let arrow = NSImageView()
@@ -854,7 +841,7 @@ private final class SuggestionCell: NSTableCellView {
       x: arrowBox.frame.minX - 9 - actionWidth, y: isTab ? mid - 10 : (mid - actionHeight / 2).rounded(),
       width: actionWidth, height: actionHeight)
     let right = (hasAccessory ? action.frame.minX : arrowBox.frame.minX) - 16
-    // Row text lines up with the typed text above it, as in Arc.
+    // Row text lines up with the typed text above it.
     let textX = CommandBarView.contentInset - 3
     label.frame = NSRect(x: textX, y: mid - 9, width: max(0, right - textX), height: 18)
   }
@@ -870,7 +857,6 @@ private final class SuggestionCell: NSTableCellView {
     if case .tab = suggestion.kind { isTab = true } else { isTab = false }
     switch suggestion.kind {
     case .action: shortcut = suggestion.detail
-    // A bookmark says so where a tab says "Switch to Tab", in the quieter look of a shortcut.
     case .bookmark: shortcut = "Bookmark"
     default: shortcut = ""
     }
@@ -912,7 +898,7 @@ private final class SuggestionCell: NSTableCellView {
       arrow.contentTintColor = selected ? .windowBackgroundColor : .tertiaryLabelColor
       let symbol = icon.image?.isTemplate ?? false
       icon.contentTintColor = symbol ? .secondaryLabelColor : nil
-      // As Arc: a tile behind the icon only on the selected row.
+      // A tile behind the icon only on the selected row.
       iconBox.layer?.backgroundColor =
         !selected ? NSColor.clear.cgColor : symbol ? NSColor.labelColor.withAlphaComponent(0.08).cgColor : NSColor.white.cgColor
     }

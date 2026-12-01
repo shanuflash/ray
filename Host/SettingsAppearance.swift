@@ -11,7 +11,6 @@ final class AppearancePaneContent: SettingsPaneContent {
     }
   }
 
-  /// App icon: the styles and themes as cards, then a colour line (Host/AppIcon.swift).
   func control(named name: String, for key: AnySettingKey) -> NSView? {
     name == "appIcon" ? AppIconControl() : nil
   }

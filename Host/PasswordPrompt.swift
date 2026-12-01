@@ -1,15 +1,13 @@
 import AppKit
 
-// Chrome's "Save password?" and "Update password?" as a panel at the page's top right (Ardia's spot; Chrome hangs its
-// bubble from the key icon at the omnibox's right end, which Ray doesn't have). The engine decides when to ask (a
-// sign-in that worked, a changed password) and saves; Ray only asks. The fill dropdown and "Suggest strong password"
-// are Chrome's own popups, drawn by the engine (`tab(_:didShowAutofillSuggestions:)` only says one showed).
-// Following the security checklist: only over its own tab, the full origin from the engine, buttons dead for 0.5 s each
-// time it appears, nothing by default (Return is the focused control's, Escape or a click outside is "not now").
+// Chrome's "Save password?" and "Update password?" as a panel at the page's top right (Chrome hangs its bubble from
+// the key icon at the omnibox, which Ray doesn't have). The engine decides when to ask and saves; Ray only asks. The
+// fill dropdown and "Suggest strong password" are Chrome's own popups. Only over its own tab, the full origin from the
+// engine, buttons dead for 0.5 s each time it appears, nothing by default (Return is the focused control's, Escape or
+// a click outside is "not now").
 
 final class PasswordPrompts {
   struct Prompt {
-    /// "save" or "update".
     let state: String
     let origin: String
     let username: String
@@ -20,10 +18,8 @@ final class PasswordPrompts {
   }
 
   private weak var controller: BrowserWindowController?
-  /// One per tab, kept while another tab is shown, until it's answered.
   private var waiting: [Prompt] = []
   private var shown: (prompt: Prompt, view: PasswordPromptView, handle: PanelHandle)?
-  /// For tests: what the last prompt came to (a fixed word) and how many were offered.
   private(set) var last: String?
   private(set) var offered = 0
   var onChange: (() -> Void)?
@@ -33,18 +29,16 @@ final class PasswordPrompts {
   }
 
   private static var observation: SettingsObservation?
-  /// Spaces' own profiles: the switch applies to them too.
   private static let profiles = NSHashTable<RayCoreProfile>.weakObjects()
 
-  /// A Space's profile loaded: it takes the switch as the default profile has it.
   static func followSetting(on profile: RayCoreProfile) {
     profiles.add(profile)
     profile.passwordsOffered = RaySettings.shared[.offerToSavePasswords]
     AutofillPrompts.followSettings(on: profile)
   }
 
-  /// Settings › Passwords › Offer to save passwords is Chrome's own switch for it, so the engine stops asking (and
-  /// still fills what's saved). From the first window on; later calls do nothing. The autofill prompts' switches too.
+  /// Settings › Passwords › Offer to save passwords is Chrome's own switch, so the engine stops asking (and still fills
+  /// what's saved). From the first window on; later calls do nothing. The autofill prompts' switches too.
   static func followSetting() {
     guard observation == nil else { return }
     AutofillPrompts.followSettings()
@@ -56,7 +50,6 @@ final class PasswordPrompts {
     observation = RaySettings.shared.observe(.offerToSavePasswords) { apply($0) }
   }
 
-  /// The engine's `passwordPrompt` for a tab of this window.
   func add(_ info: [String: Any], tab: RayCoreTab) {
     guard let state = info["state"] as? String, let origin = info["origin"] as? String else { return }
     if state == "saved" {
@@ -69,8 +62,8 @@ final class PasswordPrompts {
       return
     }
     guard state == "save" || state == "update" else { return }
-    // Settings › Passwords › Offer to save passwords off: the engine shouldn't ask (`credentials_enable_service`), and
-    // if it does, the answer is "not now".
+    // Offer to save passwords off: the engine shouldn't ask (`credentials_enable_service`), and if it does, the answer
+    // is "not now".
     guard RaySettings.shared[.offerToSavePasswords] else {
       tab.resolvePasswordPrompt("dismiss", username: nil, password: nil)
       last = "off"
@@ -88,7 +81,6 @@ final class PasswordPrompts {
     update()
   }
 
-  /// Shows the active tab's prompt, if it has one and no other panel is open; call when tabs switch.
   func update() {
     waiting.removeAll { $0.tab == nil || $0.tab?.closed == true }
     guard let controller, shown == nil, !controller.panels.isOpen,
@@ -119,7 +111,7 @@ final class PasswordPrompts {
     onChange?()
   }
 
-  /// The page's top right, under the address bar: where Ardia (and Arc) put it. The autofill prompts hang there too.
+  /// The page's top right, under the address bar. The autofill prompts hang there too.
   static func anchor(in controller: BrowserWindowController) -> PanelAnchor {
     PanelAnchor(rect: { [weak controller] in
       guard let pages = controller?.pageFrame else { return .zero }
@@ -149,7 +141,6 @@ final class PasswordPrompts {
 
   // MARK: Password prompt tests
 
-  /// For the state log: the shape of what's asked, never a username, password or site.
   var state: [String: Any] {
     var open: Any = NSNull()
     if let shown, let tab = shown.prompt.tab {
@@ -164,7 +155,6 @@ final class PasswordPrompts {
     return ["open": open, "waiting": waiting.count, "offered": offered, "last": last ?? NSNull()]
   }
 
-  /// `pwprompt press save|update|never|nope|notnow|close`: as clicks would.
   func test(_ argument: String) -> String {
     let words = argument.split(separator: " ", maxSplits: 1).map(String.init)
     guard let shown else { return "no prompt" }
@@ -181,9 +171,9 @@ final class PasswordPrompts {
 
 // MARK: Prompt card
 
-/// What the save prompts share ("Save password?", "Save address?", "Save card?"): a `PanelQuestion` with an icon tile,
-/// the title over the site's full origin, and this as its accessory: an optional line, a well with what's saved (the
-/// subclass's), an optional footnote. The answers (the last one primary) wait half a second each time it appears.
+/// What the save prompts share: a `PanelQuestion` with an icon tile, the title over the site's full origin, and this as
+/// its accessory: an optional line, a well with what's saved (the subclass's), an optional footnote. The answers (the
+/// last one primary) wait half a second each time it appears.
 class PromptCardView: NSView, PanelQuestionAccessory {
   var onAnswer: ((String) -> Void)?
   private let symbol: String
@@ -193,7 +183,6 @@ class PromptCardView: NSView, PanelQuestionAccessory {
   private let footnote: NSTextField
   let well = NSView()
   private let answers: [(action: String, title: String, primary: Bool)]
-  /// The panel's content, made by `makeQuestion()`; the panel keeps it, and it keeps this card.
   private(set) weak var question: PanelQuestion?
 
   init(symbol: String, title: String, origin: String, message: String = "", footnote: String = "",
@@ -220,7 +209,6 @@ class PromptCardView: NSView, PanelQuestionAccessory {
 
   required init?(coder: NSCoder) { fatalError() }
 
-  /// The question to open in the panel, with this card under its title.
   func makeQuestion() -> PanelQuestion {
     let made = PanelQuestion(
       title: title, site: PermissionPromptView.display(origin), message: "",
@@ -245,7 +233,6 @@ class PromptCardView: NSView, PanelQuestionAccessory {
     needsDisplay = true
   }
 
-  /// Lays out the well's content at `y`, `width` wide (when `apply`) and returns the well's height.
   func layoutWell(x: CGFloat, y: CGFloat, width: CGFloat, apply: Bool) -> CGFloat { 0 }
 
   func height(forWidth width: CGFloat) -> CGFloat { layoutContent(width: width, apply: false) }
@@ -282,7 +269,6 @@ class PromptCardView: NSView, PanelQuestionAccessory {
   var originText: String { question?.siteText ?? "" }
   var buttonTitles: [String] { question?.buttons.map { $0.accessibilityLabel() ?? "" } ?? [] }
 
-  /// A click on an answer, as the mouse would make it: nothing while its buttons wait.
   func press(_ action: String) -> Bool {
     guard let index = answers.firstIndex(where: { $0.action == action }), let button = question?.buttons[index],
           button.isEnabled else { return false }
@@ -293,8 +279,8 @@ class PromptCardView: NSView, PanelQuestionAccessory {
 
 // MARK: Password prompt view
 
-/// The prompt's content: a key, "Save password?" and the site, the username (editable, or a choice of the saved ones
-/// when updating) over the password's dots, then the answers.
+/// The prompt's content: a key, the title and site, the username (editable, or a choice of the saved ones when
+/// updating) over the password's dots, then the answers.
 final class PasswordPromptView: PromptCardView {
   private let prompt: PasswordPrompts.Prompt
   private let field = NSTextField()
@@ -354,7 +340,6 @@ final class PasswordPromptView: PromptCardView {
     return 6 + CGFloat(choices.count) * 36 + 6
   }
 
-  /// The saved username to update: its row ticked (the rows are made again, as site controls' choices are).
   private func choose(_ name: String) {
     chosen = name
     choices.forEach { $0.removeFromSuperview() }
@@ -365,7 +350,6 @@ final class PasswordPromptView: PromptCardView {
     needsLayout = true
   }
 
-  /// What's typed (or chosen) for the username.
   var username: String {
     get { chosen ?? field.stringValue }
     set { if chosen != nil { choose(newValue) } else { field.stringValue = newValue } }

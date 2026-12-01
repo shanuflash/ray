@@ -5,7 +5,6 @@ import CoreImage
 // tile rings red, yellow, green and blue. Adapted from Ardia's DockSelection.swift and BlurredIcon.swift (the "blur"
 // kind), Copyright 2026 Mantra Patel, Apache License 2.0.
 
-/// A favicon blurred once (and a saturated copy for the ring on dark), cached per image.
 final class BlurredIcon {
   let plain: CGImage
   let darkRing: CGImage
@@ -45,8 +44,8 @@ final class BlurredIcon {
   }
 }
 
-/// The selected tile's face: a light base under the blurred icon at 22 %, and the ring (the blurred icon again,
-/// masked to the tile's edge). Sits under the tile's icon; hidden when the tile has no favicon of its own.
+/// The selected tile's face: a light base under the blurred icon at 22 %, and the ring (the blurred icon again, masked
+/// to the tile's edge). Sits under the tile's icon; hidden when the tile has no favicon of its own.
 final class TileSelectionLayer: CALayer {
   static let strokeWidth: CGFloat = 3
 
@@ -78,7 +77,6 @@ final class TileSelectionLayer: CALayer {
   override init(layer: Any) { super.init(layer: layer) }
   required init?(coder: NSCoder) { fatalError() }
 
-  /// Draws the face for `blurred` in the layer's bounds, or hides it (nil).
   func show(_ blurred: BlurredIcon?, dark: Bool, radius: CGFloat, scale: CGFloat) {
     CATransaction.begin()
     CATransaction.setDisableActions(true)

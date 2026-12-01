@@ -1,14 +1,13 @@
 import AppKit
 
-// Settings › Search (not the window's own search box, which is SettingsSearch.swift): the default engine as a list with
-// Make Default (Ardia's Search pane), search suggestions, and the user's site searches with an editor in the list
-// (no sheet or popover). What the settings do is SearchEngines.swift; the command bar reads them.
+// Settings › Search (not the window's own search box, which is SettingsSearch.swift): the default engine as a list
+// with Make Default, search suggestions, and the user's site searches with an editor in the list. What the settings do
+// is SearchEngines.swift; the command bar reads them.
 
 // MARK: Settings
 
 // The pane's entries in the catalog (`AnySettingKey.all` lists them). They live here, beside their controls.
 extension AnySettingKey {
-  /// The default engine's id (`SearchEngines.builtIn`).
   static let searchEngine = SettingKey<String>(
     "searchEngine", default: "google", validate: { SearchEngines.engine(id: $0) != nil ? $0 : nil },
     ui: SettingUI(
@@ -19,7 +18,6 @@ extension AnySettingKey {
       control: .custom("searchEngine")),
     customTests: (samples: ["duckduckgo", "kagi"], rejects: ["nonsense", "Google", "javascript:alert(1)"]))
 
-  /// Suggestions from the default engine as you type in the command bar.
   static let searchSuggestions = SettingKey<Bool>(
     "searchSuggestions", default: true,
     ui: SettingUI(
@@ -29,7 +27,6 @@ extension AnySettingKey {
         + "until you press Return.",
       keywords: ["suggestions", "autocomplete", "predictions", "privacy"], control: .toggle))
 
-  /// The user's site searches: a keyword, then Tab or a space, scopes the command bar to a site.
   static let siteSearches = SettingKey<SiteSearchList>(
     "siteSearches", default: SiteSearchList([]), validate: SiteSearchList.validate,
     ui: SettingUI(
@@ -76,7 +73,7 @@ final class SearchPaneContent: SettingsPaneContent {
     }
   }
 
-  /// "Add…" at the right of the Site searches header (Ardia's place for it).
+  /// "Add…" at the right of the Site searches header.
   func headerAccessory(for group: SettingGroup) -> NSView? {
     guard group == .siteSearches else { return nil }
     let add = LinkButton(title: "Add…")
@@ -87,8 +84,8 @@ final class SearchPaneContent: SettingsPaneContent {
 
   // MARK: Tests
 
-  /// `searchpane state|default <id>|add|edit <keyword>|remove <keyword>|fill <json>|save|cancel`: the pane's own
-  /// controls, pressed as a click would (open the pane first: `settings open search`). `state` is one line of JSON.
+  /// `searchpane state|default <id>|add|edit <keyword>|remove <keyword>|fill <json>|save|cancel`: the pane's own controls,
+  /// pressed as a click would (open the pane first). `state` is one line of JSON.
   static func testCommand(_ argument: String) -> String {
     let words = argument.split(separator: " ", maxSplits: 1).map(String.init)
     guard let content = SettingsPanes.content(for: .search) as? SearchPaneContent else { return "no pane" }
@@ -138,7 +135,7 @@ private func paneNeedsLayout(from view: NSView) {
 // MARK: Engine list
 
 /// The engines, one row each: a letter mark, the name and its keyword, then "Default" with a check on the chosen one
-/// and Make Default on the rest. Follows the setting.
+/// and Make Default on the rest.
 final class SearchEngineList: NSView, SettingsWideControl {
   private var rows: [SearchListRow] = []
   private var lines: [Hairline] = []
@@ -181,7 +178,6 @@ final class SearchEngineList: NSView, SettingsWideControl {
     }
   }
 
-  /// For tests: Make Default on an engine's row; false when it isn't there or is already the default.
   func press(_ id: String) -> Bool {
     guard let row = rows.first(where: { $0.identifier?.rawValue == id }), !row.isDefault else { return false }
     row.onMakeDefault?()
@@ -223,7 +219,6 @@ private final class SearchListRow: NSView {
       makeDefault = link
       check.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)
       check.symbolConfiguration = .init(pointSize: 11, weight: .semibold)
-      // The profile's colour, readable on the content.
       check.contentTintColor = SettingsColors.mark
       [link, check, defaultLabel].forEach(addSubview)
     } else {
@@ -279,7 +274,6 @@ private final class SearchListRow: NSView {
 /// A one-line label's whole text width (a truncating label's intrinsic width runs short), with room for its insets.
 private func fullWidth(_ label: NSTextField) -> CGFloat { ceil(label.attributedStringValue.size().width) + 4 }
 
-/// A rounded square with a name's first letter: the engine or site, without fetching its icon from the network.
 private final class LetterMark: NSView {
   private let label: NSTextField
 
@@ -307,14 +301,13 @@ private final class LetterMark: NSView {
 
 // MARK: Site searches
 
-/// The user's site searches: one row each (name, keyword · address, edit and remove), a line saying how to add one
-/// when there are none, and the editor, in the list itself, when adding or editing. Follows the setting.
+/// The user's site searches: one row each, a line saying how to add one when there are none, and the editor, in the
+/// list itself, when adding or editing.
 final class SiteSearchListView: NSView, SettingsWideControl {
   private var rows: [SearchListRow] = []
   private var empty: SettingsRowView?
   private var lines: [Hairline] = []
   private let editor = SiteSearchEditor()
-  /// The keyword of the site search being edited; nil while adding (or with the editor closed).
   private var editing: String?
   private var editorOpen = false
   private var observation: SettingsObservation?
@@ -369,7 +362,6 @@ final class SiteSearchListView: NSView, SettingsWideControl {
     paneNeedsLayout(from: self)
   }
 
-  /// An address without its scheme, as the row shows it.
   private static func shortTemplate(_ url: String) -> String {
     for prefix in ["https://", "http://"] where url.lowercased().hasPrefix(prefix) { return String(url.dropFirst(prefix.count)) }
     return url
@@ -385,8 +377,8 @@ final class SiteSearchListView: NSView, SettingsWideControl {
     return button
   }
 
-  /// What the list shows, top to bottom: the editor when adding, the rows (the editor in place of the one being
-  /// edited), or the empty line.
+  /// What the list shows, top to bottom: the editor when adding, the rows (the editor in place of the one being edited),
+  /// or the empty line.
   private var listed: [NSView] {
     var out: [NSView] = []
     if editorOpen, editing == nil { out.append(editor) }
@@ -429,7 +421,6 @@ final class SiteSearchListView: NSView, SettingsWideControl {
 
   // MARK: Editing
 
-  /// Opens the editor for a new site search (nil) or to change `site`.
   func openEditor(for site: SiteSearch?) {
     editing = site?.keyword
     editorOpen = true
@@ -514,7 +505,6 @@ final class SiteSearchListView: NSView, SettingsWideControl {
   }
 }
 
-/// A borderless icon button that runs a closure.
 private final class PressButton: NSButton {
   var onPress: (() -> Void)?
 
@@ -588,7 +578,6 @@ private final class SiteSearchEditor: NSView, NSTextFieldDelegate {
 
   override var isFlipped: Bool { true }
 
-  /// Empty for a new site search, or `site`'s values to change.
   func show(_ site: SiteSearch?) {
     isEditingExisting = site != nil
     name.field.stringValue = site?.name ?? ""

@@ -1,13 +1,10 @@
 import AppKit
 
-// Ray's first run, and File › Import from Browser…: an overlay over the whole browser window. A veil (the window's
-// own content, blurred within the window and washed, as Ardia's onboarding does) and a centred card in Ray's panel
-// colours, whose steps slide on a spring. The first run walks Welcome → where you're coming from → what to bring →
-// moving in → open links in Ray (only while Ray isn't the default browser) → your colour → three keys; the import runs
-// the middle three only. The data comes from `ImportSession`
-// (the importer's contract) and nothing else; the importer writes into this window's sidebar as items land.
+// First run and File › Import from Browser…: an overlay over the browser window, a blurred veil and a centred card
+// whose steps slide on a spring. Data comes only from `ImportSession`; the importer writes into this window's
+// sidebar as items land.
 
-/// The first launch's whole welcome, or File › Import from Browser…'s import steps alone.
+/// The first launch's whole welcome, or the import steps alone.
 enum OnboardingMode: String {
   case firstRun, importOnly
 
@@ -20,7 +17,6 @@ enum OnboardingStep: String {
   case welcome, source, items, importing, defaultBrowser, theme, keys
 }
 
-/// One chosen item while it moves in.
 enum ImportRowState: Equatable {
   case waiting, running, done(Int, existing: Int), failed(String)
 
@@ -36,8 +32,8 @@ enum ImportRowState: Equatable {
 
 // MARK: Data source
 
-/// The importer's `ImportSession`, kept alive until each call has answered. Finding the browsers does real work
-/// (each one's Local State, Arc's whole sidebar file, app icons), so it runs off the main thread.
+/// Finding browsers reads each one's Local State, Arc's sidebar file and app icons, so `ImportSession` runs off the
+/// main thread.
 private final class ImportBackend {
   private var live: [ObjectIdentifier: ImportSession] = [:]
 
@@ -71,20 +67,16 @@ private final class ImportBackend {
 }
 
 extension ImportItem {
-  /// Shown but not offered yet: nothing installs extensions, so a tick would bring nothing. The row says so
-  /// ("coming later") and can't be ticked, rather than offering a box that does nothing.
+  /// Shown but not tickable: nothing installs extensions yet.
   var comingLater: Bool { self == .extensions }
-  /// Ticked by default: everything that really comes across.
   var onByDefault: Bool { !comingLater }
 }
 
 // MARK: Overlay
 
-/// The overlay itself: owns the flow's state, the veil and the card. Added above everything in the window's host
-/// view, so nothing the window opens later (a toast, the command bar) can cover it.
+/// The overlay. Added above everything in the host view so nothing the window opens later can cover it.
 final class OnboardingView: NSView {
-  /// Whether the first run shows at launch: once per new data dir (`RaySettings`' `onboarded`); test builds only
-  /// when a check asks for it (RAY_ONBOARDING=1), so every other check starts on a plain window.
+  /// Once per new data dir (`onboarded`); test builds only with RAY_ONBOARDING=1.
   static var showsAtLaunch: Bool {
     !RaySettings.shared.onboarded && (!TestEnvironment.isTestBuild || TestEnvironment["RAY_ONBOARDING"] == "1")
   }
@@ -97,7 +89,6 @@ final class OnboardingView: NSView {
   /// The mode's steps, less the default browser's when Ray already is (decided once, so the dots never jump).
   let steps: [OnboardingStep]
   var onClose: (() -> Void)?
-  /// Called on every change, for the state log.
   var onChange: (() -> Void)?
   private weak var browser: BrowserWindowController?
   private let backend = ImportBackend()
@@ -114,9 +105,7 @@ final class OnboardingView: NSView {
     [weak self] _ in self?.layoutCard()
   }
 
-  // The import's state.
   private(set) var sources: [ImportSource] = []
-  /// The browsers on this Mac have been looked for (it takes a moment).
   private(set) var sourcesLoaded = false
   private(set) var selectedID: String?
   private var profileChoice: [String: String] = [:]
@@ -126,9 +115,8 @@ final class OnboardingView: NSView {
   private(set) var rows: [(item: ImportItem, state: ImportRowState)] = []
   private(set) var running = false
   private(set) var imported = false
-  /// The source the last import ran from (its name titles the done state).
   private var importedFrom: ImportSource?
-  /// macOS is asking whether Ray may be the default browser (its own alert); the flow moves on at its answer.
+  /// macOS's own alert is up; the flow moves on at its answer.
   private(set) var askingDefault = false
 
   init(mode: OnboardingMode, browser: BrowserWindowController) {
@@ -164,7 +152,6 @@ final class OnboardingView: NSView {
 
   // MARK: Presenting
 
-  /// Shows the first step: the veil fades in and the card rises into place on a spring.
   func present() {
     veil.frame = bounds
     wash.frame = bounds
@@ -194,7 +181,6 @@ final class OnboardingView: NSView {
     cardLayer.add(appear, forKey: "appear")
   }
 
-  /// Ends the flow: the veil fades out while the card lifts away; then the overlay goes.
   func close() {
     guard !closing else { return }
     closing = true
@@ -231,10 +217,9 @@ final class OnboardingView: NSView {
 
   private var index: Int { steps.firstIndex(of: step) ?? 0 }
 
-  /// Room kept above and below the card: it never touches the window's edges, however small the window.
+  /// Room kept above and below the card so it never touches the window's edges.
   static let windowMargin: CGFloat = 40
 
-  /// The tallest the card may be in this window.
   var maxCardHeight: CGFloat {
     bounds.height > 0 ? max(Self.footerHeight + 160, bounds.height - Self.windowMargin * 2) : .greatestFiniteMagnitude
   }
@@ -247,7 +232,7 @@ final class OnboardingView: NSView {
     return min(maxCardHeight, max(Self.minCardHeight, ceil(content + Self.footerHeight)))
   }
 
-  /// The window got taller or shorter: the card follows at once (a spring here would lag the drag).
+  /// The card follows the window's size at once (a spring would lag a drag).
   override func setFrameSize(_ newSize: NSSize) {
     let resized = newSize.height != frame.height
     super.setFrameSize(newSize)
@@ -297,7 +282,6 @@ final class OnboardingView: NSView {
       old?.removeFromSuperview()
       return
     }
-    // The old step drifts out the way you're going and fades; the new one comes in from the other side on a spring.
     if let old, let oldLayer = old.layer {
       CATransaction.begin()
       CATransaction.setCompletionBlock { old.removeFromSuperview() }
@@ -337,7 +321,6 @@ final class OnboardingView: NSView {
     layer.add(fade, forKey: "enterFade")
   }
 
-  /// Something the current step shows changed (a preview arrived, a box was ticked, an item landed).
   private func refresh() {
     stepView?.refresh()
     stepView?.needsLayout = true
@@ -372,7 +355,7 @@ final class OnboardingView: NSView {
     }
   }
 
-  /// The secondary button: Back, or Cancel where the import alone begins; none where there's no going back.
+  /// Back, or Cancel where the import alone begins; none where there's no going back.
   private var backTitle: String? {
     switch step {
     case .welcome, .importing: nil
@@ -419,17 +402,14 @@ final class OnboardingView: NSView {
     goBack()
   }
 
-  /// "Start fresh instead": nothing to import, straight to what comes after it.
   fileprivate func startFresh() {
     guard step == .source, mode == .firstRun else { return }
     go(to: afterImport)
   }
 
-  /// After the import (or none): the default browser's step if this flow has it, else the colour.
   private var afterImport: OnboardingStep { steps.contains(.defaultBrowser) ? .defaultBrowser : .theme }
 
-  /// Make Default: macOS asks ("Use Ray or keep …?", Settings › General's own call); whatever the answer, the flow
-  /// moves on once it's given.
+  /// Make Default: macOS asks; whatever the answer, the flow moves on once it's given.
   private func makeDefault() {
     guard !askingDefault else { return }
     let system = GeneralSystem.shared
@@ -472,7 +452,7 @@ final class OnboardingView: NSView {
 
   override func cancelOperation(_ sender: Any?) { cancel() }
 
-  /// Outside the card the veil is the window's drag area (as Ardia's is); nothing reaches the page or sidebar.
+  /// Outside the card the veil is the window's drag area; nothing reaches the page or sidebar.
   override func hitTest(_ point: NSPoint) -> NSView? {
     guard !isHidden, !closing, frame.contains(point) else { return nil }
     let local = convert(point, from: superview)
@@ -633,7 +613,6 @@ final class OnboardingView: NSView {
 
   // MARK: Tests
 
-  /// For the state log.
   var debug: [String: Any] {
     let frame = card.convert(card.bounds, to: nil)
     let height = window?.contentView?.bounds.height ?? 0
@@ -682,7 +661,7 @@ final class OnboardingView: NSView {
     ]
   }
 
-  /// For tests: what a click or key would do. Returns "ok" or why not.
+  /// Returns "ok" or why not.
   func command(_ words: [String]) -> String {
     switch words.first {
     case "next", "import", "finish":
@@ -721,8 +700,7 @@ final class OnboardingView: NSView {
   }
 }
 
-/// The veil's wash over the blur: Ardia's (white in light, black in dark), lighter, so the sidebar and page still
-/// read behind it.
+/// The veil's wash over the blur (white in light, black in dark), light enough that the sidebar and page still read.
 private final class VeilWash: NSView {
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -746,15 +724,12 @@ private enum OnboardingColors {
   static let card = NSColor.dynamic(light: NSColor(white: 0.985, alpha: 1), dark: NSColor(white: 0.16, alpha: 1))
   static let idleDot = NSColor.dynamic(light: NSColor(white: 0, alpha: 0.16), dark: NSColor(white: 1, alpha: 0.2))
   static let boxOff = NSColor.dynamic(light: NSColor(white: 0, alpha: 0.25), dark: NSColor(white: 1, alpha: 0.3))
-  /// An app's tile in the default browser step's picture.
   static let appTile = NSColor.dynamic(light: .white, dark: NSColor(white: 0.26, alpha: 1))
 
-  /// The profile's colour for marks on the card (dots, ticks, the progress line, links, tints): the colour itself,
-  /// or as near to it as stays visible there (a black profile colour on the dark card). Filled buttons keep the
-  /// exact colour.
+  /// The profile's colour for marks on the card, or as near to it as stays visible there (a black profile colour on
+  /// the dark card). Filled buttons keep the exact colour.
   static let mark = ProfileColor.visible(on: card)
 
-  /// A tint of `mark` (row selection and hover, the badge's fill).
   static func accent(_ light: CGFloat, dark: CGFloat) -> NSColor {
     NSColor(name: nil) { appearance in
       let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
@@ -765,8 +740,7 @@ private enum OnboardingColors {
   }
 }
 
-/// The card: Ray's panel colours, a hairline and a soft shadow; steps slide inside its rounded clip, the step dots and
-/// buttons stay put along the bottom.
+/// The card: Ray's panel colours, a hairline and a shadow; steps slide inside its rounded clip.
 fileprivate final class OnboardingCard: NSView {
   static let radius: CGFloat = 16
   let clip = FlippedClipView()
@@ -863,7 +837,6 @@ fileprivate final class QuietScrollView: NSScrollView {
   override var mouseDownCanMoveWindow: Bool { false }
 }
 
-/// Where you are: a dot per step, the current one a short pill in the profile's colour.
 fileprivate final class StepDots: NSView {
   var count = 0 { didSet { if count != oldValue { rebuild() } } }
   var index = 0 { didSet { if index != oldValue { needsDisplay = true; needsLayout = true } } }
@@ -1034,7 +1007,7 @@ private func lineHeight(_ label: NSTextField) -> CGFloat { ceil(label.intrinsicC
 /// The width a one-line label's text needs (a truncating label reports no intrinsic width of its own).
 private func widthOf(_ label: NSTextField) -> CGFloat { ceil(label.attributedStringValue.size().width) + 4 }
 
-/// A label laid one line tall, centred on `mid` (labels draw from the top of their frame).
+/// A label laid one line tall (labels draw from the top of their frame).
 private func placeLine(_ label: NSTextField, x: CGFloat, mid: CGFloat, width: CGFloat) {
   let line = lineHeight(label)
   label.frame = NSRect(x: x, y: (mid - line / 2).rounded(), width: max(0, width), height: line)
@@ -1069,7 +1042,6 @@ fileprivate class OnboardingStepView: NSView {
     _ = place(width: bounds.width, apply: true)
   }
 
-  /// Lays the title and line from the top; returns where the step's own content starts.
   func placeHeader(width: CGFloat, apply: Bool) -> CGFloat {
     let inset = Self.inset
     var y: CGFloat = 30
@@ -1106,7 +1078,6 @@ fileprivate final class WelcomeStepView: OnboardingStepView {
 
   override func place(width: CGFloat, apply: Bool) -> CGFloat {
     let size: CGFloat = 112
-    // Centred in the card above the footer.
     let textWidth: CGFloat = 340
     let block = size + 16 + lineHeight(titleLabel) + 8 + textHeight(subtitleLabel, width: textWidth)
     var y = max(40, ((OnboardingView.minCardHeight - OnboardingView.footerHeight - block) / 2).rounded() + 8)
@@ -1188,7 +1159,6 @@ fileprivate final class SourceStepView: OnboardingStepView {
     flow.chooseProfile(id)
   }
 
-  /// One row per browser found, in the flow's order (they arrive a moment after the step shows).
   private func syncRows() {
     guard rows.map(\.sourceID) != flow.sources.map(\.id) else { return }
     rows.forEach { $0.removeFromSuperview() }
@@ -1202,7 +1172,6 @@ fileprivate final class SourceStepView: OnboardingStepView {
 
   private static let rowPitch = SourceRowView.height + 2
 
-  /// For the state log: the list's height, its rows' whole height, how far it's scrolled, and whether it scrolls.
   var listDebug: [String: Any] {
     let content = listDocument.frame.height
     return ["height": list.frame.height, "content": content, "scrollable": content > list.frame.height + 0.5,
@@ -1306,8 +1275,6 @@ fileprivate final class SourceStepView: OnboardingStepView {
   }
 }
 
-/// A browser to bring things from, styled like the sidebar's rows: 32 pt, 8 pt radius, the profile's colour faint
-/// on hover and stronger once chosen.
 fileprivate final class SourceRowView: NSView {
   static let height: CGFloat = 32
   let sourceID: String
@@ -1382,7 +1349,6 @@ fileprivate final class SourceRowView: NSView {
   override func accessibilityValue() -> Any? { NSNumber(value: selected ? 1 : 0) }
 }
 
-/// "Recommended": a small pill in the profile's colour.
 fileprivate final class Badge: NSView {
   private let label: NSTextField
 
@@ -1414,7 +1380,6 @@ fileprivate final class Badge: NSView {
   }
 }
 
-/// A text link in the profile's colour.
 fileprivate final class OnboardingLink: NSView {
   var onClick: (() -> Void)?
   private let label: NSTextField
@@ -1484,7 +1449,6 @@ fileprivate final class ItemsStepView: OnboardingStepView {
 
   var unlockNoteShown: Bool { !note.isHidden }
 
-  /// What each row shows where the count goes, for the state log.
   var details: [String: String] { Dictionary(uniqueKeysWithValues: rows.map { ($0.item.rawValue, $0.count) }) }
 
   func row(_ item: ImportItem) -> CheckRowView? { rows.first { $0.item == item } }
@@ -1493,7 +1457,6 @@ fileprivate final class ItemsStepView: OnboardingStepView {
     let counts = flow.selectedSource.flatMap { flow.preview(of: $0)?.counts } ?? [:]
     for row in rows {
       row.isOn = flow.checked.contains(row.item)
-      // What can't come across yet says so where the count goes.
       row.count = row.item.comingLater ? "coming later" : counts[row.item].flatMap { Self.counts.string(from: NSNumber(value: $0)) } ?? ""
     }
     note.isHidden = !flow.needsUnlock
@@ -1521,7 +1484,6 @@ fileprivate final class ItemsStepView: OnboardingStepView {
   }
 }
 
-/// A check box in the profile's colour, with the tick in the colour that reads best on it.
 fileprivate final class CheckBox: NSView {
   var isOn = true { didSet { if isOn != oldValue { needsDisplay = true } } }
   private let tick = NSImageView()
@@ -1556,8 +1518,7 @@ fileprivate final class CheckBox: NSView {
   }
 }
 
-/// One thing to bring: box, symbol, title, and the count on the right when the preview knows it. Something Ray can't
-/// bring yet (extensions) is quiet: an empty faint box, "coming later" where the count goes, and no tick.
+/// Something Ray can't bring yet (extensions) is quiet: an empty faint box and "coming later" where the count goes.
 fileprivate final class CheckRowView: NSView {
   static let height: CGFloat = 30
   let item: ImportItem
@@ -1610,7 +1571,6 @@ fileprivate final class CheckRowView: NSView {
   override var mouseDownCanMoveWindow: Bool { false }
   override func hitTest(_ point: NSPoint) -> NSView? { frame.contains(point) ? self : nil }
 
-  /// Whether it can be ticked at all.
   var offered: Bool { !item.comingLater }
 
   override func updateLayer() {
@@ -1653,7 +1613,6 @@ fileprivate final class ImportingStepView: OnboardingStepView {
 
   required init?(coder: NSCoder) { fatalError() }
 
-  /// Each row's tooltip and whether its line is cut short, for the state log.
   var tips: [[String: Any]] { rows.map { ["tip": $0.toolTip ?? NSNull(), "truncated": $0.detailTruncated] } }
 
   override func refresh() {
@@ -1687,7 +1646,6 @@ fileprivate final class ImportingStepView: OnboardingStepView {
   }
 }
 
-/// A thin bar in the profile's colour, on a quiet track; the fill eases to each new width.
 fileprivate final class ProgressBar: NSView {
   private let fill = CALayer()
   var fraction: Double = 0 {
@@ -1727,7 +1685,7 @@ fileprivate final class ProgressBar: NSView {
   }
 }
 
-/// A small turning arc in the profile's colour (a layer animation; nothing ticks on the main thread).
+/// A layer animation; nothing ticks on the main thread.
 fileprivate final class Spinner: NSView {
   private let arc = CAShapeLayer()
 
@@ -1770,8 +1728,6 @@ fileprivate final class Spinner: NSView {
   }
 }
 
-/// One chosen item while it moves in: a spinner, then a tick in the profile's colour and its count, or a quiet line
-/// saying why it didn't come.
 fileprivate final class ProgressRowView: NSView {
   static let height: CGFloat = 30
   private let icon = NSImageView()
@@ -1842,7 +1798,6 @@ fileprivate final class ProgressRowView: NSView {
     }
   }
 
-  /// The detail line's text is wider than its frame (so it shows cut, with the tooltip holding the rest).
   var detailTruncated: Bool { !detail.stringValue.isEmpty && widthOf(detail) > detail.frame.width + 1 }
 
   override func viewDidChangeEffectiveAppearance() {
@@ -1888,7 +1843,6 @@ fileprivate final class DefaultBrowserStepView: OnboardingStepView {
   }
 }
 
-/// Two app tiles (mail, messages) and an arrow into Ray's icon, on a wash of the profile's colour.
 fileprivate final class LinksArt: NSView {
   static let height: CGFloat = 168
   private static let tileSize: CGFloat = 52
@@ -1990,7 +1944,6 @@ fileprivate final class ThemeStepView: OnboardingStepView {
   }
 }
 
-/// A small piece of Ray in the chosen colour: the address field with its loading wash and line, over a page.
 fileprivate final class ThemePreview: NSView {
   static let height: CGFloat = 112
   private let pill = CALayer()
@@ -2068,7 +2021,6 @@ fileprivate final class ThemePreview: NSView {
     let inset: CGFloat = 12
     let pillFrame = CGRect(x: inset, y: inset, width: bounds.width - inset * 2, height: 30)
     pill.frame = pillFrame
-    // As if the page were part way through loading.
     let travel = pillFrame.width * 0.62
     wash.frame = CGRect(x: 0, y: 0, width: travel, height: pillFrame.height)
     washMask.frame = wash.bounds
@@ -2173,7 +2125,6 @@ fileprivate final class KeyRowView: NSView {
   }
 }
 
-/// One key, drawn as a small rounded cap.
 fileprivate final class KeyCap: NSView {
   private let label: NSTextField
 

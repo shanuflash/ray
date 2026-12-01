@@ -1,24 +1,18 @@
 import AppKit
 
-// A Settings pane is its catalog rows (generated: grouped by `group`, rare rows at the end of
-// their group) plus, optionally, UI of its own from a `SettingsPaneContent`. Adding a pane's own UI is one new file
-// (`Host/SettingsPrivacy.swift`: a class conforming to `SettingsPaneContent`) and one line in `content(for:)` below;
-// the window's layout code doesn't change. A pane with no visible rows and no content of its own is hidden in Ray.app.
+// A Settings pane is its catalog rows (grouped by `group`, rare rows at the end of their group) plus, optionally, UI of
+// its own from a `SettingsPaneContent`. A pane's own UI is one new file conforming to `SettingsPaneContent` and one line
+// in the registry below. A pane with no visible rows and no content of its own is hidden in Ray.app.
 
-/// What a pane adds to its generated rows. Every member has a default, so a provider implements only what it needs.
-/// The window asks once, when it builds the pane; views it returns stay for the window's life and follow changes
-/// themselves (observe the settings or engine state they show).
+/// What a pane adds to its generated rows. Every member has a default. The window asks once, when it builds the pane;
+/// views it returns stay for the window's life and follow changes themselves.
 protocol SettingsPaneContent: AnyObject {
   /// Whether the pane has something of its own to show (so Ray.app lists it even with no catalog rows). Asked often:
   /// answer without building views.
   var hasContent: Bool { get }
-  /// The one call to action at the top of the pane (`SettingsCallToAction`), or nil.
   func callToAction() -> NSView?
-  /// Sections of the pane's own, placed among the generated groups (see `SettingsSection.Place`).
   func sections() -> [SettingsSection]
-  /// One control at the right end of a group's header (a per-profile picker, say), or nil.
   func headerAccessory(for group: SettingGroup) -> NSView?
-  /// The control for a `.custom(name)` setting of this pane.
   func control(named name: String, for key: AnySettingKey) -> NSView?
   /// A live picture of what a setting does (a `SettingsLivePicture`), or nil: the first one a group's settings have
   /// goes across the top of the group's card.
@@ -40,11 +34,8 @@ extension SettingsPaneContent {
 /// flashes it.
 struct SettingsSection {
   enum Place {
-    /// Above the generated groups (under the call to action).
     case top
-    /// Right after the generated group with this id.
     case after(String)
-    /// Below everything else.
     case bottom
   }
 
@@ -95,7 +86,6 @@ enum SettingsPanes {
   private static var made: [SettingPane: SettingsPaneContent] = [:]
   private static var madeSections: [SettingPane: [SettingsSection]] = [:]
 
-  /// The pane's own content, made once.
   static func content(for pane: SettingPane) -> SettingsPaneContent? {
     if let content = made[pane] { return content }
     guard let content = make(pane) else { return nil }
@@ -103,7 +93,6 @@ enum SettingsPanes {
     return content
   }
 
-  /// The pane's own sections, asked of its content once (the window shows these views; search reads their entries).
   static func sections(for pane: SettingPane) -> [SettingsSection] {
     if let sections = madeSections[pane] { return sections }
     let sections = content(for: pane)?.sections() ?? []

@@ -1,11 +1,9 @@
 import AppKit
 
-/// An alternate app icon as the Dock draws it. The PNGs `scripts/build-app.sh` exports (Contents/Resources/AppIcons)
-/// are the artwork alone, edge to edge; the Dock wants macOS's icon grid (the tile 824 of 1024, centred, with a soft
-/// shadow under it), as an icns would have it. Compiled into the app (Host/AppIcon.swift) and into the Dock tile
-/// plug-in (DockTile/), so both draw the same picture; nothing here but AppKit.
+/// An alternate app icon as the Dock draws it. The exported PNGs are the artwork alone, edge to edge; the Dock wants
+/// macOS's icon grid (the tile 824 of 1024, centred, with a soft shadow under it). Compiled into both the app and the
+/// Dock tile plug-in, so nothing here but AppKit.
 enum AppIconCanvas {
-  /// The picture the Dock shows for `artwork`: `side` points square.
   static func dockImage(artwork: NSImage, side: CGFloat = 512) -> NSImage {
     NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
       let tile = side * 824 / 1024

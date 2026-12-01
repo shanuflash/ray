@@ -7,7 +7,6 @@ final class Spring: NSObject {
   static let response: CGFloat = 0.26
   static let dampingRatio: CGFloat = 0.86
 
-  /// The same spring as a Core Animation one, for a layer: from `from` to `to`, lasting until it settles.
   static func caAnimation(keyPath: String, from: Any?, to: Any?, response: CGFloat = Spring.response,
                           dampingRatio: CGFloat = Spring.dampingRatio) -> CASpringAnimation {
     let spring = CASpringAnimation(keyPath: keyPath)

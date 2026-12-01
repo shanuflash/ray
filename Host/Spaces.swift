@@ -1,30 +1,24 @@
 import AppKit
 
-/// One of Arc's Spaces: a name, an icon, a theme (a Window colour for the browser and an Accent) and a profile, with
-/// its own pinned tabs, folders and Today. Favorites belong to the profile, so Spaces on one profile share them
-/// (`SidebarState.favorites`). Saved in Sidebar.json's `spaces`.
+/// One of Ray's Spaces: a name, an icon, a theme (a Window colour and an Accent) and a profile, with its own pinned
+/// tabs, folders and Today. Favorites belong to the profile, so Spaces on one profile share them. Saved in
+/// Sidebar.json's `spaces`.
 final class Space: Codable {
   static let firstName = "Personal"
   static let nameLimit = 40
 
   let id: UUID
   var name: String
-  /// An emoji or "sf:<symbol>"; nil shows a dot in the Space's colour.
   var icon: String?
   /// The browser's colour for this Space (`#RRGGBB`): the sidebar and the window around the page. Nil is Ray's own.
   var color: String?
-  /// The accent (`#RRGGBB`) every accent of Ray's takes while the Space shows. Nil is the profile colour (Settings ›
-  /// Appearance).
+  /// The accent (`#RRGGBB`) every accent of Ray's takes while the Space shows. Nil is the profile colour.
   var accent: String?
-  /// The engine profile its pages load in (a directory name under the data dir); nil is the default profile.
   var profile: String?
-  /// Light or dark for the window while the Space shows ("light", "dark"); nil follows Ray's setting.
   var mode: String?
-  /// How strongly the Window colour washes the sidebar (0.1–0.85); nil is `SpaceLook.defaultStrength`.
   var strength: Double?
   var pinned: [SidebarEntry] = []
   var today: [SidebarEntry] = []
-  /// The tab it shows when you come back to it.
   var activeEntryID: UUID?
 
   init(name: String, id: UUID = UUID()) {
@@ -68,7 +62,6 @@ final class Space: Codable {
 
   // MARK: Checked values
 
-  /// A name as typed: one plain line, trimmed, at most `nameLimit` characters; nil when nothing is left.
   static func name(from text: String) -> String? {
     SidebarEntry.name(from: text).map { String($0.prefix(nameLimit)) }
   }
@@ -77,7 +70,6 @@ final class Space: Codable {
     ProfileColor.parse(text.uppercased()) != nil ? text.uppercased() : nil
   }
 
-  /// "sf:<symbol>" with a plain symbol name, or a short emoji (one grapheme).
   static func validIcon(_ text: String) -> String? {
     if text.hasPrefix("sf:") {
       let name = text.dropFirst(3)
@@ -95,7 +87,7 @@ final class Space: Codable {
   static func newProfileDirectory() -> String { "Space \(UUID().uuidString)" }
 }
 
-/// The Space themes' presets: Arc-like colours, each a Window colour and its Accent.
+/// The Space themes' presets: each a Window colour and its Accent.
 enum SpaceTheme {
   static let windows: [String] = ["#8257E5", "#2F6BEA", "#12A594", "#3EA64A", "#F2B01E", "#F0654A", "#E5589D", "#6B7280"]
   static let accents: [String] = ["#8257E5", "#2F6BEA", "#12A594", "#3EA64A", "#E0A100", "#F0654A", "#E5589D", "#6B7280"]
@@ -105,17 +97,15 @@ enum SpaceTheme {
 }
 
 /// What a Space's theme does to Ray's colours. The window colour is a wash over Ray's own sidebar colour, strong
-/// enough to read as the Space's and light enough that the sidebar's text keeps its contrast, as Arc's themes; the
-/// accent stands in for the profile colour while the Space shows. One normal window, so these are app-wide.
+/// enough to read as the Space's and light enough that the sidebar's text keeps its contrast; the accent stands in for
+/// the profile colour while the Space shows. One normal window, so these are app-wide.
 enum SpaceLook {
-  /// Posted after the shown Space's theme changed (a switch, an edit).
   static let didChange = Notification.Name("RaySpaceLookDidChange")
   private static var window: NSColor?
   private(set) static var windowHex: String?
   private static var windowStrength: Double?
   static let defaultStrength = 0.30
 
-  /// The window's colour now: the Space's wash, or Ray's own.
   static var background: NSColor { window ?? SidebarColors.background }
 
   static func apply(_ space: Space?, privateWindow: Bool = false) {
@@ -132,7 +122,6 @@ enum SpaceLook {
 }
 
 extension SpaceLook {
-  /// The window's colour for a Window colour (nil: Ray's own).
   static func windowColor(_ hex: String?, strength: Double? = nil) -> NSColor {
     guard let rgb = hex.flatMap(ProfileColor.parse) else { return SidebarColors.background }
     let tint = NSColor(srgbRed: rgb.r, green: rgb.g, blue: rgb.b, alpha: 1)
@@ -140,7 +129,6 @@ extension SpaceLook {
     return ProfileColor.mix(tint, over: SidebarColors.background, light, dark: light * 0.8)
   }
 
-  /// Part way from one resolved colour to another, in sRGB.
   static func blend(_ a: CGColor, _ b: CGColor, _ t: CGFloat) -> CGColor? {
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
     guard let x = a.converted(to: space, intent: .defaultIntent, options: nil)?.components,
@@ -152,7 +140,6 @@ extension SpaceLook {
   }
 }
 
-/// The window's colour under everything (a layer colour, so it's resolved again when the appearance changes).
 final class ThemeBackdropView: NSView {
   var onAppearance: (() -> Void)?
 
@@ -164,7 +151,6 @@ final class ThemeBackdropView: NSView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
-/// A Space's icon as an image for the footer and menus: its emoji, its symbol, or a dot in its colour.
 enum SpaceIcon {
   static func image(for space: Space, size: CGFloat = 14) -> NSImage {
     if let icon = space.icon, icon.hasPrefix("sf:"),
@@ -192,44 +178,39 @@ enum SpaceIcon {
     }
   }
 
-  /// The icon as text for a menu title: the emoji, else nothing.
   static func prefix(for space: Space) -> String {
     guard let icon = space.icon, !icon.hasPrefix("sf:") else { return "" }
     return icon + " "
   }
 }
 
-/// One of another browser's Spaces (Arc's, Zen's) as the importer read it: it becomes a Space of Ray's.
+/// One of another browser's Spaces as the importer read it: it becomes a Space of Ray's.
 struct ImportedSpace {
   let name: String
-  /// An emoji, or an SF Symbol's name.
   let icon: String?
-  /// `#RRGGBB`: the theme's mid tone (Arc's `primaryColorPalette.midTone`), the Window colour when it has no gradient.
+  /// `#RRGGBB`: the theme's mid tone, the Window colour when it has no gradient.
   let color: String?
-  /// The theme's own colours (Arc's gradient base colours), the first one Ray's Window colour. Arc's gradient,
-  /// intensity, grain and light or dark mode have no place in Ray's theme yet.
+  /// The theme's own gradient base colours, the first one Ray's Window colour. Gradient, intensity, grain and light or
+  /// dark mode have no place in Ray's theme yet.
   var colors: [String] = []
   let pinned: [ArcImport.Node]
   let today: [ArcImport.Node]
 
-  /// Ray's icon for it: the emoji, or "sf:<symbol>" when macOS has that symbol.
   var rayIcon: String? {
     guard let icon, !icon.isEmpty else { return nil }
     if let emoji = Space.validIcon(icon) { return emoji }
-    // Arc's named icons ("bulb", "flash") through Open Arc's table; else a name that is an SF Symbol already.
+    // Named icons ("bulb", "flash") through Open Arc's table; else a name that is an SF Symbol already.
     let symbol = ArcIconNames.symbols[icon] ?? icon
     guard NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil else { return nil }
     return Space.validIcon("sf:" + symbol)
   }
 }
 
-/// A profile as Ray shows it (Settings › Spaces' Profiles, the editor's Profile pop-up, the data panes' chooser): its
-/// engine directory (nil for the default one), a name and a colour. The engine knows profiles only by directory; this
-/// is Ray's own, saved in Sidebar.json's `profiles`.
+/// A profile as Ray shows it: its engine directory (nil for the default one), a name and a colour. The engine knows
+/// profiles only by directory; this is Ray's own, saved in Sidebar.json's `profiles`.
 struct ProfileInfo: Codable, Equatable {
   var directory: String?
   var name: String
-  /// `#RRGGBB`, the profile's avatar; nil is grey.
   var color: String?
   /// Where an imported profile came from ("arc:Profile 1"), so importing it again finds the same one.
   var source: String?
@@ -241,7 +222,6 @@ struct ProfileInfo: Codable, Equatable {
     SidebarEntry.name(from: text).map { String($0.prefix(nameLimit)) }
   }
 
-  /// The avatar: the name's first letter on the profile's colour.
   static func avatar(_ info: ProfileInfo, size: CGFloat = 18) -> NSImage {
     // No colour of its own: lavender, as the swatch row's first (nil) choice says.
     let fill = info.color.flatMap(ProfileColor.parse).map { NSColor(srgbRed: $0.r, green: $0.g, blue: $0.b, alpha: 1) }

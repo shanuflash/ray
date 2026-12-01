@@ -4,8 +4,7 @@ let environment = ProcessInfo.processInfo.environment
 let launchedInBackground = TestEnvironment["RAY_BACKGROUND"] == "1"
 
 let dataDirectory: String = {
-  // The test app never falls back to the default data dir: an unset or empty RAY_DATA_DIR would put a test
-  // instance on the user's real profile.
+  // Never fall back to the default data dir: an unset RAY_DATA_DIR would put a test instance on the real profile.
   if TestEnvironment.isTestBuild, (TestEnvironment["RAY_DATA_DIR"] ?? "").isEmpty {
     FileHandle.standardError.write("[ray] test build needs RAY_DATA_DIR (a throwaway folder); refusing to start\n".data(using: .utf8)!)
     exit(2)
@@ -22,9 +21,8 @@ do {
   exit(1)
 }
 
-// The engine's key for cookies and passwords: "Ray Safe Storage" in the login keychain, after moving a data dir from
-// Ray 0.1's mock keychain (Host/SafeStorage.swift). Test builds stay on the mock keychain unless a check asks for the
-// engine's file keychain (RAY_KEYCHAIN=file), which takes the real path without touching the user's keychain.
+// The engine's key for cookies and passwords: "Ray Safe Storage" in the login keychain. Test builds stay on the mock
+// keychain unless a check asks for the engine's file keychain (RAY_KEYCHAIN=file).
 let safeStorage: SafeStorage.Report = {
   guard !TestEnvironment.isTestBuild || TestEnvironment["RAY_KEYCHAIN"] == "file" else {
     return SafeStorage.Report(mode: .mock, note: "test build")
@@ -62,7 +60,7 @@ var engineArguments = [
     + "ImprovedStartupBestEffortDelay:StartupDelayStopOnLoadingTimedOut/true,"
     + "CPUMeasurementInFreezingPolicy:freezing_visible_protection_time/0s,"
     + "InfiniteTabsFreezing:ray_unconnected_unfreeze_interval/600s,"
-    // No ThrottleMainFrameTo60Hz (Ardia's battery choice): pages keep the display's full 120 Hz, as in Chrome.
+    // No ThrottleMainFrameTo60Hz: pages keep the display's full 120 Hz, as in Chrome.
     + "UrgentMainFrameForInput",
 ]
 if safeStorage.mode == .mock || TestEnvironment.isTestBuild {
@@ -72,12 +70,10 @@ if safeStorage.mode == .mock || TestEnvironment.isTestBuild {
 // The engine's own test switches (`--ray-test`, honoured only on a scratch data dir and the mock keychain).
 var engineTests: [String] = []
 if TestEnvironment.isTestBuild, safeStorage.mode == .keychain { engineTests.append("keychain=file") }
-// Test builds never open another app for a link: the engine records what it would have opened
-// (`RayCoreEngine.testExternalLaunches`, the state log's `pageQuestion.launches`).
+// Test builds never open another app for a link: the engine records what it would have opened.
 if TestEnvironment.isTestBuild { engineTests.append("externalProtocolNoLaunch") }
 #if RAY_TEST_HOOKS
-// RAY_REAUTH=granted|denied: the engine's OS re-auth (Touch ID or the login password, for saved passwords and card
-// numbers) answers at once in a hidden instance, with no prompt (engine/chromium/src/chrome/browser/ray/ac_reauth.cc).
+// RAY_REAUTH=granted|denied: the engine's OS re-auth answers at once in a hidden instance, with no prompt.
 if launchedInBackground, let reauth = TestEnvironment["RAY_REAUTH"], reauth == "granted" || reauth == "denied" {
   engineTests.append("reauth=\(reauth)")
   engineArguments.append("--ray-background")
@@ -113,8 +109,8 @@ if launchedInBackground {
 
 // MARK: History
 
-// Chromium deletes visits older than 90 days, which took imported Arc history with it on the next pass (30 s after
-// launch). Helium's switch (ungoogled's add-flag-to-disable-local-history-expiration.patch) keeps them, as Ardia does.
+// Chromium deletes visits older than 90 days 30 s after launch, which took imported history with it. Helium's switch
+// (ungoogled's add-flag-to-disable-local-history-expiration.patch) keeps them.
 engineArguments.append("--keep-old-history")
 #if RAY_TEST_HOOKS
 // RAY_HISTORY_EXPIRES=1: Chromium's own expiry, so the check can see what the switch prevents.
@@ -123,8 +119,7 @@ if TestEnvironment["RAY_HISTORY_EXPIRES"] == "1" { engineArguments.removeAll { $
 
 // MARK: Picture in picture
 
-// Automatic picture in picture (`AutoPictureInPicture`) for any page's one playing video, not only pages that ask for
-// it with a media session action (Ardia passes it too; Arc pops out any video).
+// Automatic picture in picture for any page's one playing video, not only pages that ask for it with a media session action.
 engineArguments = engineArguments.map {
   $0.hasPrefix("--enable-features=") ? $0 + ",BrowserInitiatedAutomaticPictureInPicture" : $0
 }
@@ -142,7 +137,7 @@ let argvBuffer = UnsafeMutablePointer<UnsafePointer<CChar>>.allocate(capacity: a
 argvBuffer.initialize(from: argv, count: argv.count)
 
 // The link or file that launches Ray arrives while AppKit finishes launching, before the engine has started: Ray's
-// delegate is in place for it (Host/LinksFromApps.swift).
+// delegate is in place for it.
 LinksFromApps.install()
 
 exit(RayCoreEngine.run(withArgc: Int32(argv.count), argv: argvBuffer, delegate: AppController.shared))

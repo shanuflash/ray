@@ -1,16 +1,14 @@
 import AppKit
 
 extension NSColor {
-  /// One colour for light appearances and another for dark, resolved when drawn. Every palette of Ray's (the sidebar,
-  /// panels, Settings, the welcome) is made with it.
+  /// One colour for light appearances and another for dark, resolved when drawn.
   static func dynamic(light: NSColor, dark: NSColor) -> NSColor {
     NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light }
   }
 }
 
-/// The chosen row of any list of Ray's own (the command bar, the ⌃Tab switcher, the folder icon picker, Settings'
-/// sidebar): a solid wash of the profile's colour over what the list sits on, 22 % (30 % in dark mode); its text keeps
-/// the label colour. A mark drawn on it (a tint, an icon) uses `mark(over:)`, which keeps 3:1 on the wash.
+/// The chosen row of any list of Ray's own: a solid wash of the profile's colour over what the list sits on, 22 % (30 %
+/// in dark mode); its text keeps the label colour. A mark drawn on it uses `mark(over:)`, which keeps 3:1 on the wash.
 enum SelectedRow {
   static func fill(over background: NSColor) -> NSColor {
     ProfileColor.mix(NSColor(name: nil) { _ in ProfileColor.accent }, over: background, 0.22, dark: 0.30)
@@ -21,33 +19,29 @@ enum SelectedRow {
   }
 }
 
-/// The browser profile's colour. Every accent in Ray's own UI takes it: the loading wash, progress, drop targets,
-/// the command bar's selection, "on" states. Settings › Appearance sets it (`RaySettings` calls `apply`); until
-/// the user picks one it is the lavender of Dia's loading wash. Ray's UI never uses `NSColor.controlAccentColor`
-/// (scripts/test.sh fails on it).
+/// The browser profile's colour, which every accent in Ray's own UI takes. Until the user picks one it is the lavender
+/// of Dia's loading wash. Never use `NSColor.controlAccentColor`.
 enum ProfileColor {
   /// Posted on the main thread after the colour changed; views that cache it as a layer colour refresh then.
   static let didChange = Notification.Name("RayProfileColorDidChange")
 
-  /// The default profile's colour: Dia's lavender, a little lighter on dark backgrounds so it reads the same.
+  /// The default colour, a little lighter on dark backgrounds so it reads the same.
   static let lavender = NSColor(name: nil) {
     $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
       ? NSColor(srgbRed: 0xA4 / 255.0, green: 0x86 / 255.0, blue: 0xF0 / 255.0, alpha: 1)
       : NSColor(srgbRed: 0x82 / 255.0, green: 0x57 / 255.0, blue: 0xE5 / 255.0, alpha: 1)
   }
 
-  /// The swatches Settings offers after the default (lavender, which is `nil` here): plain colours in the spirit of
-  /// Arc's and Dia's themes, each readable as a fill under white or black text.
+  /// The swatches Settings offers after the default (`nil` is the lavender), each readable as a fill under white or black
+  /// text.
   static let presets: [(name: String, hex: String)] = [
     ("Blue", "#2F6BEA"), ("Teal", "#12A594"), ("Green", "#3EA64A"), ("Amber", "#F2B01E"),
     ("Coral", "#F0654A"), ("Pink", "#E5589D"), ("Graphite", "#6B7280"),
   ]
 
-  /// The user's own colour as `#RRGGBB`, or nil for the lavender.
   private(set) static var customHex: String?
   private static var custom: NSColor?
 
-  /// What every accent draws with. Resolved when drawn, so it follows the appearance (lavender) and the setting.
   static var accent: NSColor { spaceAccent ?? custom ?? lavender }
 
   /// The shown Space's own accent (`SpaceLook`), over the setting's colour while that Space shows; never saved here.
@@ -64,7 +58,6 @@ enum ProfileColor {
 
   static var isDefault: Bool { custom == nil }
 
-  /// Takes a new colour (`#RRGGBB`; anything else is the default) and tells the windows.
   static func apply(hex: String?) {
     let valid = hex.flatMap { parse($0) != nil ? $0.uppercased() : nil }
     guard valid != customHex else { return }
@@ -78,7 +71,6 @@ enum ProfileColor {
     return (CGFloat((value >> 16) & 0xFF) / 255, CGFloat((value >> 8) & 0xFF) / 255, CGFloat(value & 0xFF) / 255)
   }
 
-  /// `#RRGGBB` for a colour as it looks under an appearance.
   static func hex(of color: NSColor, appearance: NSAppearance.Name = .aqua) -> String {
     let rgb = resolved(color, appearance: appearance)
     func byte(_ v: CGFloat) -> Int { Int((v * 255).rounded()) }
@@ -96,25 +88,22 @@ enum ProfileColor {
 
   // MARK: Contrast
 
-  /// WCAG relative luminance of an sRGB colour.
   static func luminance(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> CGFloat {
     func linear(_ c: CGFloat) -> CGFloat { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
     return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
   }
 
-  /// WCAG contrast ratio of two relative luminances, 1...21.
   static func contrast(_ a: CGFloat, _ b: CGFloat) -> CGFloat {
     (max(a, b) + 0.05) / (min(a, b) + 0.05)
   }
 
-  /// Whether white has the higher contrast against the colour (else black does).
   static func prefersWhite(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> Bool {
     let fill = luminance(r, g, b)
     return contrast(1, fill) >= contrast(0, fill)
   }
 
-  /// The text or icon colour for something sitting on a fill of this colour: white or black, whichever has the
-  /// higher WCAG contrast against it. Follows the appearance, as the lavender fill does.
+  /// White or black for something sitting on a fill of this colour, whichever has the higher WCAG contrast. Follows the
+  /// appearance.
   static func foreground(on color: NSColor) -> NSColor {
     NSColor(name: nil) { appearance in
       let name = appearance.bestMatch(from: [.darkAqua, .aqua]) ?? .aqua
@@ -123,16 +112,14 @@ enum ProfileColor {
     }
   }
 
-  /// The accent for a mark (a line, dot, tick, tint or text) drawn on `background`: the colour itself when it has at
-  /// least `minimum` WCAG contrast there, else the same hue and saturation moved toward white (on a dark background)
-  /// or black (on a light one), just far enough. A black accent marks in near-white on a dark card and stays black
-  /// on a light one. Fills with text on them keep the exact colour and use `foreground(on:)`.
+  /// The accent for a mark (line, dot, tick, tint, text) drawn on `background`: itself with at least `minimum` WCAG
+  /// contrast there, else the same hue moved toward white (dark background) or black just far enough. Fills with text on
+  /// them keep the exact colour and use `foreground(on:)`.
   static func visible(on background: NSColor, minimum: CGFloat = 3) -> NSColor {
     legible(NSColor(name: nil) { _ in accent }, on: background, minimum: minimum)
   }
 
-  /// The same for any colour (a tint of the accent, say): itself where it has `minimum` contrast on `background`,
-  /// else moved toward white or black just far enough. Both may be dynamic; it is resolved when drawn.
+  /// The same for any colour (a tint of the accent, say). Both may be dynamic; resolved when drawn.
   static func legible(_ color: NSColor, on background: NSColor, minimum: CGFloat = 4.5) -> NSColor {
     NSColor(name: nil) { appearance in
       let name = appearance.bestMatch(from: [.darkAqua, .aqua]) ?? .aqua
@@ -141,7 +128,6 @@ enum ProfileColor {
     }
   }
 
-  /// `a` laid over `b` at `amount` (0: `b`, 1: `a`; `dark` in dark mode), as one solid colour; resolved when drawn.
   static func mix(_ a: NSColor, over b: NSColor, _ light: CGFloat, dark: CGFloat? = nil) -> NSColor {
     NSColor(name: nil) { appearance in
       let name = appearance.bestMatch(from: [.darkAqua, .aqua]) ?? .aqua
@@ -152,7 +138,6 @@ enum ProfileColor {
     }
   }
 
-  /// WCAG contrast of two colours as they look under an appearance (for the state log and checks).
   static func contrast(_ a: NSColor, _ b: NSColor, appearance: NSAppearance.Name) -> CGFloat {
     let x = resolved(a, appearance: appearance), y = resolved(b, appearance: appearance)
     return contrast(luminance(x.r, x.g, x.b), luminance(y.r, y.g, y.b))
@@ -196,7 +181,6 @@ enum ProfileColor {
     return rgb(far)
   }
 
-  /// `"white"` or `"black"`: what `foreground(on:)` gives for a colour under an appearance, for the state log.
   static func foregroundName(on color: NSColor, appearance: NSAppearance.Name = .aqua) -> String {
     let rgb = resolved(color, appearance: appearance)
     return prefersWhite(rgb.r, rgb.g, rgb.b) ? "white" : "black"

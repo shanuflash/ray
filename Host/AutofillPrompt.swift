@@ -1,20 +1,15 @@
 import AppKit
 
-// Chrome's "Save address?", "Update address?" and "Save card?" as the password prompt's card, in the same spot (the
-// page's top right). The engine decides when to ask (a form sent with a new address or card) and saves; Ray only asks,
-// with Chrome's own title and accept label (they differ by case: "Update address?", "Add to address?"). Only cards
-// saved on this Mac are asked about: the engine skips Google Payments' upload, IBAN and offer bubbles. No card number
-// ever reaches Ray: the card line is Chrome's own "Visa ••1234 • 08/31". Chrome closes a prompt when its tab is hidden
-// (`closed`) and asks again when it shows, so unlike passwords a tab switch ends it rather than putting it away (and
-// needs no `update()`). The fill dropdown is Chrome's own popup, drawn by the engine
-// (`tab(_:didShowAutofillSuggestions:)` only says one showed).
-// Following the security checklist: only over its own tab, the full origin from the engine, buttons dead for 0.5 s each
-// time it appears, nothing by default (Escape or a click outside is "not now").
+// Chrome's "Save address?", "Update address?" and "Save card?" as the password prompt's card, in the same spot. The
+// engine decides when to ask and saves; Ray only asks, with Chrome's own title and accept label. Only cards saved on
+// this Mac are asked about. No card number ever reaches Ray: the card line is Chrome's own "Visa ••1234 • 08/31".
+// Chrome closes a prompt when its tab is hidden and asks again when it shows, so unlike passwords a tab switch ends it
+// rather than putting it away. The fill dropdown is Chrome's own popup. Only over its own tab, the full origin from
+// the engine, buttons dead for 0.5 s each time it appears, nothing by default (Escape or a click outside is "not now").
 
 final class AutofillPrompts {
   struct Prompt {
     let id: Int
-    /// "saveAddress", "updateAddress" or "saveCard".
     let kind: String
     let title: String
     let message: String
@@ -29,12 +24,10 @@ final class AutofillPrompts {
   }
 
   private weak var controller: BrowserWindowController?
-  /// One per tab, until it's answered or Chrome closes it.
   private var waiting: [Prompt] = []
   private var shown: (prompt: Prompt, view: AutofillPromptView, handle: PanelHandle)?
   /// Set while Ray closes the panel because Chrome closed the prompt: nothing to answer.
   private var closingForEngine = false
-  /// For tests: what the last prompt came to (a fixed word) and how many were offered.
   private(set) var last: String?
   private(set) var offered = 0
   var onChange: (() -> Void)?
@@ -46,15 +39,14 @@ final class AutofillPrompts {
   private static var observations: [SettingsObservation] = []
   private static let profiles = NSHashTable<RayCoreProfile>.weakObjects()
 
-  /// A Space's profile loaded: it takes the switches as the default profile has them.
   static func followSettings(on profile: RayCoreProfile) {
     profiles.add(profile)
     profile.addressesAutofilled = RaySettings.shared[.autofillAddresses]
     profile.cardsAutofilled = RaySettings.shared[.autofillCards]
   }
 
-  /// Settings › Autofill › Save and fill addresses / cards are Chrome's own switches, so the engine stops asking and
-  /// filling. From the first window on; later calls do nothing.
+  /// Settings › Autofill's switches are Chrome's own, so the engine stops asking and filling. From the first window on;
+  /// later calls do nothing.
   static func followSettings() {
     guard observations.isEmpty else { return }
     let switches: [(SettingKey<Bool>, ReferenceWritableKeyPath<RayCoreProfile, Bool>)] =
@@ -69,7 +61,6 @@ final class AutofillPrompts {
     }
   }
 
-  /// The engine's `autofillPrompt` for a tab of this window: a new prompt, or `closed` for one Chrome closed.
   func add(_ info: [String: Any], tab: RayCoreTab) {
     guard let id = (info["id"] as? NSNumber)?.intValue else { return }
     if info["closed"] as? Bool == true {
@@ -85,7 +76,7 @@ final class AutofillPrompts {
     }
     guard let kind = info["kind"] as? String, ["saveAddress", "updateAddress", "saveCard"].contains(kind),
           let origin = info["origin"] as? String, !origin.isEmpty else { return }
-    // The switch off: the engine shouldn't ask (Chrome's pref), and if it does, the answer is "not now".
+    // The switch off: the engine shouldn't ask, and if it does, the answer is "not now".
     guard RaySettings.shared[kind == "saveCard" ? .autofillCards : .autofillAddresses] else {
       tab.resolveAutofillPrompt(id, action: "dismiss")
       last = "off"
@@ -104,8 +95,8 @@ final class AutofillPrompts {
     }
     let prompt = Prompt(
       id: id, kind: kind, title: text("title").isEmpty ? Self.title(kind) : text("title"),
-      // A card's explanation ("To pay faster next time…") is left out, as Arc keeps prompts short; an address's line
-      // says which saved address an update changes.
+      // A card's explanation ("To pay faster next time…") is left out to keep prompts short; an address's line says which
+      // saved address an update changes.
       message: kind == "saveCard" ? "" : text("message"), accept: text("accept").isEmpty ? "Save" : text("accept"),
       footer: text("footer"), sections: sections.filter { !$0.lines.isEmpty }, origin: origin, tab: tab)
     if shown?.prompt.tab === tab {
@@ -127,7 +118,6 @@ final class AutofillPrompts {
     }
   }
 
-  /// Shows the active tab's prompt, if it has one and no other panel is open; call when a panel closes.
   func update() {
     waiting.removeAll { $0.tab == nil || $0.tab?.closed == true }
     guard let controller, shown == nil, !controller.panels.isOpen,
@@ -177,7 +167,6 @@ final class AutofillPrompts {
 
   // MARK: Autofill prompt tests
 
-  /// For the state log: the shape of what's asked, never an address, a card's digits or the site.
   var state: [String: Any] {
     var open: Any = NSNull()
     if let shown, let tab = shown.prompt.tab {
@@ -192,8 +181,8 @@ final class AutofillPrompts {
     return ["open": open, "waiting": waiting.count, "offered": offered, "last": last ?? NSNull()]
   }
 
-  /// `afprompt press accept|decline|close`, `afprompt has <text>` (whether the shown card's lines include it, so a
-  /// check can tell the right address showed without the text reaching the log).
+  /// `afprompt has <text>`: whether the shown card's lines include it, so a check can tell the right address showed
+  /// without the text reaching the log.
   func test(_ argument: String) -> String {
     let words = argument.split(separator: " ", maxSplits: 1).map(String.init)
     guard let shown else { return "no prompt" }
@@ -213,8 +202,8 @@ final class AutofillPrompts {
 
 // MARK: Autofill prompt view
 
-/// The prompt's content: a pin or a card, Chrome's title and the site, then what's saved (an update's new values over
-/// the old ones, each under its label), the footnote and the answers.
+/// The prompt's content: a pin or a card, Chrome's title and the site, then what's saved, the footnote and the
+/// answers.
 final class AutofillPromptView: PromptCardView {
   private var rows: [(label: NSTextField?, lines: [NSTextField])] = []
 
@@ -265,6 +254,5 @@ final class AutofillPromptView: PromptCardView {
     return top + 8 - y
   }
 
-  /// How many lines each section shows, for the state log (never their text).
   var lineCounts: [Int] { rows.map { $0.lines.count } }
 }

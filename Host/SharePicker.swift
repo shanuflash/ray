@@ -1,14 +1,11 @@
 import AppKit
 import ScreenCaptureKit
 
-// Ray's screen-sharing picker (owner's pick B, docs/mocks/screen-share.html): a question from the page's top centre
-// over the tab that asked, Tabs / Windows / Screen, cards with a picture of each, Cancel and Share. Nothing is chosen
-// when it opens and Share waits for a choice; its buttons are dead for 0.5 s each time it appears; Return does nothing
-// (a page brought it); Escape, a click outside or the page going to another site is "don't share"; a tab switch puts
-// it away until the tab is back. The full origin of the frame that asked (which gets the stream) is from the engine.
-// Tabs need nothing from macOS; windows and screens need Screen Recording permission, without which the picker says
-// so and offers System Settings (Ray never asks macOS by itself). Test builds list fake windows and screens and never
-// call ScreenCaptureKit.
+// Screen-sharing picker: a question from the page's top centre over the tab that asked (Tabs / Windows / Screen, cards
+// with a picture of each, Cancel and Share). Nothing is chosen when it opens; its buttons are dead for 0.5 s each time
+// it appears; Return does nothing (a page brought it); Escape, a click outside or the page going to another site is
+// "don't share"; a tab switch puts it away until the tab is back. Windows and screens need Screen Recording permission
+// (Ray never asks macOS by itself); test builds list fakes and never call ScreenCaptureKit.
 
 struct ShareSource {
   /// The engine's source id for a window or screen; "tab:<entry id>" for a tab (its capture id is read at Share).
@@ -24,16 +21,13 @@ struct ShareSource {
 struct ShareRequest {
   let pageId: Int
   let frame: String
-  /// The asking frame's origin, from the engine: the one the stream goes to.
   let origin: String
   /// The tab's site when it asked: another site cancels it.
   let site: String?
   let audio: Bool
   let systemAudio: Bool
   let windowAudio: String
-  /// The page's `displaySurface` hint: the picker opens on that kind.
   let surface: String
-  /// False when the page asked to leave its own tab out (`selfBrowserSurface: "exclude"`).
   let selfTab: Bool
   weak var tab: RayCoreTab?
 
@@ -56,8 +50,8 @@ struct ShareRequest {
       tab: tab)
   }
 
-  /// The audio the engine is told to share with a source of this kind, when the box is ticked (Ardia's rules: a
-  /// tab's own sound; a screen's system sound where macOS can; a window's app or system sound as the page prefers).
+  /// The audio the engine is told to share with a source of this kind, when the box is ticked: a tab's own sound; a
+  /// screen's system sound where macOS can; a window's app or system sound as the page prefers.
   func audioOffer(for kind: ShareKind) -> (label: String, engine: String)? {
     guard audio else { return nil }
     let support = RayCoreEngine.desktopCaptureAudio
@@ -79,7 +73,6 @@ struct ShareRequest {
 /// Windows and screens to offer, and their pictures, from ScreenCaptureKit (only with Screen Recording permission).
 enum ShareSources {
   #if RAY_TEST_HOOKS
-  /// Test builds: whether the fake permission is granted (`share permission on|off`).
   static var testPermission = false
   #endif
 
@@ -91,7 +84,6 @@ enum ShareSources {
     #endif
   }
 
-  /// Privacy › Screen Recording, after asking macOS once (which lists Ray there).
   static func openSettings() {
     #if RAY_TEST_HOOKS
     TestEnvironment.log("share: open Screen Recording settings")
@@ -134,14 +126,12 @@ enum ShareSources {
           sources.append(ShareSource(id: "screen:\(display.displayID):0", kind: .screen,
                                      title: screen?.localizedName ?? "Display \(display.displayID)"))
         }
-        // Screens in the order macOS lists them, the main one first.
         done(sources)
       }
     }
     #endif
   }
 
-  /// Pictures of these windows or screens, one by one as they come (about 2× a card).
   static func pictures(of sources: [ShareSource], _ each: @escaping (String, CGImage) -> Void) {
     #if !RAY_TEST_HOOKS
     guard hasPermission, !sources.isEmpty else { return }
@@ -175,7 +165,6 @@ enum ShareSources {
 
 // MARK: Share picker
 
-/// One window's picker: the requests its tabs made, the one shown over the active tab.
 final class SharePicker {
   static let segments: [(title: String, kind: ShareKind)] = [("Tabs", .tab), ("Windows", .window), ("Screen", .screen)]
 
@@ -190,7 +179,6 @@ final class SharePicker {
   private var desktopPictures: [String: CGImage] = [:]
   private var tabPictures: [UUID: CGImage] = [:]
   private var refresher: Timer?
-  /// For the state log: the last answer and the source kind.
   private(set) var last: [String: Any]?
   var onChange: (() -> Void)?
 
@@ -216,7 +204,6 @@ final class SharePicker {
     update()
   }
 
-  /// Shows the active tab's request if no other panel is open; call when tabs switch or a panel closes.
   func update() {
     for request in waiting where request.tab == nil || request.tab?.closed == true || request.tab?.committedOrigin != request.site {
       answer(request, sourceId: nil, audio: nil)
@@ -270,7 +257,6 @@ final class SharePicker {
         }
       }))
     shown = (request, view, handle)
-    // The asking tab is the shown one: a fresh picture of it.
     if let entry = controller.state.entry(for: request.tab!) { pictureTab(entry) }
     reload()
     refresher?.invalidate()
@@ -311,7 +297,6 @@ final class SharePicker {
     }
   }
 
-  /// This profile's open web pages in every window, the asking tab first, then the most recently used.
   private var tabs: [ShareSource] {
     guard let controller, let request = shown?.request else { return [] }
     let windows = AppController.shared.windows.filter { $0.profile === controller.profile }
@@ -397,7 +382,6 @@ final class SharePicker {
     closingQuietly = false
   }
 
-  /// The page's answer: the source to open, or nil (the page's promise rejects with NotAllowedError).
   private func answer(_ request: ShareRequest, sourceId: String?, audio: String?, how: String = "replaced", kind: ShareKind? = nil) {
     if let tab = request.tab, !tab.closed {
       let reply: [String: Any] = ["id": request.pageId, "sourceId": sourceId ?? NSNull(), "audio": audio != nil]
@@ -429,7 +413,6 @@ final class SharePicker {
     return ["open": open, "waiting": waiting.count, "last": last ?? NSNull()]
   }
 
-  /// `share segment <n>|pick <n>|press share|cancel|settings|escape`, as the controls would.
   func test(_ argument: String) -> String {
     let words = argument.split(separator: " ").map(String.init)
     guard let shown else { return "no picker" }
@@ -456,8 +439,6 @@ final class SharePicker {
 
 // MARK: Share picker view
 
-/// The picker's content: header, Tabs / Windows / Screen, a grid of cards (two rows, scrolling), the audio box,
-/// Cancel and Share. A fixed size, so switching kinds doesn't reshape the panel.
 final class SharePickerView: NSView {
   static let width: CGFloat = 460
   private static let pad: CGFloat = 14
@@ -689,8 +670,6 @@ final class SharePickerView: NSView {
   }
 }
 
-/// One source: its picture (a tab's page, a window, a screen) with the icon in its middle until there is one, and its
-/// name. Chosen: the selected row's wash and a 2 pt ring in the profile's colour round the picture.
 final class ShareCardView: NSView {
   let id: String
   var onClick: ((Bool) -> Void)?
@@ -767,7 +746,6 @@ final class ShareCardView: NSView {
     let frame = NSRect(x: 8, y: 8, width: bounds.width - 16, height: 78)
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    // The layer's own space is flipped for a flipped view.
     picture.frame = frame
     ring.frame = frame.insetBy(dx: -1, dy: -1)
     CATransaction.commit()

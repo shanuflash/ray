@@ -1,10 +1,9 @@
 import AppKit
 
-/// Right-click a folder › Change Icon…: Arc's icon panel's content, shown by `Panels` under the folder's icon (the
-/// panels' look and motion): "Icon" with a trash button that takes the icon off, and a grid of filled symbols. A pick
-/// applies at once and closes it; a click elsewhere, Escape or a tab switch closes it too.
+/// Change Icon… content, shown by `Panels` under the folder's icon: a trash button that takes the icon off and a
+/// grid of filled symbols. A pick applies at once and closes it.
 final class FolderIconPicker: NSView {
-  /// Arc's set, in Arc's order (filled symbols); any this macOS lacks drop out.
+  /// Filled symbols; any this macOS lacks drop out.
   static let symbols: [String] = [
     "star.fill", "bookmark.fill", "heart.fill", "bolt.fill", "triangle.fill", "asterisk", "bell.fill", "lightbulb.fill",
     "bubble.left.fill", "person.2.fill", "wrench.and.screwdriver.fill", "oval.fill", "circle.fill", "moon.fill",
@@ -23,7 +22,6 @@ final class FolderIconPicker: NSView {
 
   /// A symbol picked ("sf:<name>"), or nil from the trash button.
   var onPick: ((String?) -> Void)?
-  /// Asks its panel to close.
   var requestClose: (() -> Void)?
   private(set) var chosen: String?
   private let title = NSTextField(labelWithString: "Icon")
@@ -39,7 +37,7 @@ final class FolderIconPicker: NSView {
     selection.cornerRadius = 9
     selection.cornerCurve = .continuous
     layer?.addSublayer(selection)
-    // Panels' titles: 13 pt semibold grey (as Downloads').
+    // Panels' titles: 13 pt semibold grey.
     title.font = .systemFont(ofSize: 13, weight: .semibold)
     title.textColor = .secondaryLabelColor
     title.alignment = .center
@@ -109,7 +107,6 @@ final class FolderIconPicker: NSView {
 
   // MARK: Closing
 
-  /// Closes its panel, once.
   func close() {
     guard !closing else { return }
     closing = true
@@ -124,7 +121,6 @@ final class FolderIconPicker: NSView {
   @objc private func choose(_ sender: NSButton) { pick(sender.identifier?.rawValue) }
   @objc private func clear() { pick(nil) }
 
-  /// What a click on a symbol (or the trash button, nil) does. For tests too.
   func pick(_ icon: String?) {
     guard !closing else { return }
     chosen = icon
@@ -135,7 +131,7 @@ final class FolderIconPicker: NSView {
 
   // MARK: Tests
 
-  /// Panels shown and closed with animation, for checks (record app-side; the springs are too quick to poll).
+  /// Panels shown and closed with animation, recorded app-side (the springs are too quick to poll).
   static var animations = 0
 
   var debug: [String: Any] {

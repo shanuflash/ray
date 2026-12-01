@@ -1,17 +1,16 @@
 import AppKit
 import UniformTypeIdentifiers
 
-// Settings › Passwords: the engine's saved passwords (`ac_passwords_*`, engine/chromium/src/chrome/browser/ray/
-// ac_passwords.cc), behind the engine's own OS re-auth (`ac_reauth.cc`: Touch ID or the login password).
-//
-// Locked until Unlock (`ac_passwords_unlock`, which asks only when there are passwords); locked again when the
-// Settings window closes, after five minutes without a click or key in it, or on sleep (`SettingsDataGuard`). Unlocked:
-// the sites and usernames, searchable; a row opens its details (show and copy the password, copy the username, edit,
-// delete); Add…; sites set to "never save". Showing, copying, editing and exporting go through the engine, which asks
-// again once its five-minute validity has passed (exporting always asks). A shown password lives only in its label and
-// in `revealed` until the row closes or the pane locks; a copied one is marked concealed and cleared after two minutes.
-// Passwords go to the engine through `EngineCalls.callWithSecret` (`SecretJSON`), never in a log, the state log
-// (counts only) or a test command line (fixtures by index, `SettingsFixtures`).
+// Settings › Passwords: the engine's saved passwords (`ac_passwords_*`), behind the engine's own OS re-auth (Touch ID
+// or the login password).
+// 
+// Locked until Unlock; locked again when the Settings window closes, after five minutes without a click or key in it, or
+// on sleep (`SettingsDataGuard`). Unlocked: the sites and usernames, searchable; a row opens its details; Add…; sites
+// set to "never save". Showing, copying, editing and exporting go through the engine, which asks again once its
+// five-minute validity has passed (exporting always asks). A shown password lives only in its label and in `revealed`
+// until the row closes or the pane locks; a copied one is marked concealed and cleared after two minutes. Passwords go
+// to the engine through `EngineCalls.callWithSecret` (`SecretJSON`), never in a log, the state log or a test command
+// line (fixtures by index).
 
 extension SettingGroup {
   static let passwordsSaving = SettingGroup(id: "passwordsSaving", title: "Saving and filling")
@@ -19,7 +18,7 @@ extension SettingGroup {
 
 extension AnySettingKey {
   /// Chrome's "Offer to save passwords" (`PasswordPrompts.followSetting`: Chrome's `credentials_enable_service`, and the
-  /// prompt itself). Its id says "logins": Settings.json never names passwords (the `settings-persist` check looks).
+  /// prompt itself). Its id says "logins": Settings.json never names passwords.
   static let offerToSavePasswords = SettingKey<Bool>(
     "offerToSaveLogins", default: true,
     ui: SettingUI(
@@ -28,7 +27,6 @@ extension AnySettingKey {
       keywords: ["save passwords", "fill passwords", "autofill", "sign in", "password manager"], control: .toggle))
 }
 
-/// The Passwords pane's own content: the saved passwords (locked until Unlock), then other apps and files.
 final class PasswordsPaneContent: SettingsPaneContent {
   static let shared = PasswordsPaneContent()
 
@@ -66,7 +64,6 @@ final class PasswordsPaneContent: SettingsPaneContent {
     ]
   }
 
-  /// For the state log: counts and states only, never a site, username or password.
   var debug: [String: Any] { saved.debug.merging(more.debug) { a, _ in a } }
 
   // MARK: Tests
@@ -144,14 +141,12 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
   private var exceptions: [String] = []
   private var query = ""
   private var open: Login?
-  /// The open row's password while it shows; nil the moment it hides, the row closes or the pane locks.
   private var revealed: String?
   private var addCard: SettingsCard?
   private var addForm: SettingsForm?
   private var editCard: SettingsCard?
   private var editForm: SettingsForm?
   private var busy = false
-  /// What the last action came to, for tests: a fixed word, never data.
   private(set) var last = ""
 
   override var isFlipped: Bool { true }
@@ -250,7 +245,6 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     return SettingsCard(lines)
   }
 
-  /// "accounts.example.com" for "https://accounts.example.com" (its port too); anything else as it is.
   static func host(of origin: String) -> String {
     guard let components = URLComponents(string: origin), let host = components.host, !host.isEmpty else { return origin }
     return host + (components.port.map { ":\($0)" } ?? "")
@@ -258,7 +252,6 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
 
   // MARK: Unlocking
 
-  /// Unlock: the engine asks for Touch ID or the login password (not when there are no passwords yet).
   func pressUnlock() -> Bool {
     guard locked, !busy, let profile else { return false }
     guard settingsReauthAllowed else {
@@ -283,7 +276,6 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     return true
   }
 
-  /// Forgets everything shown: the list, any password, what the forms held.
   func lock() {
     guard !locked || addCard != nil || revealed != nil else { return }
     locked = true
@@ -336,7 +328,6 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     settingsDataChanged("passwords")
   }
 
-  /// The open row's details or editor, as the list shows it.
   private var openCard: NSView? {
     guard open != nil else { return nil }
     let views = stack.items.map(\.view)
@@ -344,7 +335,6 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     return views[row + 1]
   }
 
-  /// `cancelAdding`: an Add form open goes too (its Cancel).
   func closeRow(cancelAdding: Bool = false) {
     endEditing()
     if cancelAdding { endAdding() }
@@ -354,7 +344,6 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     settingsDataChanged("passwords")
   }
 
-  /// For tests: opens the n-th row shown.
   func openRow(_ index: Int) -> Bool {
     let list = shown
     guard !locked, list.indices.contains(index) else { return false }
@@ -375,8 +364,8 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     render()
   }
 
-  /// Show or hide the open row's password. Showing asks the engine, which asks for Touch ID again once its validity
-  /// has run out.
+  /// Show or hide the open row's password. Showing asks the engine, which asks for Touch ID again once its validity has run
+  /// out.
   func pressReveal() -> Bool {
     guard let login = open, !busy, let profile else { return false }
     SettingsDataGuard.shared.touch()
@@ -408,13 +397,11 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     return true
   }
 
-  /// For tests: whether the shown password is the fixture's, never the password itself.
   func revealedMatches(_ expected: String) -> String {
     guard let revealed else { return "hidden" }
     return revealed == expected ? "match" : "no match"
   }
 
-  /// Copy the username, or the password (asked of the engine, concealed, cleared after two minutes).
   func pressCopy(password: Bool) -> Bool {
     guard let login = open, let profile else { return false }
     SettingsDataGuard.shared.touch()
@@ -486,7 +473,6 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     addCard = nil
   }
 
-  /// The website as the engine keeps it: scheme, host and port ("example.com/login" is "https://example.com").
   static func origin(typed text: String) -> String? {
     var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.isEmpty, !text.contains(" ") else { return nil }
@@ -532,7 +518,6 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     }
   }
 
-  /// For tests: Add…, the fixture typed into the form, Save.
   func addFixture(_ login: [String: Any]) -> Bool {
     guard !locked else { return false }
     startAdding()
@@ -577,8 +562,8 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     editCard = nil
   }
 
-  /// The engine asks for Touch ID again (once its validity has run out), then changes the username and, when one was
-  /// typed, the password.
+  /// The engine asks for Touch ID again (once its validity has run out), then changes the username and, when one was typed,
+  /// the password.
   private func saveEditing() {
     guard let login = open, let form = editForm, let profile, !busy else { return }
     SettingsDataGuard.shared.touch()
@@ -612,7 +597,6 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     }
   }
 
-  /// For tests: Edit, the fixture's username and password typed, Save.
   func editFixture(_ login: [String: Any]) -> Bool {
     guard open != nil else { return false }
     startEditing()
@@ -643,14 +627,12 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
     return true
   }
 
-  /// A site out of "Never saved": Ray may offer to save its passwords again.
   private func allow(_ origin: String) {
     guard let profile else { return }
     SettingsDataGuard.shared.touch()
     EngineCalls.call("ac_passwords_allow", profile: profile, args: ["origin": origin]) { [weak self] _ in self?.load() }
   }
 
-  /// Reloads the list if it shows (passwords imported from a file).
   func reloadIfUnlocked() {
     if !locked { load() }
   }
@@ -668,7 +650,6 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
   }
 }
 
-/// "Passwords are locked" with Unlock, where the list goes.
 private final class PasswordsLockedView: NSView, SettingsSizing {
   private let icon = NSImageView()
   private let title = settingsLabel("Passwords are locked", size: 15, weight: .medium)
@@ -711,12 +692,10 @@ private final class PasswordsLockedView: NSView, SettingsSizing {
 
 // MARK: Other apps and files
 
-/// Password manager apps (a note), then import from a CSV file and export to one.
 final class PasswordsMoreView: NSView, SettingsSizing {
   private let stack = SettingsStack()
   private var importStatus: String?
   private var exportStatus: String?
-  /// For tests: what the last export and import came to (`succeeded`, `reauthFailed`…; counts).
   private var exportResult = ""
   private var importResult: [String: Int] = [:]
   private var importing = false
@@ -738,8 +717,8 @@ final class PasswordsMoreView: NSView, SettingsSizing {
     stack.frame = bounds
   }
 
-  /// 1Password's helper checks the browser's code signature and only trusts one added in its Settings › Browser,
-  /// from Applications (its sandbox reads apps only there): Ardia's finding, docs/dia-feature-parity.md.
+  /// 1Password's helper checks the browser's code signature and only trusts one added in its Settings › Browser, from
+  /// Applications (its sandbox reads apps only there).
   static var managerNote: String {
     let apps = "Extensions from 1Password, Bitwarden, KeePassXC and Proton Pass connect to their Mac apps."
     let folder = Bundle.main.bundleURL.deletingLastPathComponent().path
@@ -769,7 +748,6 @@ final class PasswordsMoreView: NSView, SettingsSizing {
   // MARK: Export
 
   /// Export…: a warning first, then where to save it, then the engine asks for Touch ID (every time) and writes it.
-  /// `testPath` (tests) stands for the save panel's answer.
   func pressExport(testPath: String?) -> Bool {
     guard window != nil else { return false }
     SettingsConfirm.ask(
@@ -841,9 +819,8 @@ final class PasswordsMoreView: NSView, SettingsSizing {
   /// Chrome's limit for one file (`kMaxPasswordsPerCSVFile`).
   static let importLimit = 3000
 
-  /// Reads the file off the main thread (the importer's `PasswordsCSV`: Chrome's, Safari's, Firefox's, 1Password's and
-  /// Bitwarden's columns), then saves each login through `ac_passwords_add`, one at a time, as File › Import does.
-  /// A login already saved counts as there.
+  /// Reads the file off the main thread (the importer's `PasswordsCSV`), then saves each login through `ac_passwords_add`,
+  /// one at a time. A login already saved counts as there.
   func importCSV(_ url: URL) {
     guard !importing else { return }
     importing = true
@@ -861,8 +838,8 @@ final class PasswordsMoreView: NSView, SettingsSizing {
           self.finishImport(status: "That file has more than \(Self.importLimit.formatted()) passwords, more than Ray imports at once.",
                             saved: 0, existing: 0, skipped: credentials.count)
         case .success(let credentials):
-          // The logins already saved, by origin and username: the engine answers a login saved with the same
-          // password as a fresh save (since 0.10.0's engine), so only this list tells the two apart.
+          // The logins already saved, by origin and username: the engine answers a login saved with the same password as a
+          // fresh save, so only this list tells the two apart.
           guard let profile = settingsDataProfile else {
             return self.save(credentials, from: 0, saved: 0, existing: 0, skipped: 0)
           }
@@ -877,7 +854,6 @@ final class PasswordsMoreView: NSView, SettingsSizing {
     }
   }
 
-  /// The logins saved when an import started (and those it saved since), as `importKey`s.
   private var importKnown: Set<String> = []
 
   private static func importKey(_ origin: String, _ username: String) -> String { origin + "\n" + username }

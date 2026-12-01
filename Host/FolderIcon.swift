@@ -3,8 +3,7 @@ import AppKit
 /// A folder's look: its colour (one of Chrome's tab group colours, or none) and its icon (an SF Symbol or an emoji),
 /// the same for pinned and Today folders. Saved in Sidebar.json as plain strings; anything unknown reads as none.
 enum FolderLook {
-  /// Chrome's tab group colours minus grey, in Chrome's order. A folder's colour is one of these or nil (none, which
-  /// is Chrome's grey).
+  /// Chrome's tab group colours minus grey, in Chrome's order. A folder's colour is one of these or nil (Chrome's grey).
   static let colors = ["blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"]
 
   private static let hex: [String: UInt32] = [
@@ -17,12 +16,10 @@ enum FolderLook {
             blue: CGFloat(value & 0xFF) / 255, alpha: 1)
   }
 
-  /// No colour: a neutral grey that reads on both the light and the dark sidebar.
   static let noColor = NSColor(name: nil) {
     $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? srgb(0x9A9AA1) : srgb(0x8E8E93)
   }
 
-  /// The colour's name if it's one of `colors`, else nil.
   static func valid(_ name: String?) -> String? {
     name.flatMap { colors.contains($0) ? $0 : nil }
   }
@@ -45,13 +42,11 @@ enum FolderLook {
     return colors.first { (counts[$0] ?? 0) == fewest } ?? colors[0]
   }
 
-  /// The colour menu's item title.
   static func title(_ name: String?) -> String {
     guard let name = valid(name) else { return "None" }
     return name.prefix(1).uppercased() + name.dropFirst()
   }
 
-  /// A colour's dot for menu items; none is a ring with a slash through it.
   static func swatch(_ name: String?, size: CGFloat = 12) -> NSImage {
     let known = valid(name)
     let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
@@ -67,7 +62,6 @@ enum FolderLook {
     return image
   }
 
-  /// The "none" swatch: a thin ring with a slash from its top right to its bottom left.
   static func drawNone(in rect: NSRect, color: NSColor) {
     let width = max(1, rect.width / 12)
     color.setStroke()
@@ -87,14 +81,13 @@ enum FolderLook {
   /// An SF Symbol icon is saved as "sf:<name>"; anything else is an emoji.
   static let symbolPrefix = "sf:"
 
-  /// The SF Symbol's name for an "sf:" icon, else nil.
   static func symbolName(_ icon: String?) -> String? {
     guard let icon, icon.hasPrefix(symbolPrefix) else { return nil }
     return String(icon.dropFirst(symbolPrefix.count))
   }
 
-  /// Whether a string is one emoji: one grapheme, shown as emoji by default or asked to be by U+FE0F, at most 16
-  /// UTF-8 bytes (a family or a flag fits; a paragraph of joiners doesn't).
+  /// Whether a string is one emoji: one grapheme, shown as emoji by default or asked to be by U+FE0F, at most 16 UTF-8
+  /// bytes (a family or a flag fits; a paragraph of joiners doesn't).
   static func isEmoji(_ s: String) -> Bool {
     guard s.utf8.count <= 16, s.count == 1, let character = s.first else { return false }
     let scalars = character.unicodeScalars
@@ -102,7 +95,7 @@ enum FolderLook {
       || scalars.contains { $0.value == 0xFE0F } && scalars.contains { $0.properties.isEmoji }
   }
 
-  /// A saved icon Ray can draw: "sf:" plus a symbol macOS has, or one emoji. Anything else is drawn as none.
+  /// A saved icon Ray can draw: "sf:" plus a symbol macOS has, or one emoji.
   static func isValidIcon(_ s: String?) -> Bool {
     guard let s, !s.isEmpty else { return false }
     if let name = symbolName(s) {
@@ -111,11 +104,10 @@ enum FolderLook {
     return isEmoji(s)
   }
 
-  /// The icon if it's valid, else nil.
   static func validIcon(_ s: String?) -> String? { isValidIcon(s) ? s : nil }
 
-  /// An SF Symbol drawn in one colour. The colour resolves when the image draws, so draw it at once (it isn't cached
-  /// per appearance).
+  /// An SF Symbol drawn in one colour. The colour resolves when the image draws, so draw it at once (it isn't cached per
+  /// appearance).
   static func symbolImage(_ name: String, size: CGFloat, weight: NSFont.Weight, color: NSColor) -> NSImage? {
     let config = NSImage.SymbolConfiguration(pointSize: size, weight: weight)
     guard let base = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config)
@@ -128,8 +120,8 @@ enum FolderLook {
     }
   }
 
-  /// A tab's own icon (Change Icon… on a tab or favorite), drawn in place of its favicon: a symbol as a template, so
-  /// it takes the row's text colour in either appearance, or an emoji. Nil for none or anything Ray can't draw.
+  /// A tab's own icon, drawn in place of its favicon: a symbol as a template, so it takes the row's text colour in either
+  /// appearance, or an emoji. Nil for none or anything Ray can't draw.
   static func tabIcon(_ icon: String?) -> NSImage? {
     guard let icon = validIcon(icon) else { return nil }
     if let name = symbolName(icon) {
@@ -149,22 +141,21 @@ enum FolderLook {
 
 // MARK: Folder icon
 
-/// A folder's icon in the sidebar, 20 × 18 pt (taller than the first mock's 18 × 16, which read squat): a back panel with a tab, two sheets of paper and a front flap in the
+/// A folder's icon in the sidebar, 20 × 18 pt: a back panel with a tab, two sheets of paper and a front flap in the
 /// folder's colour (an optional symbol or emoji on it), all CALayers. Opening, the sheets rise out of it fanning apart
 /// and the flap leans back on a spring; hover lifts the sheets a touch; a tab dragged over opens it wider and pulses it.
 /// Not flipped: the layers are y-up, and the flap hinges at its bottom edge. Clicks go to the row under it.
 final class FolderIconView: NSView {
   static let size = NSSize(width: 20, height: 18)
-  /// The body below its tab (y 0…15.2): what the eye centres. The icon centres this on its frame, to the half point,
-  /// and the tab rises above it, as Finder's folders sit; centring the whole art read 1.5 pt low.
+  /// The body below its tab (y 0…15.2): what the eye centres. The icon centres this on its frame, to the half point, and
+  /// the tab rises above it, as Finder's folders sit; centring the whole art read 1.5 pt low.
   static let bodyHeight: CGFloat = 15.2
   private static let opticalLift = ((size.height - bodyHeight) / 2 * 2).rounded() / 2
-  /// Springs added since launch, for checks (recorded app-side, not polled).
   static var springsStarted = 0
 
   private let root = CALayer()
   private let back = CAShapeLayer()
-  /// The sheet in front (white) and the one behind it (a little grey), as the mock's `.paper` and `.paper.p2`.
+  /// The sheet in front (white) and the one behind it (a little grey).
   private let paper1 = CALayer()
   private let paper2 = CALayer()
   /// The flap's hinge: carries the transform and the shadow; the gradient, its top highlight and the glyph ride on it.
@@ -207,7 +198,7 @@ final class FolderIconView: NSView {
     CATransaction.commit()
   }
 
-  /// The layers at the mock's geometry scaled to 20 × 18 with a taller body and flap, turned y-up.
+  /// The layers at 20 × 18 with a taller body and flap, turned y-up.
   private func build() {
     quietly {
       root.bounds = CGRect(origin: .zero, size: Self.size)
@@ -256,7 +247,7 @@ final class FolderIconView: NSView {
       flap.addSublayer(highlight)
       front.addSublayer(flap)
 
-      // Centred on the flap, 0.3 pt low, as the mock's glyph.
+      // Centred on the flap, 0.3 pt low.
       symbol.position = CGPoint(x: 10, y: 6.5 - 0.3)
       front.addSublayer(symbol)
       emoji.alignmentMode = .center
@@ -267,7 +258,6 @@ final class FolderIconView: NSView {
     }
   }
 
-  /// The flap's outline: 2.2 pt corners on top, 2.6 pt at the bottom.
   private static func flapPath(_ size: CGSize) -> CGPath {
     let path = CGMutablePath()
     let w = size.width, h = size.height
@@ -287,7 +277,6 @@ final class FolderIconView: NSView {
 
   // MARK: Look
 
-  /// Shows a folder's colour and icon (unknown ones as none).
   private var hasLook = false
 
   func show(color: String?, icon: String?) {
@@ -325,18 +314,16 @@ final class FolderIconView: NSView {
     return (c.redComponent, c.greenComponent, c.blueComponent)
   }
 
-  /// `a` moved `amount` of the way toward `b`.
   private static func mix(_ a: (r: CGFloat, g: CGFloat, b: CGFloat), toward b: CGFloat, _ amount: CGFloat) -> CGColor {
     CGColor(srgbRed: a.r + (b - a.r) * amount, green: a.g + (b - a.g) * amount, blue: a.b + (b - a.b) * amount, alpha: 1)
   }
 
-  /// Resolves every colour against this view's appearance and redraws the glyph.
   private func applyLook() {
     let scale = self.scale
     effectiveAppearance.performAsCurrentDrawingAppearance {
       let base = FolderLook.color(colorName)
       let rgb = Self.rgb(base)
-      // White on the flap as in the mock; black only where white would wash out (yellow, a very light colour).
+      // White on the flap; black only where white would wash out (yellow, a very light colour).
       let luminance = 0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b
       let ink: NSColor = luminance > 0.65 ? .black : .white
       quietly {
@@ -382,8 +369,8 @@ final class FolderIconView: NSView {
     pose(animated: animated)
   }
 
-  /// A skew as CSS's `translateX(dx) skewX(degrees)` (y-down) in our y-up layers: a negative CSS angle leans the top
-  /// edge right, about the flap's bottom edge.
+  /// A skew as CSS's `translateX(dx) skewX(degrees)` (y-down) in y-up layers: a negative CSS angle leans the top edge
+  /// right, about the flap's bottom edge.
   private static func lean(_ cssDegrees: CGFloat, dx: CGFloat = 0) -> CATransform3D {
     let c = tan(-cssDegrees * .pi / 180)
     return CATransform3DMakeAffineTransform(CGAffineTransform(a: 1, b: 0, c: c, d: 1, tx: dx, ty: 0))
@@ -394,7 +381,7 @@ final class FolderIconView: NSView {
     CATransform3DRotate(CATransform3DMakeTranslation(0, -cssY, 0), -cssDegrees * .pi / 180, 0, 0, 1)
   }
 
-  /// The mock's values per state: drop target over open over hovered (closed only) over closed.
+  /// Per state: drop target over open over hovered (closed only) over closed.
   private var targets: (front: CATransform3D, paper1: CATransform3D, paper2: CATransform3D) {
     if isDropTarget { return (Self.lean(-18, dx: 1.5), Self.lift(-5, rotate: -8), Self.lift(-4, rotate: 10)) }
     if isOpen { return (Self.lean(-13, dx: 1), Self.lift(-3.5, rotate: -5), Self.lift(-2.5, rotate: 7)) }
@@ -422,7 +409,6 @@ final class FolderIconView: NSView {
       layer.removeAnimation(forKey: "pose")
       return
     }
-    // About cubic-bezier(.3, 1.45, .5, 1) over 0.34 s: ~10% overshoot, settled in ~0.35 s.
     let spring = CASpringAnimation(keyPath: "transform")
     spring.mass = 1
     spring.stiffness = 380
@@ -438,7 +424,6 @@ final class FolderIconView: NSView {
     Self.springsStarted += 1
   }
 
-  /// The drop target's nudge: the whole icon breathes 1 → 1.08 and back while a tab is over it.
   private func pulse(_ on: Bool) {
     guard on else {
       root.removeAnimation(forKey: "pulse")
@@ -455,14 +440,12 @@ final class FolderIconView: NSView {
     root.add(nudge, forKey: "pulse")
   }
 
-  /// For checks: what the icon shows and does.
   var debug: [String: Any] {
     [
       "color": colorName ?? NSNull(), "icon": icon ?? NSNull(), "open": isOpen, "hovered": isHovered,
     ]
   }
 
-  /// For tests: the body's middle (tab left out) in this view's coordinates.
   var bodyCenter: CGPoint {
     CGPoint(x: bounds.midX, y: root.position.y - Self.size.height / 2 + Self.bodyHeight / 2)
   }

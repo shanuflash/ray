@@ -1,9 +1,8 @@
 import AppKit
 
-// A tab whose page crashed (`rendererGone`): Ray's own view in the page's place, "This page crashed" with Reload
-// (docs/mocks/page-prompts.html, look A); Return does nothing, as in Ray's other page prompts. Out of memory and a second crash within 10 s (Chrome's rule) get their own
-// words. A tab that lost its page while it wasn't shown (macOS short of memory, say) reloads when it's next shown, as
-// Crest does and as a sleeping tab would, with no view.
+// A tab whose page crashed (`rendererGone`): Ray's own view in the page's place, "This page crashed" with Reload.
+// Return does nothing, as in Ray's other page prompts. Out of memory and a second crash within 10 s (Chrome's rule)
+// get their own words. A tab that lost its page while it wasn't shown reloads when it's next shown.
 
 final class CrashedPages {
   struct Crash {
@@ -11,16 +10,12 @@ final class CrashedPages {
     let status: String
     let code: Int
     let at: Date
-    /// A second crash within 10 s of the last.
     let again: Bool
   }
 
   private weak var controller: BrowserWindowController?
-  /// Tabs whose page is gone, shown with the view.
   private var crashed: [ObjectIdentifier: (tab: RayCoreTab?, crash: Crash)] = [:]
-  /// When each tab's page last crashed, for "keeps crashing".
   private var lastCrash: [ObjectIdentifier: Date] = [:]
-  /// Tabs that lost their page while hidden: they reload when shown.
   private var reloadOnShow: Set<ObjectIdentifier> = []
   private(set) var view: CrashedPageView?
   private(set) var last: [String: Any]?
@@ -46,7 +41,6 @@ final class CrashedPages {
     update()
   }
 
-  /// A load started in the tab (Reload, a new address): its page is back.
   func loading(_ tab: RayCoreTab) {
     guard tab.loading else { return }
     let key = ObjectIdentifier(tab)
@@ -55,7 +49,6 @@ final class CrashedPages {
     update()
   }
 
-  /// Tabs switched: the view follows the active tab; one that lost its page in the background reloads now.
   func tabSwitched() {
     if let tab = controller?.activeTab, reloadOnShow.remove(ObjectIdentifier(tab)) != nil {
       tab.reload()
@@ -96,7 +89,6 @@ final class CrashedPages {
     return ["shown": shown, "waitingToReload": reloadOnShow.count, "last": last ?? NSNull()]
   }
 
-  /// `crashed reload`: Reload, as a click.
   func test(_ argument: String) -> String {
     guard argument == "reload" else { return "usage: crashed reload" }
     guard let view, view.superview != nil else { return "no crashed page" }
@@ -105,7 +97,6 @@ final class CrashedPages {
   }
 }
 
-/// The crashed page's view: a page with nothing but a glyph, a title, a grey line and Reload, in the card colour.
 final class CrashedPageView: NSView {
   let title = NSTextField(labelWithString: "")
   let message = NSTextField(labelWithString: "")

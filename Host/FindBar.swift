@@ -5,8 +5,8 @@ protocol FindBarDelegate: AnyObject {
   func findBarClose(_ bar: FindBarView)
 }
 
-/// Find in page (⌘F): a small bar floating at the top right of the page, as in Arc, on the panels' surface (glass or
-/// solid). Return / ⌘G go to the next match, ⇧Return / ⇧⌘G to the previous one, Escape closes.
+/// Find in page (⌘F): a small bar floating at the top right of the page, on the panels' surface. Return / ⌘G go to the
+/// next match, ⇧Return / ⇧⌘G to the previous one, Escape closes.
 final class FindBarView: NSView, NSTextFieldDelegate {
   static let size = NSSize(width: 320, height: 40)
 
@@ -50,7 +50,6 @@ final class FindBarView: NSView, NSTextFieldDelegate {
 
   override var mouseDownCanMoveWindow: Bool { false }
 
-  /// In from just above on the panels' spring, fading in (Reduce Motion: only the fade).
   func animateIn() {
     guard let layer else { return }
     if !Panels.reduceMotion {

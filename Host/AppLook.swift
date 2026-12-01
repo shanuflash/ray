@@ -1,14 +1,10 @@
 import AppKit
 
 /// Settings › Appearance's app-wide looks, applied once the engine has started and again on every change.
-/// - Light or dark: `NSApp.appearance` (nil follows macOS). Every window, view and layer of Ray's own takes it the way
-///   it takes a macOS switch (`viewDidChangeEffectiveAppearance`); private windows stay dark (their own appearance).
-///   Chromium reads `NSApp.effectiveAppearance` for the browser's colour mode, so pages' `prefers-color-scheme`
-///   follows too, as Chrome's pages follow its Light/Dark mode (and Ardia's follow its Appearance Theme); how a page
-///   looks in it is the page's own choice.
-/// - Scroll bars: `NSScroller.preferredScrollerStyle`, answered as overlay (When scrolling) or legacy (Always), and
-///   macOS's own answer for Automatic. Chromium's OS settings provider reads it for every page and listens for the
-///   change notice, so open pages switch at once with no engine change (Ardia's Thin scroll bars do the same).
+/// - Light or dark: `NSApp.appearance` (nil follows macOS). Private windows stay dark. Chromium reads
+///   `NSApp.effectiveAppearance` for the browser's colour mode, so pages' `prefers-color-scheme` follows too.
+/// - Scroll bars: `NSScroller.preferredScrollerStyle`, answered as overlay or legacy, or macOS's own for Automatic.
+///   Chromium's OS settings provider listens for the change notice, so open pages switch at once.
 enum AppLook {
   private static var observation: SettingsObservation?
 
@@ -33,8 +29,7 @@ enum AppLook {
     ScrollerStyle.set(scrollers)
   }
 
-  /// For the state log: the app's appearance as set (`auto` when it follows macOS) and as it is, and the scroller
-  /// style pages are told.
+  /// For the state log: the app's appearance as set (`auto` when it follows macOS) and as it is, and the scroller style.
   static var debug: [String: Any] {
     let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
     return [

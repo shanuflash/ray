@@ -2,8 +2,7 @@ import AppKit
 import QuartzCore
 
 /// The sidebar's width: dragged at its edge (`SidebarResizeHandle`), one for every window and remembered in
-/// Settings.json (`RaySettings.sidebarWidth`). Owner's pick of `docs/mocks/sidebar-resize.html` (2026-11-12): Arc's
-/// look, nothing drawn and only the cursor changing, with Ardia's rubber band at the limits.
+/// Settings.json (`RaySettings.sidebarWidth`). Nothing is drawn; rubber band at the limits after Ardia's `useResizeDrag.ts`.
 enum SidebarWidth {
   static let standard = SidebarView.width
   /// Under this the top row's buttons meet: the sidebar button ends at 120, back begins 110 from the right edge.
@@ -11,7 +10,7 @@ enum SidebarWidth {
   static let maximum: CGFloat = 480
   /// What the page always keeps, so a narrow window lowers the maximum (never under the minimum).
   static let pageMinimum: CGFloat = 400
-  /// Ardia's rubber band (`useResizeDrag.ts`): at most 36 pt past a limit, approached over about 90 pt of pulling.
+  /// Rubber band: at most 36 pt past a limit, approached over about 90 pt of pulling.
   static let band: CGFloat = 36
   static let bandScale: CGFloat = 90
 
@@ -58,11 +57,9 @@ final class SidebarResizeHandle: NSView {
   static let outside: CGFloat = 2
 
   var onBegin: (() -> Void)?
-  /// How far the pointer is from where it pressed.
   var onDrag: ((CGFloat) -> Void)?
   var onEnd: (() -> Void)?
   var onDoubleClick: (() -> Void)?
-  /// Scrolling over the strip scrolls what's under it (the sidebar's list).
   var onScroll: ((NSEvent) -> Void)?
   private var pressX: CGFloat?
   private var area: NSTrackingArea?
@@ -107,7 +104,7 @@ final class SidebarResizeHandle: NSView {
 
   override func scrollWheel(with event: NSEvent) { onScroll?(event) }
 
-  // What the mouse does, and tests do through `sidebarwidth`.
+  // What the mouse does.
 
   func press(at x: CGFloat) {
     guard pressX == nil else { return }
@@ -130,7 +127,7 @@ final class SidebarResizeHandle: NSView {
 }
 
 #if RAY_TEST_HOOKS
-/// For tests: the edge moved one step per display frame, as a drag does, timing each step's layout and the frames.
+/// The edge moved one step per display frame, as a drag does, timing each step's layout and the frames.
 final class SidebarResizeSweep: NSObject {
   private var link: CADisplayLink?
   private var frame = 0

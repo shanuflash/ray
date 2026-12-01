@@ -1,27 +1,20 @@
 import AppKit
 
-/// Links and files other apps hand Ray: a link clicked in Mail or Slack once Ray is the default browser, an HTML or
-/// PDF file opened with Ray in Finder, `open -a Ray <url>`. Each opens as a new Today tab in the normal window, never
-/// a private one (Chrome, Arc and Ardia agree), and the last one is active; with Settings › General › Open links from
-/// other apps in Little Ray on (the default, Arc's), each link opens in a Little Ray instead (`LittleRay.swift`).
-///
-/// What's taken goes through AddressInput: links only as http(s) (`link(fromOtherApp:)`), files only from a document
-/// open (Finder's, never a `file:` link) and only real local files of the declared types (`document(fromOtherApp:)`).
+/// Links and files other apps hand Ray (Mail, Slack, `open -a Ray`). Each opens as a new Today tab in the normal window,
+/// the last one active, or in a Little Ray while that setting is on. Everything goes through AddressInput: links only as
+/// http(s), files only from a document open (never a `file:` link) and only real local files of the declared types.
 enum LinksFromApps {
-  /// Opens that came in before the first window: on a launch by a link or file, AppKit delivers its open event
-  /// after the engine has started (the engine's start runs on the main loop first) and before it finishes launching.
+  /// Opens that came in before the first window: on a launch by a link, AppKit delivers its open event after the engine
+  /// has started and before it finishes launching.
   private static var pending: [String] = []
   /// The first window is open: opens go straight to a window.
   private static var started = false
   private static var appKitFinished = false
-  /// The engine's start, waiting for AppKit's launch to finish (`whenLaunched`).
   private static var waiting: (([String]) -> Void)?
   private static var engineStartedAt: TimeInterval = 0
 
-  /// Before the engine runs (main.swift). AppKit hands the launch's open event to the handlers in place once it has
-  /// posted willFinishLaunching (Apple's documented point for installing them). AppKit's own handlers never reached
-  /// `application(_:open:)` in Ray, not even with the delegate set here (NSApp's delegate is otherwise only Ray's
-  /// once the engine has started), so Ray takes GetURL and Open Documents itself, from here on. Chrome's own
+  /// Before the engine runs. AppKit's own handlers never reached `application(_:open:)` in Ray, even with the delegate
+  /// set here, so Ray takes GetURL and Open Documents itself once willFinishLaunching has posted. Chrome's
   /// AppController, which would otherwise take them, never exists in Ray.
   static func install() {
     NotificationCenter.default.addObserver(
@@ -38,9 +31,8 @@ enum LinksFromApps {
     }
   }
 
-  /// The engine has started: `open` makes the first window, with the links and files that launched Ray, once AppKit
-  /// has delivered the launch's open event (it has once its launch finishes). A deadline keeps a launch whose finish
-  /// never comes from waiting for good.
+  /// The engine has started: makes the first window with the links and files that launched Ray, once AppKit has
+  /// delivered the launch's open event. A deadline keeps a launch whose finish never comes from waiting for good.
   static func whenLaunched(_ open: @escaping ([String]) -> Void) {
     engineStartedAt = ProcessInfo.processInfo.systemUptime
     waiting = open
@@ -72,9 +64,8 @@ enum LinksFromApps {
       forEventClass: AEEventClass(kCoreEventClass), andEventID: AEEventID(kAEOpenDocuments))
   }
 
-  /// `documents`: the open is a document open (Finder, the Dock icon, `open -a Ray <file>`), the one way a file
-  /// gets in. A `file:` URL sent as a link is refused, as Ray doesn't claim the `file` scheme. `sent`: how many the
-  /// event carried, counting any that weren't URLs at all.
+  /// `documents`: the open is a document open (Finder, Dock icon), the one way a file gets in; a `file:` URL sent as a
+  /// link is refused. `sent`: how many the event carried, counting any that weren't URLs.
   static func receive(_ urls: [URL], documents: Bool, sent: Int? = nil) {
     let accepted = urls.compactMap { url in
       url.isFileURL ? (documents ? AddressInput.document(fromOtherApp: url) : nil) : AddressInput.link(fromOtherApp: url)
@@ -84,8 +75,7 @@ enum LinksFromApps {
       + (documents ? "documents" : "links") + (started ? "" : ", queued"))
     guard !accepted.isEmpty else { return }
     guard started else { return pending += accepted }
-    // Settings › General › Open links from other apps in Little Ray: each link a quick look of its own (LittleRay.swift).
-    // Files, and the links that launch Ray, still open as Today tabs.
+    // Little Ray setting: each link a quick look of its own. Files and the launch's links still open as Today tabs.
     if !documents, RaySettings.shared[.littleRayLinks] {
       accepted.forEach { LittleRay.open($0) }
       return
@@ -94,8 +84,7 @@ enum LinksFromApps {
   }
 }
 
-/// The Apple Events macOS sends for "open this link" (GetURL, one URL as text) and "open these files" (Open
-/// Documents, a list of files: Finder, the Dock icon, `open -a Ray <file>`).
+/// The Apple Events macOS sends for "open this link" (GetURL) and "open these files" (Open Documents).
 private final class OpenEvents: NSObject {
   static let shared = OpenEvents()
 
@@ -113,20 +102,19 @@ private final class OpenEvents: NSObject {
 }
 
 extension AppController {
-  /// Opens AppKit hands the delegate itself rather than through Ray's handlers above; the event behind them, if any,
-  /// says whether they are documents.
+  /// Opens AppKit hands the delegate itself rather than through Ray's handlers; the event behind them, if any, says
+  /// whether they are documents.
   func application(_ application: NSApplication, open urls: [URL]) {
     let event = NSAppleEventManager.shared().currentAppleEvent
     let documents = event?.eventClass == AEEventClass(kCoreEventClass) && event?.eventID == AEEventID(kAEOpenDocuments)
     LinksFromApps.receive(urls, documents: documents)
   }
 
-  /// Ray has no untitled documents: the document types it declares are for viewing, so AppKit never asks the
-  /// document controller for a new one at launch or on a Dock click.
+  /// Ray has no untitled documents, so AppKit never asks for a new one at launch or on a Dock click.
   func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }
 
-  /// Opens `urls` (already through AddressInput) in the normal window, brought to the front: opened again from
-  /// Sidebar.json if it was closed, never a private window even when one is in front.
+  /// Opens `urls` (already through AddressInput) in the normal window, brought to the front, reopened if closed; never a
+  /// private window.
   func openLinks(_ urls: [String], in window: BrowserWindowController? = nil) {
     guard let controller = window ?? openMainWindow(forLinks: true) else { return }
     controller.openFromOtherApps(urls)

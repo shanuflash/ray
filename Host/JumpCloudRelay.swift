@@ -2,23 +2,22 @@ import AppKit
 import Security
 
 // JumpCloud Go through Google Chrome (Settings › Passwords, `jumpCloudRelay`, off by default).
-//
+// 
 // JumpCloud Go's native helper hands its sign-in token only to browsers on its own list, checked by the code signature
-// of the process that launched it (docs/MISSING.md, Known limitations #15), so Ray can never get one. Real Google
-// Chrome can. With the setting on, a normal Ray tab that lands on JumpCloud's user login page starts Ray's own Chrome
-// instance (its own profile next to Ray's data, never the user's Chrome profile), loads JumpCloud's login page there
-// headless (no window, no Dock icon, never activated, so a full-screen Ray stays on its Space), waits for the user
-// console, then copies only jumpcloud.com cookies into Ray and reloads the tab (or, for an app's sign-in, goes on
-// to the app as the login page would). If headless Chrome hasn't signed in
-// within `headlessDeadline`, the relay starts again in a small visible Chrome window (a full-screen Ray only gets a
-// note with a button that brings Chrome forward). Chrome is driven over `--remote-debugging-pipe` (file descriptors 3 and 4, NUL-separated JSON):
-// never a port, so nothing else on the Mac can reach it. Nothing here reads the Keychain.
+// of the process that launched it, so Ray can never get one. Real Google Chrome can. With the setting on, a normal Ray
+// tab that lands on JumpCloud's user login page starts Ray's own Chrome instance (its own profile next to Ray's data,
+// never the user's Chrome profile), loads the login page there headless (no window, no Dock icon, never activated, so a
+// full-screen Ray stays on its Space), waits for the user console, then copies only jumpcloud.com cookies into Ray and
+// reloads the tab (or, for an app's sign-in, goes on to the app as the login page would). If headless Chrome hasn't
+// signed in within `headlessDeadline`, the relay starts again in a small visible Chrome window (a full-screen Ray only
+// gets a note with a button that brings Chrome forward). Chrome is driven over `--remote-debugging-pipe` (fds 3 and 4,
+// NUL-separated JSON), never a port, so nothing else on the Mac can reach it. Nothing here reads the Keychain.
 
 // MARK: Login pages
 
 enum JumpCloudLogin {
-  /// The hosts whose login page triggers a relay, and the user console Chrome signs in on for each. JumpCloud's
-  /// SAML/OIDC endpoints (sso.…) send an unsigned-in user to the console's /login with the flow in its query.
+  /// The hosts whose login page triggers a relay, and the user console Chrome signs in on for each. JumpCloud's SAML/OIDC
+  /// endpoints (sso.…) send an unsigned-in user to the console's /login with the flow in its query.
   static let hosts: [String: String] = [
     "console.jumpcloud.com": "console.jumpcloud.com",
     "console.eu.jumpcloud.com": "console.eu.jumpcloud.com",
@@ -29,24 +28,22 @@ enum JumpCloudLogin {
   /// The user login route of JumpCloud's login UI (`loginRoutes.user`); /login/admin and the rest are left alone.
   static let paths: Set<String> = ["/login", "/login/"]
 
-  /// The step-up page, when it asks for JumpCloud Go (its `durt` factor): an app's policy wants a fresh check on a
-  /// session Ray already has. Chrome answers it on the same page, with only these keys of its query.
+  /// The step-up page, when it asks for JumpCloud Go (its `durt` factor): an app's policy wants a fresh check on a session
+  /// Ray already has. Chrome answers it on the same page, with only these keys of its query.
   static let stepUpPaths: Set<String> = ["/login/stepup", "/login/stepup/"]
   static let stepUpKeys: Set<String> = ["factors", "step", "mfaType"]
 
   struct Match: Equatable {
-    /// The Ray tab's committed origin (`https://console.jumpcloud.com`).
     let origin: String
-    /// Where Chrome signs in: the console's own login page, never the app's flow (Chrome must not use up its
-    /// one-time SAML request).
+    /// Where Chrome signs in: the console's own login page, never the app's flow (Chrome must not use up its one-time SAML
+    /// request).
     let relayURL: String
     let consoleHost: String
-    /// A step-up for JumpCloud Go, not a sign-in.
     var stepUp = false
   }
 
-  /// The login page a committed navigation landed on: the host from the engine's committed origin (https, no port),
-  /// the path from the tab's address only when that address is on the same origin.
+  /// The login page a committed navigation landed on: the host from the engine's committed origin (https, no port), the
+  /// path from the tab's address only when that address is on the same origin.
   static func match(committedOrigin: String?, url: String) -> Match? {
     guard let origin = committedOrigin, let parts = URLComponents(string: origin), parts.scheme == "https",
           parts.port == nil, let host = parts.host?.lowercased(), let console = hosts[host],
@@ -67,9 +64,9 @@ enum JumpCloudLogin {
     return Match(origin: origin, relayURL: relayURL, consoleHost: console, stepUp: true)
   }
 
-  /// Where a tab goes after a step-up: walking back from its current entry through JumpCloud's own pages, the login
-  /// page that carried the app's sign-in (`continuation`, JumpCloud's pending request, which the step-up was for); else
-  /// the page before them, the app's own, whose sign-in now passes on the fresh session; else nowhere.
+  /// Where a tab goes after a step-up: walking back from its current entry through JumpCloud's own pages, the login page
+  /// that carried the app's sign-in (`continuation`, JumpCloud's pending request, which the step-up was for); else the page
+  /// before them, the app's own, whose sign-in now passes on the fresh session; else nowhere.
   enum AfterStepUp: Equatable {
     case go(String)
     case back(Int)
@@ -92,7 +89,6 @@ enum JumpCloudLogin {
     return .stay
   }
 
-  /// The relay page reached the signed-in user console.
   /// The tab's page moved on to JumpCloud's user console by itself (its script, no new document): signed in.
   static func reachedConsole(_ url: String) -> Bool {
     let path = URLComponents(string: url)?.path.lowercased() ?? ""
@@ -106,11 +102,10 @@ enum JumpCloudLogin {
     return path.hasPrefix("/userconsole") && !path.contains("login") && !(parts.fragment ?? "").lowercased().contains("login")
   }
 
-  /// Where the login page goes once signed in when it signs in for an app (`context` sso or oauth, with
-  /// `redirectTo`): JumpCloud's `ssoRedirectUrl` or `oauthRedirectUrl` (its ui-settings.json) followed by
-  /// `redirectTo`, as the login UI builds it. The page only goes there after a sign-in it did itself; loaded already
-  /// signed in, it stays on the form, so after a relay Ray goes there instead of reloading. nil for a plain login or
-  /// anything that would leave JumpCloud's own SSO or console host.
+  /// Where the login page goes once signed in when it signs in for an app (`context` sso or oauth, with `redirectTo`):
+  /// JumpCloud's `ssoRedirectUrl` or `oauthRedirectUrl` followed by `redirectTo`, as the login UI builds it. The page only
+  /// goes there after a sign-in it did itself; loaded already signed in, it stays on the form, so after a relay Ray goes
+  /// there instead of reloading. nil for a plain login or anything that would leave JumpCloud's own SSO or console host.
   static func continuation(of url: String, consoleHost: String) -> String? {
     guard consoleHost.hasPrefix("console."), let items = URLComponents(string: url)?.queryItems,
           let context = items.first(where: { $0.name == "context" })?.value,
@@ -159,22 +154,20 @@ enum JumpCloudLogin {
 
 // MARK: Chrome
 
-/// Where Ray finds Google Chrome, and whether it's really Google's.
 enum RelayChromeApp {
-  /// Google's stable Chrome, signed by Google's team. Beta, Dev and Canary have other identifiers and fail too
-  /// (JumpCloud's helper refuses them as well).
+  /// Google's stable Chrome, signed by Google's team. Beta, Dev and Canary have other identifiers and fail too (JumpCloud's
+  /// helper refuses them as well).
   static let requirement = #"identifier "com.google.Chrome" and anchor apple generic and certificate leaf[subject.OU] = "EQHXZ8M8AV""#
 
   enum Found {
-    /// `version` is the bundle's CFBundleShortVersionString (`142.0.7444.60`), nil when it can't be read.
+    /// `version` is the bundle's CFBundleShortVersionString, nil when it can't be read.
     case chrome(executable: String, version: String?)
     case missing
     case unsigned
   }
 
   /// Google Chrome's executable once its signature checks out. Test builds take only `RAY_JUMPCLOUD_RELAY_CHROME` (a
-  /// stand-in, never checked; its version from `RAY_JUMPCLOUD_RELAY_CHROME_VERSION`) and never fall back to the real
-  /// Chrome.
+  /// stand-in, never checked) and never fall back to the real Chrome.
   static func locate() -> Found {
     if TestEnvironment.isTestBuild {
       guard let path = TestEnvironment["RAY_JUMPCLOUD_RELAY_CHROME"], !path.isEmpty else { return .missing }
@@ -187,8 +180,8 @@ enum RelayChromeApp {
     return .chrome(executable: executable, version: info?["CFBundleShortVersionString"] as? String)
   }
 
-  /// The app's code signature is valid and meets `requirement`. Resources aren't hashed (Chrome's framework is
-  /// hundreds of MB); Chrome's hardened runtime makes macOS refuse any library not signed by Google's team.
+  /// The app's code signature is valid and meets `requirement`. Resources aren't hashed (Chrome's framework is hundreds
+  /// of MB); Chrome's hardened runtime makes macOS refuse any library not signed by Google's team.
   static func isGoogleChrome(_ app: URL) -> Bool {
     var code: SecStaticCode?
     var requirement: SecRequirement?
@@ -199,12 +192,12 @@ enum RelayChromeApp {
   }
 }
 
-/// What headless Chrome tells sites it is: ordinary Chrome of the same version. Headless Chrome puts "HeadlessChrome"
-/// in its user agent (components/embedder_support/user_agent_utils.cc); `--user-agent` replaces that string, and
+/// What headless Chrome tells sites it is: ordinary Chrome of the same version. Headless Chrome puts "HeadlessChrome" in
+/// its user agent (components/embedder_support/user_agent_utils.cc); `--user-agent` replaces that string, and
 /// `Emulation.setUserAgentOverride` sets the page's client hints as Chrome builds them for that version.
 enum RelayUserAgent {
-  /// Chrome's reduced user agent on a Mac (`Chrome/<major>.0.0.0`, macOS frozen at 10_15_7). Nil for a version that
-  /// doesn't start with a number.
+  /// Chrome's reduced user agent on a Mac (`Chrome/<major>.0.0.0`, macOS frozen at 10_15_7). Nil for a version that doesn't
+  /// start with a number.
   static func string(version: String) -> String? {
     guard let major = major(version) else { return nil }
     return "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/\(major).0.0.0 Safari/537.36"
@@ -215,8 +208,8 @@ enum RelayUserAgent {
     return major
   }
 
-  /// Chrome's brand list for `version` (GenerateBrandVersionList: a GREASE brand, Chromium and Google Chrome, in the
-  /// order the major version seeds); `full` gives each its full version, as Sec-CH-UA-Full-Version-List does.
+  /// Chrome's brand list for `version` (GenerateBrandVersionList: a GREASE brand, Chromium and Google Chrome, in the order
+  /// the major version seeds); `full` gives each its full version, as Sec-CH-UA-Full-Version-List does.
   static func brands(version: String, full: Bool) -> [[String: String]] {
     guard let major = major(version) else { return [] }
     let chars = [" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_"]
@@ -233,7 +226,6 @@ enum RelayUserAgent {
     return shuffled
   }
 
-  /// `Emulation.setUserAgentOverride`'s parameters for `version` on this Mac.
   static func override(version: String) -> [String: Any]? {
     guard let agent = string(version: version) else { return nil }
     let os = ProcessInfo.processInfo.operatingSystemVersion
@@ -246,12 +238,10 @@ enum RelayUserAgent {
   }
 }
 
-/// One Chrome process Ray started, and the DevTools pipe to it. Main thread only.
 final class RelayChrome {
   let pid: pid_t
   /// Started with `--headless=new`: no windows, no Dock icon, nothing to bring forward.
   let headless: Bool
-  /// Events (`Target.targetInfoChanged`, …) by method name.
   var onEvent: ((String, [String: Any]) -> Void)?
   /// The process is gone (quit, crashed or killed).
   var onGone: (() -> Void)?
@@ -293,7 +283,6 @@ final class RelayChrome {
     var attributes: posix_spawnattr_t?
     posix_spawnattr_init(&attributes)
     defer { posix_spawnattr_destroy(&attributes) }
-    // Only fds 0–4 reach Chrome; signals start as a fresh process has them.
     posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF))
     var mask = sigset_t()
     sigemptyset(&mask)
@@ -303,7 +292,6 @@ final class RelayChrome {
     for signal in Int32(1)..<32 where signal != SIGKILL && signal != SIGSTOP { sigaddset(&defaults, signal) }
     posix_spawnattr_setsigdefault(&attributes, &defaults)
 
-    // Ray's environment without what names Ray (LaunchServices' bundle id, Ray's test switches) or loads code.
     let environment = ProcessInfo.processInfo.environment.filter { key, _ in
       !key.hasPrefix("__CF") && key != "CFProcessPath" && !key.hasPrefix("XPC_") && !key.hasPrefix("RAY_")
         && !key.hasPrefix("DYLD_")
@@ -323,7 +311,6 @@ final class RelayChrome {
       Darwin.close(fromChrome[0])
       return nil
     }
-    // A write to a Chrome that has gone fails with EPIPE instead of signalling Ray.
     _ = fcntl(toChrome[1], F_SETNOSIGPIPE, 1)
     return RelayChrome(pid: pid, headless: headless, write: toChrome[1], read: fromChrome[0])
   }
@@ -337,15 +324,14 @@ final class RelayChrome {
       let data = handle.availableData
       DispatchQueue.main.async { self?.receive(data) }
     }
-    // Holds this object until the process has exited and been reaped (the handler is released on cancel).
     let source = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
     source.setEventHandler { self.reap() }
     source.resume()
     exitSource = source
   }
 
-  /// Sends a command (to a target's flat session when `session` is set); `done` gets its result, or its error (also
-  /// "Chrome is gone").
+  /// Sends a command (to a target's flat session when `session` is set); `done` gets its result, or its error (also "Chrome
+  /// is gone").
   func send(_ method: String, _ params: [String: Any] = [:], session: String? = nil,
             done: (([String: Any]?, String?) -> Void)? = nil) {
     guard !gone else {
@@ -373,7 +359,6 @@ final class RelayChrome {
       return
     }
     received.append(contentsOf: data)
-    // Messages are NUL-terminated. Cookie values pass through here: the bytes are zeroed once parsed.
     while let end = received.firstIndex(of: 0) {
       let message = Data(received[..<end])
       received.withUnsafeMutableBufferPointer { buffer in
@@ -406,7 +391,6 @@ final class RelayChrome {
     onEvent?(method, params)
   }
 
-  /// Asks Chrome to quit; if it hasn't within `deadline`, SIGTERM, and SIGKILL 3 s after that.
   func close(deadline: TimeInterval = 5) {
     guard !gone, !closing else { return }
     closing = true
@@ -414,7 +398,6 @@ final class RelayChrome {
     DispatchQueue.main.asyncAfter(deadline: .now() + deadline) { [weak self] in self?.terminate() }
   }
 
-  /// SIGTERM now, SIGKILL in 3 s unless it has quit (strong captures: it's reaped whoever lets go of it).
   func terminate() {
     guard !exited else { return }
     closing = true
@@ -426,7 +409,6 @@ final class RelayChrome {
     }
   }
 
-  /// The process exited (or its pipe closed): reaps it once it has, and tells the owner once.
   private func reap() {
     var status: Int32 = 0
     if !exited, waitpid(pid, &status, WNOHANG) == pid {
@@ -434,7 +416,6 @@ final class RelayChrome {
       exitSource?.cancel()
       exitSource = nil
     } else if !exited, !closing {
-      // The pipe closed first: the process is on its way out; make sure it goes (its exit event reaps it).
       terminate()
     }
     finish()
@@ -459,41 +440,36 @@ final class RelayChrome {
 
 final class JumpCloudRelay {
   static let shared = JumpCloudRelay()
-  /// Posted when Chrome or the relay changes (Settings' status line follows it).
   static let didChange = Notification.Name("JumpCloudRelay.didChange")
   static let extensionID = "jdoahkhfkeipblhbhppmcbdgapeoaopa"
   static let storeURL = "https://chromewebstore.google.com/detail/\(extensionID)"
   static let windowSize = NSSize(width: 440, height: 620)
-  /// A tab that relayed `maxRelays` times within `loopWindow` gets a note on its next login page, not another relay:
-  /// a retry relays again, a page that keeps coming back stops.
+  /// A tab that relayed `maxRelays` times within `loopWindow` gets a note on its next login page, not another relay: a
+  /// retry relays again, a page that keeps coming back stops.
   static let loopWindow: TimeInterval = 60
   static let maxRelays = 2
-  /// How long a JumpCloud login page has to send the tab on by itself before Ray relays: an already signed-in user is
-  /// sent on to the console by the page's own script, without a new document. Test builds can change it.
+  /// How long a JumpCloud login page has to send the tab on by itself before Ray relays: an already signed-in user is sent on
+  /// to the console by the page's own script, without a new document. Test builds can change it.
   static let settleDelay: TimeInterval = TestEnvironment["RAY_JUMPCLOUD_RELAY_SETTLE"].flatMap(Double.init) ?? 1.5
 
   /// Ray's own Chrome profile, next to Settings.json (never the user's Chrome profile).
   let directory = ((dataDirectory as NSString).deletingLastPathComponent as NSString).appendingPathComponent("JumpCloud Relay")
 
-  /// How long the user has to sign in; how long Chrome has to answer at all (twice over when headless Chrome is
-  /// silent and a windowed one gets its turn). Test builds can shorten both.
+  /// How long the user has to sign in; how long Chrome has to answer at all (twice over when headless Chrome is silent and a
+  /// windowed one gets its turn). Test builds can shorten both.
   private let signInDeadline: TimeInterval = TestEnvironment["RAY_JUMPCLOUD_RELAY_DEADLINE"].flatMap(Double.init) ?? 120
   private var answerDeadline: TimeInterval { min(15, signInDeadline / 3) }
-  /// How long headless Chrome has to reach the user console before the relay starts again in a visible window
-  /// (JumpCloud Go finishes on its own in a second or two when the device passes). Test builds can shorten it.
+  /// How long headless Chrome has to reach the user console before the relay starts again in a visible window (JumpCloud Go
+  /// finishes on its own in a second or two when the device passes). Test builds can shorten it.
   static let headlessDeadline: TimeInterval = TestEnvironment["RAY_JUMPCLOUD_RELAY_HEADLESS_DEADLINE"].flatMap(Double.init) ?? 10
 
   private var chrome: RelayChrome?
   private var relay: Relay?
-  /// When each tab's relays started, for the loop guard.
   private var relays: [Int32: [TimeInterval]] = [:]
   /// The "JumpCloud Go works in Ray" note was shown this launch (with the relay off).
   private var noticeShown = false
-  /// Times it was shown (the state log; at most once a launch).
   private var notices = 0
-  /// Relays that went on to the app's sign-in (`continuation`) rather than reloading the login page.
   private var continuations = 0
-  /// Step-ups relayed, and those that went back to the app's own page after.
   private var stepUps = 0
   private var backToApp = 0
   private var setupOpen = false
@@ -506,17 +482,15 @@ final class JumpCloudRelay {
   private var lastArguments: [String] = []
   /// Times Ray asked macOS to bring Chrome forward (never for headless Chrome, never for a full-screen Ray by itself).
   private(set) var activations = 0
-  /// Headless relays that started again in a visible window.
   private(set) var fallbacks = 0
-  /// How the last relay reached Chrome: "headless" or "window".
   private(set) var lastMode = "none"
-  /// Test builds: treat Ray's window as full screen (`jumpcloud fullscreen on`), as a hidden instance can't be.
+  /// Test builds: treat Ray's window as full screen, as a hidden instance can't be.
   var simulatesFullScreen = false
 
   private final class Relay {
     let match: JumpCloudLogin.Match
-    /// The login page's address as it committed: signed out, its script may rewrite it and drop the app's
-    /// `context` and `redirectTo` before the relay ends.
+    /// The login page's address as it committed: signed out, its script may rewrite it and drop the app's `context` and
+    /// `redirectTo` before the relay ends.
     let pageURL: String
     weak var tab: RayCoreTab?
     weak var controller: BrowserWindowController?
@@ -545,13 +519,11 @@ final class JumpCloudRelay {
     ) { [weak self] _ in self?.chrome?.terminate() }
   }
 
-  /// Whether JumpCloud Go is installed in Ray's Chrome profile.
   var isSetUp: Bool {
     let path = (directory as NSString).appendingPathComponent("Default/Extensions/\(Self.extensionID)")
     return !((try? FileManager.default.contentsOfDirectory(atPath: path)) ?? []).isEmpty
   }
 
-  /// What Settings says under the setup row.
   var status: (text: String, canSetUp: Bool) {
     switch RelayChromeApp.locate() {
     case .missing: return ("Needs Google Chrome, which isn't installed.", false)
@@ -564,14 +536,13 @@ final class JumpCloudRelay {
 
   // MARK: Trigger
 
-  /// A normal tab's main frame committed a new document (BrowserWindowController.tabDidCommitDocument).
   func documentCommitted(_ tab: RayCoreTab, in controller: BrowserWindowController) {
     guard !controller.isPrivate, tab.profile?.offTheRecord != true,
           RaySettings.shared[.jumpCloudRelay] || !noticeShown,
           let match = JumpCloudLogin.match(committedOrigin: tab.committedOrigin, url: tab.url) else { return }
     let pageURL = tab.url
-    // Give the page a moment: signed in already, JumpCloud's script moves the tab on to the console by itself. Signed
-    // out, the page may still rewrite its own address (a step, a query), so only reaching the console counts.
+    // Give the page a moment: signed in already, JumpCloud's script moves the tab on to the console by itself. Signed out,
+    // the page may still rewrite its own address (a step, a query), so only reaching the console counts.
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.settleDelay) { [weak self, weak tab, weak controller] in
       guard let self, let tab, let controller, !tab.closed, tab.committedOrigin == match.origin,
             !JumpCloudLogin.reachedConsole(tab.url) else { return }
@@ -582,8 +553,8 @@ final class JumpCloudRelay {
     }
   }
 
-  /// The relay is off and the user is about to sign in to JumpCloud: say once per launch that Ray can do JumpCloud
-  /// Go, with a button to the setting (Settings › Passwords, its row flashing).
+  /// The relay is off and the user is about to sign in to JumpCloud: say once per launch that Ray can do JumpCloud Go, with
+  /// a button to the setting.
   private func showNotice(in controller: BrowserWindowController) {
     guard !noticeShown else { return }
     noticeShown = true
@@ -594,7 +565,6 @@ final class JumpCloudRelay {
     changed()
   }
 
-  /// Settings › Passwords at the relay's switch.
   func openSetting() {
     let key = AnySettingKey.jumpCloudRelay
     SettingsWindowController.shared.reveal(SettingsTarget(
@@ -602,7 +572,6 @@ final class JumpCloudRelay {
       detail: key.ui.detail, keywords: key.ui.keywords, group: SettingGroup.signIn.title ?? ""))
   }
 
-  /// The tab stayed on the login page: relay, unless one is running or this tab keeps coming back.
   private func trigger(_ match: JumpCloudLogin.Match, pageURL: String, tab: RayCoreTab, controller: BrowserWindowController) {
     if let relay {
       if relay.tab === tab { return }
@@ -639,8 +608,8 @@ final class JumpCloudRelay {
     open(relay, headless: !(chrome.map { !$0.gone && !$0.closing && !$0.headless } ?? false))
   }
 
-  /// Opens the console's login page for `relay` in headless Chrome (falling back to a window if it doesn't sign in in
-  /// time) or in a visible window.
+  /// Opens the console's login page for `relay` in headless Chrome (falling back to a window if it doesn't sign in in time)
+  /// or in a visible window.
   private func open(_ relay: Relay, headless: Bool) {
     relay.headless = headless
     withChrome(headless: headless, wanted: { [weak self, weak relay] in relay != nil && self?.relay === relay },
@@ -692,8 +661,8 @@ final class JumpCloudRelay {
     }
   }
 
-  /// Today's small window over Ray's. Brought forward unless Ray is in full screen, where macOS would leave Ray's
-  /// Space for it: a note's button does that when the user wants it.
+  /// Today's small window over Ray's. Brought forward unless Ray is in full screen, where macOS would leave Ray's Space for
+  /// it: a note's button does that when the user wants it.
   private func openWindow(_ relay: Relay, in chrome: RelayChrome) {
     guard let controller = relay.controller else { return fail(relay, "cancelled", note: "JumpCloud sign-in didn't finish") }
     var params: [String: Any] = ["url": relay.match.relayURL, "newWindow": true]
@@ -719,8 +688,8 @@ final class JumpCloudRelay {
     }
   }
 
-  /// Headless Chrome didn't sign in (in time, or at all): close it and start again in a visible window, on the same
-  /// profile once the headless one has quit.
+  /// Headless Chrome didn't sign in (in time, or at all): close it and start again in a visible window, on the same profile
+  /// once the headless one has quit.
   private func fallBack(_ relay: Relay) {
     guard self.relay === relay, relay.headless, !relay.importing, !relay.switching else { return }
     relay.headlessDeadline?.cancel()
@@ -734,7 +703,6 @@ final class JumpCloudRelay {
     open(relay, headless: false)
   }
 
-  /// The toast's button: Chrome's relay window in front (the user leaves a full-screen Ray for it).
   func showChrome() {
     guard let relay, !relay.headless, let chrome, !chrome.gone else { return }
     relay.activated = true
@@ -748,12 +716,11 @@ final class JumpCloudRelay {
 
   // MARK: Chrome session
 
-  /// The version of the Chrome Ray last launched or located, for the user agent override.
   private var chromeVersion: String?
 
-  /// The running Chrome, or a new one once it has answered; `failing` on no Chrome, a bad signature or no answer.
-  /// `headless` asks for a new Chrome without windows; a running Chrome with windows serves either. Headless Chrome
-  /// can't show the setup page: it's closed first unless a relay is using it.
+  /// The running Chrome, or a new one once it has answered; `failing` on no Chrome, a bad signature or no answer. `headless`
+  /// asks for a new Chrome without windows; a running Chrome with windows serves either. Headless Chrome can't show the
+  /// setup page: it's closed first unless a relay is using it.
   private func withChrome(headless: Bool, wanted: @escaping () -> Bool = { true }, tries: Int = 0,
                           failing: @escaping (String, String) -> Void, _ ready: @escaping (RelayChrome) -> Void) {
     // Whoever asked has gone (the relay ended while this waited for the last Chrome to quit).
@@ -791,8 +758,8 @@ final class JumpCloudRelay {
       "--user-data-dir=\(directory)", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
       "--no-startup-window",
     ]
-    // Headless only with a user agent to give it (it would otherwise call itself HeadlessChrome); without a version,
-    // the relay uses a window. Chrome's new headless mode is the full browser on the profile, extensions included.
+    // Headless only with a user agent to give it (it would otherwise call itself HeadlessChrome); without a version, the
+    // relay uses a window. Chrome's new headless mode is the full browser on the profile, extensions included.
     let agent = version.flatMap(RelayUserAgent.string(version:))
     let startsHeadless = headless && agent != nil
     if startsHeadless, let agent { arguments += ["--headless=new", "--user-agent=\(agent)"] }
@@ -812,8 +779,8 @@ final class JumpCloudRelay {
       self.chromeGone()
     }
     changed()
-    // Chrome answers once its pipe handler runs; a policy that forbids remote debugging (RemoteDebuggingAllowed)
-    // leaves it silent.
+    // Chrome answers once its pipe handler runs; a policy that forbids remote debugging (RemoteDebuggingAllowed) leaves it
+    // silent.
     var answered = false
     DispatchQueue.main.asyncAfter(deadline: .now() + answerDeadline) { [weak self, weak chrome] in
       guard let self, let chrome, !answered, self.chrome === chrome else { return }
@@ -858,15 +825,14 @@ final class JumpCloudRelay {
   private func chromeGone() {
     chrome = nil
     setupOpen = false
-    // Headless Chrome quitting by itself (a policy against headless mode, a crash) gets the window instead; the one
-    // a fallback closed was meant to go.
+    // Headless Chrome quitting by itself (a policy against headless mode, a crash) gets the window instead; the one a
+    // fallback closed was meant to go.
     if let relay, !relay.importing, !relay.switching {
       if relay.headless { fallBack(relay) } else { fail(relay, "chromeQuit", note: "JumpCloud sign-in didn't finish") }
     }
     changed()
   }
 
-  /// Closes the relay's window, and Chrome itself unless the user has another of Ray's Chrome windows open.
   private func retire(_ target: String?) {
     guard let chrome else { return }
     let others = chrome.pages.subtracting(target.map { [$0] } ?? [])
@@ -896,8 +862,8 @@ final class JumpCloudRelay {
     }
   }
 
-  /// Replaces Ray's JumpCloud cookies with Chrome's: `ac_cookies_import` keeps a cookie Ray already has, so a stale
-  /// session would win; `ac_site_data_clear` first empties jumpcloud.com in Ray (its cookies and site storage).
+  /// Replaces Ray's JumpCloud cookies with Chrome's: `ac_cookies_import` keeps a cookie Ray already has, so a stale session
+  /// would win; `ac_site_data_clear` first empties jumpcloud.com in Ray (its cookies and site storage).
   private func copy(_ cookies: [Cookie], for relay: Relay) {
     // The relayed tab's own profile (a Space on another one keeps its sign-in there), else the window's.
     guard let profile = relay.tab?.profile ?? relay.controller?.profile ?? RayCoreEngine.shared?.defaultProfile, !profile.offTheRecord else {
@@ -986,8 +952,8 @@ final class JumpCloudRelay {
 
   // MARK: Windows
 
-  /// The relay window's frame, centred over Ray's window, in Chrome's screen coordinates (points from the top left of
-  /// the main screen).
+  /// The relay window's frame, centred over Ray's window, in Chrome's screen coordinates (points from the top left of the
+  /// main screen).
   private func bounds(over window: NSWindow) -> [String: Int] {
     let size = Self.windowSize
     var origin = NSPoint(x: window.frame.midX - size.width / 2, y: window.frame.midY - size.height / 2)
@@ -999,7 +965,6 @@ final class JumpCloudRelay {
     return ["left": Int(origin.x.rounded()), "top": Int(top.rounded()), "width": Int(size.width), "height": Int(size.height)]
   }
 
-  /// `Target.createTarget` takes the bounds on recent Chrome; this sets them on any.
   private func place(_ target: String, bounds: [String: Int], in chrome: RelayChrome) {
     chrome.send("Browser.getWindowForTarget", ["targetId": target]) { result, _ in
       guard let window = result?["windowId"] else { return }
@@ -1007,8 +972,8 @@ final class JumpCloudRelay {
     }
   }
 
-  /// Chrome's window in front (never headless Chrome, which has none; never from a background test instance, though
-  /// it's counted there).
+  /// Chrome's window in front (never headless Chrome, which has none; never from a background test instance, though it's
+  /// counted there).
   private func bringForward(_ chrome: RelayChrome) {
     guard !chrome.headless else { return }
     activations += 1

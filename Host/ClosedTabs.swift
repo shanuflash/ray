@@ -1,29 +1,24 @@
 import AppKit
 import QuartzCore
 
-/// A tab the user closed, kept so ⇧⌘T and History › Recently Closed can bring it back where it was: the same place
-/// in Today, or the pinned row (in its folder) or favorite it was the page of.
 struct ClosedTab {
   let id = UUID()
-  /// When it closed, so ⌘Z takes it and the sidebar's edits (`SidebarUndo`) in the order they happened.
   let closedAt = CACurrentMediaTime()
-  /// The sidebar entry it was. A pinned or favorite entry stays in the sidebar (closing only unloads it), so
-  /// reopening brings that same row back to life; a Today entry is gone and comes back as a new one.
+  /// The sidebar entry it was. A pinned or favorite entry stays in the sidebar (closing only unloads it), so reopening
+  /// brings that same row back to life; a Today entry is gone and comes back as a new one.
   let entryID: UUID
   let kind: SidebarEntry.Kind
-  /// Its place in its section (today, pinned or favorites) when it closed.
   let index: Int
   let parentID: UUID?
   let pinnedURL: String?
   let url: String
   let title: String
-  /// The tab's own name (Rename…), shown in place of its title and given back when a Today tab comes back.
   var customTitle: String?
   let favicon: NSImage?
   /// The key the engine's tab restore service holds the tab's back/forward list under (`ac_tab_restore_take`). Nil
   /// in a private window: the engine keeps nothing off the record, so those come back on their last page only.
   let restoreKey: String?
-  /// The tabs one Clear Today closed share this: ⇧⌘T (and ⌘Z) brings them all back at once, as Arc's ⌘Z undoes a clear.
+  /// The tabs one Clear Today closed share this: ⇧⌘T (and ⌘Z) brings them all back at once.
   var batch: UUID? = nil
   /// The Space it closed in (none for a favorite, every Space's): it reopens there while that Space exists.
   var spaceID: UUID? = nil
@@ -40,8 +35,8 @@ struct ClosedTab {
 }
 
 /// The tabs closed in a window, newest last. The normal window's list is app-wide (`main`), so it outlives the window
-/// (⌘N brings it back with its sidebar, and ⇧⌘T keeps walking back). Each private window has its own, in memory only,
-/// and it goes with the window. Nothing here is ever written to disk.
+/// (⌘N brings it back with its sidebar, and ⇧⌘T keeps walking back). Each private window has its own, in memory only.
+/// Nothing here is ever written to disk.
 final class ClosedTabs {
   static let main = ClosedTabs()
   /// As many as Chrome's tab restore service keeps (kMaxEntries), so older ones can still find their history.
@@ -57,13 +52,11 @@ final class ClosedTabs {
     if items.count > Self.limit { items.removeFirst(items.count - Self.limit) }
   }
 
-  /// The newest, or the one with this id; it leaves the list.
   func take(_ id: UUID? = nil) -> ClosedTab? {
     guard let at = id.map({ id in items.lastIndex { $0.id == id } }) ?? items.indices.last else { return nil }
     return items.remove(at: at)
   }
 
-  /// The newest tab closed together with the one just taken (one Clear Today), if there is one left.
   func takeNext(inBatch batch: UUID) -> ClosedTab? {
     guard items.last?.batch == batch else { return nil }
     return items.removeLast()
@@ -92,15 +85,12 @@ final class ClosedTabs {
   }
 }
 
-/// History › Reopen Closed Tab (⇧⌘T) and History › Recently Closed, for the window you're in.
 final class ClosedTabsMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
   static let shared = ClosedTabsMenu()
-  /// As many as Chrome's History menu lists.
   static let shown = 10
 
   private var current: BrowserWindowController? { AppController.shared.current }
 
-  /// The Recently Closed item, its submenu filled each time it opens.
   func recentlyClosedItem() -> NSMenuItem {
     let menu = NSMenu(title: "Recently Closed")
     menu.delegate = self
@@ -164,7 +154,6 @@ final class ClosedTabsMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
     }
   }
 
-  /// For tests: clicks the n-th item of History › Recently Closed (0 is the newest), filled as opening it fills it.
   func pressRecentlyClosed(_ index: Int) -> Bool {
     guard let history = NSApp.mainMenu?.item(withTitle: "History")?.submenu,
           let menu = history.item(withTitle: "Recently Closed")?.submenu else { return false }
@@ -174,7 +163,6 @@ final class ClosedTabsMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
     return true
   }
 
-  /// For the state log: what the Recently Closed submenu would list for this window, and whether ⇧⌘T is on.
   func debug(for controller: BrowserWindowController) -> [String: Any] {
     let menu = NSMenu()
     fill(menu, from: controller.closedTabs)
@@ -191,12 +179,11 @@ final class ClosedTabsMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
 
 // MARK: Undo close tab
 
-/// Edit › Undo and Redo are Ray's: outside text, ⌘Z undoes the sidebar's last organisation edit (`SidebarUndo`, Arc's)
-/// and ⇧⌘Z redoes it. With Settings › Reopen closed tabs with ⌘Z on (Arc's ⌘Z, and Ardia's "⌘Z reopens closed tabs")
-/// ⌘Z also reopens closed tabs as ⇧⌘T does, in the order they and the edits happened. With a text field of Ray's or an
-/// editable element of the page focused, or nothing of Ray's to undo, it is Undo, sent on down the responder chain as
-/// if the item had no target. Keys reach the page first (CLAUDE.md, Key routing), so a page that takes ⌘Z for its own
-/// undo (an editor calling preventDefault) never gets here; Chrome's renderer leaves ⌘Z to the menu on the Mac.
+/// Edit › Undo and Redo are Ray's: outside text, ⌘Z undoes the sidebar's last organisation edit and ⇧⌘Z redoes it.
+/// With Settings › Reopen closed tabs with ⌘Z on, ⌘Z also reopens closed tabs as ⇧⌘T does, in the order they and the
+/// edits happened. With a text field of Ray's or an editable element of the page focused, or nothing of Ray's to undo,
+/// it is Undo, sent on down the responder chain. Keys reach the page first, so a page that takes ⌘Z for its own undo
+/// never gets here; Chrome's renderer leaves ⌘Z to the menu on the Mac.
 final class UndoCloseTab: NSObject, NSMenuItemValidation {
   static let shared = UndoCloseTab()
   static let undo = Selector(("undo:"))
@@ -206,21 +193,16 @@ final class UndoCloseTab: NSObject, NSMenuItemValidation {
     for selector in [Self.undo, Self.redo] { MainMenu.item(for: selector)?.target = self }
   }
 
-  /// The window ⌘Z is for: the key window, or with Ray in the background (no key window) the browser window used last.
   private var window: NSWindow? { NSApp.keyWindow ?? AppController.shared.current?.window }
 
-  /// The browser window ⌘Z acts on as Ray's: the window is one, and what has its focus edits no text.
   private var controller: BrowserWindowController? {
     guard let window, let controller = AppController.shared.windows.first(where: { $0.window === window }),
           !Self.editsText(window.firstResponder) else { return nil }
     return controller
   }
 
-  /// Whether ⌘Z may reopen a tab now: the setting is on, the window is a browser window and what has its focus edits
-  /// no text.
   var reopens: Bool { RaySettings.shared[.undoReopensClosedTab] && controller != nil }
 
-  /// What ⌘Z does now outside text.
   private var step: BrowserWindowController.UndoStep? { controller?.nextUndo(reopeningClosedTabs: reopens) }
 
   /// What takes `action` (undo or redo): in the window's responder chain (the page, else the window's own undo
@@ -234,9 +216,8 @@ final class UndoCloseTab: NSObject, NSMenuItemValidation {
     return nil
   }
 
-  /// A text field or view of Ray's (its field editor), or the page with an editable element focused: Chrome's page
-  /// view reports the focused element's text input type (`textInputType`, 0 for none; text, password, search,
-  /// contenteditable and the rest are not 0), the same thing Ardia reads.
+  /// A text field or view of Ray's (its field editor), or the page with an editable element focused: Chrome's page view
+  /// reports the focused element's text input type (`textInputType`, 0 for none).
   static func editsText(_ responder: NSResponder?) -> Bool {
     guard let responder else { return false }
     if responder is NSText { return true }
@@ -287,7 +268,6 @@ final class UndoCloseTab: NSObject, NSMenuItemValidation {
     }
   }
 
-  /// Undo or Redo as AppKit would have it: enabled when whatever takes it in the responder chain says so.
   private func validateForwarded(_ item: NSMenuItem, _ action: Selector) -> Bool {
     guard let target = target(for: action) else { return false }
     typealias Validate = @convention(c) (AnyObject, Selector, NSMenuItem) -> ObjCBool
@@ -300,8 +280,6 @@ final class UndoCloseTab: NSObject, NSMenuItemValidation {
     return true
   }
 
-  /// For the state log: whether Edit › Undo is Ray's now, what ⌘Z would do (and the item's title for it), and what
-  /// has the key window's focus.
   var debug: [String: Any] {
     let item = MainMenu.item(for: Self.undo)
     let responder = window?.firstResponder

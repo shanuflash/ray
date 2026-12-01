@@ -1,8 +1,7 @@
 import AppKit
 
-/// Something Settings can show: a pane, a setting's row or a pane's own section. The window's search lists these, and
-/// the command bar offers them as "Settings: …" rows; choosing one opens the window at its pane, scrolls to it and
-/// flashes it.
+/// Something Settings can show: a pane, a setting's row or a pane's own section. The window's search lists these and the
+/// command bar offers them as "Settings: …" rows.
 struct SettingsTarget {
   enum Kind: String {
     case pane, setting, section
@@ -10,25 +9,21 @@ struct SettingsTarget {
 
   let kind: Kind
   let pane: SettingPane
-  /// The setting's id or the section's id (nil for a pane).
   let anchor: String?
   let title: String
-  /// Where it is: the pane, then the group ("Appearance › Address bar").
   let caption: String
   let detail: String
   let keywords: [String]
-  /// Its group's title, for search.
   let group: String
 
   var id: String { anchor ?? "pane:\(pane.rawValue)" }
 }
 
-/// Settings search, after Ardia's (`searchMatch.ts`): every typed word must match a word of the title, keywords,
-/// group, pane name or description (whole, plural, a word start, or inside a word from three letters), each field
-/// weighted; the title (and the whole phrase in it) counts most. Only what the window shows is searched: shown panes,
-/// rows whose feature is built (all in test builds) and panes' own sections.
+/// Settings search (after Ardia's `searchMatch.ts`): every typed word must match a word of the title, keywords, group,
+/// pane name or description (whole, plural, a word start, or inside a word from three letters), each field weighted; the
+/// title counts most. Only what the window shows is searched: shown panes, rows whose feature is built (all in test
+/// builds) and panes' own sections.
 enum SettingsSearch {
-  /// Everything searchable now, in sidebar order.
   static func targets() -> [SettingsTarget] {
     var out: [SettingsTarget] = []
     for pane in SettingPane.shown {
@@ -127,10 +122,9 @@ enum SettingsSearch {
 
   // MARK: Command bar
 
-  /// The command bar's "Settings: …" rows for `query`, matched as `BarActions` matches menu commands (two characters
-  /// at least, every typed word the start of a word of a name, in order): a setting by its title or keywords, a pane
-  /// by its name, either after "settings". `exact` only when the query names one in full after "settings"
-  /// ("settings theme colour"), the one case where a row may lead (see `Suggestions.build`).
+  /// The command bar's "Settings: …" rows for `query`, matched as `BarActions` matches menu commands (two characters at
+  /// least, every typed word the start of a word of a name, in order). `exact` only when the query names one in full after
+  /// "settings" ("settings theme colour"), the one case where a row may lead.
   static func barMatches(_ query: String) -> [(target: SettingsTarget, exact: Bool)] {
     let typed = BarActions.words(query)
     let joined = typed.joined(separator: " ")

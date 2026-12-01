@@ -1,13 +1,12 @@
 import AppKit
 
-// Ray's settings, one typed entry each. An entry is everything about a setting: its id (also its key in
-// Settings.json, never renamed without an alias), default, validation, scope, whether its feature exists, and how the
-// Settings window shows it. `RaySettings` stores and observes them; the window's rows, its search, the command bar's
-// "Settings: …" rows, the test command `setting`, the state log's `settings` dump and the `settings-catalog` check are
-// all generated from this list.
-//
-// Adding a setting: one `static let` below plus its name in `all`, then the feature reads
-// `RaySettings.shared[.yourSetting]` (and `observe(.yourSetting)` if it must follow changes).
+// Ray's settings, one typed entry each: id (also its key in Settings.json, never renamed without an alias), default,
+// validation, scope, whether its feature exists, and how the Settings window shows it. `RaySettings` stores and
+// observes them; the window's rows, its search, the command bar's "Settings: …" rows, the test command `setting` and
+// the state log dump are all generated from this list.
+// 
+// Adding a setting: one `static let` below plus its name in `all`, then the feature reads `RaySettings.shared[.id]`
+// (and `observe(.id)` if it must follow changes).
 
 // MARK: Catalog
 
@@ -58,7 +57,7 @@ extension AnySettingKey {
       ]
     })
 
-  /// Light, dark, or as macOS is, for Ray's own windows (`AppLook`); pages are told the same, as Chrome tells them.
+  /// Light, dark, or as macOS is, for Ray's own windows (`AppLook`); pages are told the same.
   static let appearanceMode = SettingKey<String>(
     "appearanceMode", default: "auto",
     ui: SettingUI(
@@ -70,7 +69,7 @@ extension AnySettingKey {
          SettingChoice(title: "Dark", value: "dark")],
         picture: { MiniRayWindow.appearanceChoice($0) })))
 
-  /// How Ray's notes and panels look (`SurfaceBackdrop`): frosted glass, or a solid card. Was `noteStyle` in 0.6.0.
+  /// How Ray's notes and panels look (`SurfaceBackdrop`): frosted glass, or a solid card.
   static let surfaceStyle = SettingKey<String>(
     "surfaceStyle", default: "glass",
     ui: SettingUI(
@@ -127,8 +126,8 @@ extension AnySettingKey {
       detail: "", about: "Off, the address sits at the top of the sidebar, as in Arc. Also in View › Show Address Bar on Page.",
       keywords: ["toolbar", "url bar", "address bar", "arc", "dia", "top bar"], control: .toggle))
 
-  /// Ray's icon in the Dock and the app switcher (Host/AppIcon.swift): an icon's name (`AppIconSet.styles`, the themes), a
-  /// colour's (`space-blue`), or `colour` (the one nearest the theme colour). `default` is the Neon CRT, `crt`.
+  /// Ray's icon in the Dock and the app switcher: an icon's name (`AppIconSet.styles`, the themes), a colour's
+  /// (`space-blue`), or `colour` (the one nearest the theme colour). `default` is the Neon CRT, `crt`.
   static let appIcon = SettingKey<String>(
     "appIcon", default: "crt", validate: AppIconSet.validated,
     ui: SettingUI(
@@ -141,7 +140,7 @@ extension AnySettingKey {
 
   // Tabs and sidebar
 
-  /// Where ⌘T puts a new tab: the top of Today (off, Arc's), or right below the tab you're on.
+  /// Where ⌘T puts a new tab: the top of Today (off), or right below the tab you're on.
   static let newTabNextToActive = SettingKey<Bool>(
     "newTabNextToActive", default: false,
     ui: SettingUI(
@@ -165,7 +164,7 @@ extension AnySettingKey {
       detail: "", about: "⌘S and View › Toggle Sidebar still hide and show the sidebar.",
       keywords: ["sidebar", "toggle", "button", "hide sidebar"], control: .toggle))
 
-  /// Arc's ↓ Clear between pinned tabs and Today. Not built yet: its row shows only in test builds.
+  /// Clear between pinned tabs and Today. Not built yet: its row shows only in test builds.
   static let showClearButton = SettingKey<Bool>(
     "showClearButton", default: true, built: false,
     ui: SettingUI(
@@ -205,7 +204,7 @@ extension AnySettingKey {
       detail: "", about: "When a tab you're not looking at plays sound, a player appears at the bottom of the sidebar.",
       keywords: ["music", "player", "audio", "now playing", "media"], control: .toggle))
 
-  /// A video or call pops out when you leave its tab or window (`AutoPictureInPicture`). On by default, as in Arc.
+  /// A video or call pops out when you leave its tab or window (`AutoPictureInPicture`). On by default.
   static let autoPictureInPicture = SettingKey<Bool>(
     "autoPictureInPicture", default: true,
     ui: SettingUI(
@@ -229,7 +228,7 @@ extension AnySettingKey {
       detail: "", about: "Off: the key goes to the page (Save Page As).",
       keywords: ["sidebar", "save page", "shortcut", "keyboard", "toggle"], control: .toggle))
 
-  /// Edit › Undo reopens the last closed tab outside text (`UndoCloseTab`), as in Arc.
+  /// Edit › Undo reopens the last closed tab outside text (`UndoCloseTab`).
   static let undoReopensClosedTab = SettingKey<Bool>(
     "undoReopensClosedTab", default: true,
     ui: SettingUI(
@@ -239,8 +238,8 @@ extension AnySettingKey {
 
   // Passwords
 
-  /// JumpCloud Go through Google Chrome (Host/JumpCloudRelay.swift): JumpCloud's helper gives its token only to
-  /// browsers it knows, so Ray's own Chrome does the Touch ID step and Ray takes the jumpcloud.com cookies.
+  /// JumpCloud Go through Google Chrome: JumpCloud's helper gives its token only to browsers it knows, so Ray's own
+  /// Chrome does the Touch ID step and Ray takes the jumpcloud.com cookies.
   static let jumpCloudRelay = SettingKey<Bool>(
     "jumpCloudRelay", default: false,
     ui: SettingUI(
@@ -249,7 +248,6 @@ extension AnySettingKey {
       keywords: ["jumpcloud", "jumpcloud go", "sso", "single sign-on", "touch id", "passwordless", "work", "chrome"],
       control: .toggle))
 
-  /// The setting with this id (or an old id from `aliases`).
   static func named(_ id: String) -> AnySettingKey? {
     let current = aliases[id] ?? id
     return all.first { $0.id == current }
@@ -258,12 +256,11 @@ extension AnySettingKey {
 
 // MARK: Panes
 
-/// The Settings window's panes, in sidebar order. Each has a title, a line saying what it is for and an SF Symbol;
-/// its rows come from the catalog (`ui.pane`), its own UI (if any) from `SettingsPanes.content(for:)`.
+/// The Settings window's panes, in sidebar order. Each has a title, a line saying what it is for and an SF Symbol; its
+/// rows come from the catalog (`ui.pane`), its own UI (if any) from `SettingsPanes.content(for:)`.
 enum SettingPane: String, CaseIterable {
   case general, tabs, spaces, appearance, search, privacy, passwords, autofill, extensions, shortcuts, about
 
-  /// Where a pane sits in the window's sidebar: the top group, "Your data" or "More".
   enum Section: String, CaseIterable {
     case main, data, more
 
@@ -315,7 +312,6 @@ enum SettingPane: String, CaseIterable {
   var symbol: String { info.symbol }
   var section: Section { info.section }
 
-  /// The catalog's settings in this pane whose rows show (see `AnySettingKey.shown`), in catalog order.
   var shownSettings: [AnySettingKey] { AnySettingKey.all.filter { $0.ui.pane == self && $0.shown } }
 
   /// Whether the window lists this pane: always in test builds; in Ray.app only with a row to show or content of its
@@ -324,14 +320,12 @@ enum SettingPane: String, CaseIterable {
     AnySettingKey.showsUnbuilt || !shownSettings.isEmpty || (SettingsPanes.content(for: self)?.hasContent ?? false)
   }
 
-  /// The panes the window lists, in sidebar order.
   static var shown: [SettingPane] { allCases.filter(\.isShown) }
 }
 
 // MARK: Pieces of an entry
 
-/// Where a setting's value lives. Every setting is app-wide today (Settings.json); per-profile and per-Space values
-/// come with Spaces.
+/// Where a setting's value lives. Every setting is app-wide today (Settings.json).
 enum SettingScope: String {
   case app
 }
@@ -352,26 +346,19 @@ struct SettingGroup: Equatable {
   static let signIn = SettingGroup(id: "signIn", title: "Signing in")
 }
 
-/// One option of a choice: what the menu shows, and the value's text (what `setting <id> <value>` takes).
 struct SettingChoice {
   let title: String
   let value: String
 }
 
-/// How the window edits a setting.
 enum SettingControl {
-  /// A `RaySwitch` (Bool settings).
   case toggle
-  /// A pop-up of fixed options; the setting accepts only these.
   case choice([SettingChoice])
-  /// Two or three options side by side (`RaySegmentedControl`); the setting accepts only these.
   case segmented([SettingChoice])
-  /// Options as pictures under the row, each drawn by `picture(value)` (a `MiniRayWindow`, say); the selected one has
-  /// a ring in the profile's colour and a check before its caption. The setting accepts only these.
+  /// Options as pictures under the row, each drawn by `picture(value)`; the selected one has a ring in the profile's colour
+  /// and a check before its caption. The setting accepts only these.
   case picture([SettingChoice], picture: (String) -> NSView)
-  /// The colour swatches and a custom colour (`#RRGGBB` or the default).
   case colour
-  /// A view of the setting's own, named here, built by its pane's `SettingsPaneContent.control(named:for:)`.
   case custom(String)
 
   var kind: String {
@@ -385,7 +372,6 @@ enum SettingControl {
     }
   }
 
-  /// The fixed options of a choice, segmented or picture control.
   var options: [SettingChoice]? {
     switch self {
     case .choice(let options), .segmented(let options), .picture(let options, _): return options
@@ -394,19 +380,15 @@ enum SettingControl {
   }
 }
 
-/// How a setting appears in the Settings window and its search.
 struct SettingUI {
   let pane: SettingPane
   let group: SettingGroup
   let title: String
   let detail: String
-  /// Words search matches but the row doesn't show (the longer explanation). Rows show a title and at most a short
-  /// line; anything longer goes here.
+  /// Words search matches but the row doesn't show (the longer explanation). Rows show a title and at most a short line.
   let about: String
-  /// Other words settings search matches besides the title and detail.
   let keywords: [String]
   let control: SettingControl
-  /// Rarely changed: sits at the end of its group.
   let rare: Bool
 
   init(pane: SettingPane, group: SettingGroup, title: String, detail: String, about: String = "", keywords: [String] = [],
@@ -424,17 +406,14 @@ struct SettingUI {
 
 // MARK: Keys
 
-/// A setting without its value type: what lists, the window and the test command work with. Each one is a
-/// `SettingKey<Value>`.
+/// A setting without its value type: what lists, the window and the test command work with.
 class AnySettingKey {
-  /// Stable: also the key in Settings.json and the name the test command takes.
   let id: String
   let scope: SettingScope
-  /// Whether the feature behind it exists. A row for one that doesn't shows only in test builds.
   let built: Bool
   let ui: SettingUI
-  /// A `.custom` control's values for the `settings-catalog` check, as text: ones it sets and reads back, ones it
-  /// must refuse (other controls' come from the control).
+  /// A `.custom` control's values for the `settings-catalog` check, as text: ones it sets and reads back, ones it must
+  /// refuse.
   let customTests: (samples: [String], rejects: [String])?
 
   fileprivate init(id: String, scope: SettingScope, built: Bool, ui: SettingUI, customTests: (samples: [String], rejects: [String])?) {
@@ -445,30 +424,23 @@ class AnySettingKey {
     self.customTests = customTests
   }
 
-  /// Test builds show unbuilt rows and every pane; `settings asapp on` (tests only) shows what Ray.app shows.
   static var showsUnbuilt: Bool { TestEnvironment.isTestBuild && !looksLikeRayApp }
   static var looksLikeRayApp = false
 
-  /// Whether the window (and its search, and the command bar) shows its row.
   var shown: Bool { built || Self.showsUnbuilt }
 
   // Type-erased operations, each implemented by `SettingKey`.
 
-  /// The value from Settings.json (`nil`: the key is missing), or the default when it isn't a valid one.
   func load(_ json: Any?) -> Any { fatalError() }
-  /// What goes into Settings.json; nil leaves the key out.
   func json(of value: Any) -> Any? { fatalError() }
-  /// The value's text, which `apply` reads back.
   func text(of value: Any) -> String { fatalError() }
-  /// What the state log shows.
   func log(of value: Any) -> Any { fatalError() }
   var defaultText: String { fatalError() }
-  /// Sets the setting from text (`default` is the default); false when the text isn't a valid value.
   func apply(_ text: String, to settings: RaySettings) -> Bool { fatalError() }
 }
 
-/// One setting. Its value is always valid: whatever it is set to or loaded from passes `validate`, which may change
-/// it (a zoom level snaps to Chrome's nearest) or refuse it (nil).
+/// One setting. Its value is always valid: whatever it is set to or loaded from passes `validate`, which may change it (a
+/// zoom level snaps to Chrome's nearest) or refuse it (nil).
 final class SettingKey<Value: SettingValue>: AnySettingKey {
   let defaultValue: Value
   let validate: (Value) -> Value?
@@ -478,7 +450,6 @@ final class SettingKey<Value: SettingValue>: AnySettingKey {
        built: Bool = true, ui: SettingUI, log: ((Value) -> Any)? = nil,
        customTests: (samples: [String], rejects: [String])? = nil) {
     defaultValue = value
-    // A choice (pop-up, segmented or pictures) accepts only its options.
     if let options = ui.control.options {
       let allowed = Set(options.map(\.value))
       self.validate = { validate($0).flatMap { allowed.contains($0.settingText) ? $0 : nil } }
@@ -489,7 +460,6 @@ final class SettingKey<Value: SettingValue>: AnySettingKey {
     super.init(id: id, scope: scope, built: built, ui: ui, customTests: customTests)
   }
 
-  /// The value from text: `default`, or what `Value` reads, validated.
   func parse(_ text: String) -> Value? {
     if text.lowercased() == "default" { return defaultValue }
     return Value(settingText: text).flatMap(validate)
@@ -515,15 +485,11 @@ final class SettingKey<Value: SettingValue>: AnySettingKey {
 
 // MARK: Value types
 
-/// What a setting can hold: how it reads from and writes to Settings.json (as `JSONSerialization` has it) and how
-/// it reads from text (the test command, the window's controls).
+/// What a setting can hold: how it reads from and writes to Settings.json and from text.
 protocol SettingValue: Equatable {
-  /// Nil when the JSON isn't this type (the setting then falls back to its default).
   init?(settingJSON json: Any)
-  /// Nil leaves the key out of Settings.json.
   var settingJSON: Any? { get }
   init?(settingText text: String)
-  /// Read back by `init?(settingText:)`.
   var settingText: String { get }
 }
 
@@ -584,7 +550,6 @@ extension String: SettingValue {
   var settingText: String { self }
 }
 
-/// An optional text: nil (the default, as text `default`) leaves the key out of Settings.json.
 extension Optional: SettingValue where Wrapped == String {
   init?(settingJSON json: Any) {
     guard let text = json as? String else { return nil }
@@ -598,7 +563,6 @@ extension Optional: SettingValue where Wrapped == String {
 // MARK: Tests
 
 extension AnySettingKey {
-  /// Values the `settings-catalog` check sets and reads back, as text.
   var samples: [String] {
     switch ui.control {
     case .toggle: return ["on", "off"]
@@ -609,7 +573,6 @@ extension AnySettingKey {
     }
   }
 
-  /// Text the check expects `setting <id> <text>` to refuse.
   var rejects: [String] {
     switch ui.control {
     case .toggle: return ["maybe", "2"]
@@ -619,7 +582,6 @@ extension AnySettingKey {
     }
   }
 
-  /// For `settings catalog`: every setting, what it is and its value now, as text.
   static func catalogDebug(_ settings: RaySettings) -> [[String: Any]] {
     all.map { key in
       [

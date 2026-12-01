@@ -1,27 +1,20 @@
 import AppKit
 
-// Screen sharing in Ray's own look (docs/mocks/screen-share.html; owner's picks: picker B, note B, marks A). A page's
-// getDisplayMedia() reaches Ray through the page script (`displayMedia`), Ray's picker (`SharePicker.swift`) asks what
-// to share, and the engine allows that one source for that frame and origin (`allowDesktopCapture`). While a share
-// runs, Ray shows it: a held note at the page's top centre with Stop Sharing (and Share This Tab on another tab while a
-// tab is shared), a mark on the shared and the sharing tabs' rows, and a ring round the shared page. Chrome's own bar
-// (its floating "… is sharing a window" widget) is hidden the moment it shows; its tab-sharing strip Ray never drew.
+// Screen sharing: a page's getDisplayMedia() reaches Ray through the page script (`displayMedia`), Ray's picker
+// (`SharePicker.swift`) asks what to share, and the engine allows that one source for that frame and origin
+// (`allowDesktopCapture`). While a share runs Ray shows a held note, row marks and a ring round the shared page, and
+// hides Chrome's own floating sharing bar.
 //
-// Why sharing Ray's own window failed in Chrome's picker: Ray's window is a Chrome views widget, so Chrome's picker
-// gave it a widget id and captured it through Chrome's compositor, which never draws Ray's AppKit views or the page's
-// layers. Ray's picker names every window by its macOS window number only (`window:<id>:0`), so macOS captures what is
-// on screen, Ray's windows included.
+// Ray's picker names every window by its macOS window number only (`window:<id>:0`): Chrome's picker gave Ray's window a
+// views widget id and captured it through Chrome's compositor, which never draws Ray's AppKit views.
 
 enum ShareKind: String {
   case tab, window, screen
-  /// Started without Ray's picker (an extension's desktopCapture): what it shows is Chrome's to know.
   case unknown
 }
 
-/// A tab's share mark in the sidebar: the tab being shared, or the tab sharing (the meeting).
 enum ShareMark: String { case shared, sharing }
 
-/// Every share running in Ray, app-wide: tabs of any window can share or be shared.
 final class ScreenShares {
   static let shared = ScreenShares()
   static let didChange = Notification.Name("RayScreenSharesDidChange")
@@ -29,9 +22,7 @@ final class ScreenShares {
   struct Live {
     weak var capturer: RayCoreTab?
     var kind: ShareKind
-    /// The page that asked, as the engine verified it.
     var origin: String
-    /// The tab shared, for a tab share.
     weak var captured: RayCoreTab?
     var started: Date
   }
@@ -46,9 +37,7 @@ final class ScreenShares {
 
   private(set) var live: [Live] = []
   private var grants: [Grant] = []
-  /// Each tab's capture state as the engine last said it.
   private var capturing: Set<ObjectIdentifier> = []
-  /// For the state log: how shares ended.
   private(set) var last: [String: Any]?
 
   /// Ray's picker allowed a source for this tab: the capture it starts within 15 s (the engine's grant) is of it.
@@ -69,7 +58,7 @@ final class ScreenShares {
       return
     }
     guard capturing.remove(id) != nil else { return }
-    // Share This Tab Instead restarts the capture: a share ends only if it stays off for a moment (Ardia's 1.5 s).
+    // Share This Tab Instead restarts the capture: a share ends only if it stays off for a moment (1.5 s).
     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self, weak tab] in
       guard let self, let tab, !self.capturing.contains(ObjectIdentifier(tab)) else { return }
       self.end(tab, how: "stopped")
@@ -100,7 +89,6 @@ final class ScreenShares {
     changed()
   }
 
-  /// A tab closed: whatever it shared or was shared is over as far as Ray shows it.
   func forget(_ tab: RayCoreTab) {
     capturing.remove(ObjectIdentifier(tab))
     let before = live.count
@@ -114,7 +102,6 @@ final class ScreenShares {
     return nil
   }
 
-  /// The newest share whose sharing tab is in a window of `profile` (a private window's shares stay its own).
   func latest(in profile: RayCoreProfile) -> Live? {
     live.last { share in
       guard let capturer = share.capturer, !capturer.closed else { return false }
@@ -128,14 +115,12 @@ final class ScreenShares {
 
   func isShared(_ tab: RayCoreTab) -> Bool { mark(for: tab) == .shared }
 
-  /// Stop Sharing: every capture the sharing tab runs.
   func stop(_ capturer: RayCoreTab) {
     capturer.stopCapture()
     last = ["how": "stop"]
     changed()
   }
 
-  /// The shared tab's mark, or its note: stops whoever shares it (the sharing tab's own mark stops its share).
   func stopSharing(_ tab: RayCoreTab) -> Bool {
     guard let share = live.last(where: { $0.captured === tab || $0.capturer === tab }), let capturer = share.capturer
     else { return false }
@@ -143,7 +128,6 @@ final class ScreenShares {
     return true
   }
 
-  /// Share This Tab Instead (Chrome's): the tab share moves to `tab`.
   @discardableResult
   func shareInstead(_ tab: RayCoreTab, for capturer: RayCoreTab) -> Bool {
     guard tab.canShareThisTabInstead(for: capturer), tab.shareThisTabInstead(for: capturer),
@@ -174,14 +158,12 @@ final class ScreenShares {
 
 // MARK: Chrome's share bar
 
-/// Chrome's own "… is sharing a window / your screen · Stop sharing · Hide" bar (ScreenCaptureNotificationUIViews): a
-/// borderless views widget at the status level on every Space, without a parent, at the bottom of the screen. Ray
-/// shows its own note instead and hides Chrome's as soon as it appears (Chrome's own Hide does the same). Looked for
-/// only for a little while after a window or screen share starts. Chrome draws its tab-sharing strip in its own tab
-/// strip, which Ray doesn't have, so nothing to hide for a tab.
+/// Chrome's own "… is sharing a window / your screen" bar (ScreenCaptureNotificationUIViews): a borderless views widget
+/// at the status level on every Space, without a parent. Ray shows its own note and hides Chrome's as soon as it
+/// appears, looking only for a little while after a window or screen share starts. Chrome's tab-sharing strip is in its
+/// own tab strip, which Ray doesn't have.
 enum ChromeShareBar {
   private(set) static var hidden = 0
-  /// A stand-in for checks (`share fakebar`), which can't start a window share without Screen Recording permission.
   static let testIdentifier = NSUserInterfaceItemIdentifier("ray.test.chromeShareBar")
 
   static func watch() {
@@ -209,7 +191,6 @@ enum ChromeShareBar {
   }
 
   #if RAY_TEST_HOOKS
-  /// A window shaped as Chrome's bar is, then a scan, as after a window share starts.
   static func testFake() -> Bool {
     let bar = NSWindow(contentRect: NSRect(x: 200, y: 40, width: 420, height: 44), styleMask: .borderless,
                        backing: .buffered, defer: false)
@@ -231,12 +212,10 @@ enum ChromeShareBar {
 
 // MARK: Share indicators
 
-/// One window's view of the shares: the note at the page's top centre, the ring round a shared page, and the rows'
-/// marks (the sidebar asks `ScreenShares.mark`).
+/// One window's view of the shares: the note at the page's top centre, the ring round a shared page and the rows' marks.
 final class ShareIndicators {
   static let noteKey = "screenShare"
   private weak var controller: BrowserWindowController?
-  /// The share whose note ✕ put away in this window (until another share or a change of what it shows).
   private var hiddenNote: String?
   private var ring: SharedPageRing?
   private var observer: NSObjectProtocol?
@@ -347,10 +326,9 @@ final class ShareIndicators {
 
 // MARK: Shared page ring
 
-/// Round the shared page while it's shown (Chrome's border round a captured tab, in the profile's colour): a 2 pt
-/// ring inside the page card's corners with a faint glow, and a small "Shared" tab at its top centre (only while the
-/// share note, which says as much in that spot, is put away). Ray's layer
-/// over the page, so the people watching never see it. Takes no clicks.
+/// Round the shared page while it's shown (Chrome's border round a captured tab): a 2 pt ring inside the page card's
+/// corners with a faint glow, and a small "Shared" tab at its top centre (only while the share note is put away). A
+/// layer of Ray's over the page, so the people watching never see it. Takes no clicks.
 final class SharedPageRing: NSView {
   private let line = CALayer()
   private let glow = CALayer()
@@ -428,9 +406,8 @@ final class SharedPageRing: NSView {
 #if RAY_TEST_HOOKS
 // MARK: Share snapshots
 
-/// For tests (`share snap <path>`): a view drawn from its layers into `<path>-light.png` and `<path>-dark.png` at 2×
-/// on the surfaces' solid colour, to look at the picker, or the window (sidebar marks, the note, the page's ring;
-/// the page itself is Chrome's and draws nothing here).
+/// A view drawn from its layers into `<path>-light.png` and `<path>-dark.png` at 2× on the surfaces' solid colour (the
+/// page itself is Chrome's and draws nothing here).
 enum ShareSnapshot {
   static func draw(_ view: NSView, to path: String) -> Bool {
     for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {

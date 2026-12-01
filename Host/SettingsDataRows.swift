@@ -1,24 +1,20 @@
 import AppKit
 
-// Pieces the data panes share (Settings › Privacy, Settings › Extensions): a list whose rows come and go with the
-// engine's data, a row with an icon that can open to show more under it, buttons, a confirmation sheet that ignores
-// clicks for its first half second, and opening a page in the normal window. They look like the generated rows
-// (`SettingsRowView`): 13 pt titles over 12 pt grey lines, at least 44 pt, hairlines between.
+// Pieces the data panes share (Privacy, Extensions): a list whose rows come and go with the engine's data, a row that
+// can open to show more under it, buttons, a confirmation sheet that ignores clicks for its first half second, and
+// opening a page in the normal window. Rows look like the generated ones (`SettingsRowView`).
 
 // MARK: List
 
-/// Rows with hairlines between them, replaced as the data behind them changes. A pane's own section, or the inside
-/// of an opened row.
+/// Rows with hairlines between them, replaced as the data behind them changes.
 final class SettingsDynamicList: NSView, SettingsSizing {
   private(set) var rows: [NSView] = []
   private var lines: [Hairline] = []
   private let watch = SettingsWindowWatch()
-  /// When the list lands in a window (its pane is shown): the time to load what it shows.
   var onShow: (() -> Void)? {
     get { watch.onShow }
     set { watch.onShow = newValue }
   }
-  /// When the window it's in becomes key again (back from the browser, say).
   var onWindowKey: (() -> Void)? {
     get { watch.onWindowKey }
     set { watch.onWindowKey = newValue }
@@ -62,7 +58,7 @@ final class SettingsDynamicList: NSView, SettingsSizing {
 }
 
 /// A pane's view in the Settings window, which stays there between visits: `onShow` when the view lands in a window,
-/// `onWindowKey` each time that window becomes key again. The view passes `viewDidMoveToWindow` on to `moved(to:)`.
+/// `onWindowKey` each time that window becomes key again (passed on from `viewDidMoveToWindow` to `moved(to:)`).
 final class SettingsWindowWatch {
   var onShow: (() -> Void)?
   var onWindowKey: (() -> Void)?
@@ -83,7 +79,6 @@ final class SettingsWindowWatch {
 }
 
 extension NSView {
-  /// A section's height changed (rows came or went, one opened): its pane lays out again and the window fits it.
   func settingsSectionResized() {
     var view: NSView? = self
     while let current = view, !(current is SettingsPaneView) {
@@ -98,22 +93,19 @@ extension NSView {
 
 // MARK: Rows
 
-/// One item of a data list, in every data pane (Privacy, Extensions, Passwords, Autofill): a plain 22 pt icon, a title
-/// (a host elides from its start, so the end of the name stays), a grey line, controls on the right, at least 44 pt.
-/// Opened, more shows under it (`body`), or, for a row whose details are the pane's own (`disclosure`, `onClick`), its
-/// chevron turns: right when closed, down when open. A click on the top part opens or closes it.
+/// One item of a data list, in every data pane: a plain 22 pt icon, a title (a host elides from its start, so the end of
+/// the name stays), a grey line, controls on the right, at least 44 pt. Opened, more shows under it (`body`); for a row
+/// whose details are the pane's own (`disclosure`, `onClick`) its chevron turns.
 final class SettingsItemRow: NSView, SettingsSizing {
   static let iconSize: CGFloat = 22
   private static let indent: CGFloat = 34
 
-  /// What tests and links know the row by (an origin, a host, an extension's id).
   let key: String
   private let iconView = NSImageView()
   private let titleLabel: NSTextField
   private let detailLabel: NSTextField
   private let controls: [NSView]
   private let chevron = NSImageView()
-  /// Shown under the row while it's open.
   let body: NSView?
   var onToggle: ((Bool) -> Void)?
   private(set) var isOpen = false
@@ -163,7 +155,6 @@ final class SettingsItemRow: NSView, SettingsSizing {
     }
   }
 
-  /// A row a search or a list made from an SF Symbol (a saved password, an address, a card).
   convenience init(symbol: String, title: String, detail: String, headFirst: Bool = false, trailing: NSView? = nil) {
     self.init(key: title, icon: NSImage(systemSymbolName: symbol, accessibilityDescription: nil), title: title,
               detail: detail, controls: trailing.map { [$0] } ?? [], titleElidesHead: headFirst, disclosure: trailing == nil)
@@ -182,7 +173,6 @@ final class SettingsItemRow: NSView, SettingsSizing {
   override var isFlipped: Bool { true }
   override var mouseDownCanMoveWindow: Bool { false }
 
-  /// The icon fades for something switched off (a disabled extension).
   var dimmed = false { didSet { iconView.alphaValue = dimmed ? 0.45 : 1 } }
 
   var title: String { titleLabel.stringValue }
@@ -196,7 +186,6 @@ final class SettingsItemRow: NSView, SettingsSizing {
     if animated { settingsSectionResized() }
   }
 
-  /// A click on the row's top part, or a test's.
   func toggle() {
     guard body != nil else { return }
     setOpen(!isOpen)
@@ -272,7 +261,6 @@ final class SettingsItemRow: NSView, SettingsSizing {
   }
 }
 
-/// A row inside an opened item: a title (and an optional grey line) on the left, one control on the right.
 final class SettingsDetailRow: NSView, SettingsSizing {
   private let titleLabel: NSTextField
   private let detailLabel: NSTextField
@@ -330,7 +318,6 @@ final class SettingsDetailRow: NSView, SettingsSizing {
   }
 }
 
-/// Buttons side by side, left-aligned, under an opened item.
 final class SettingsButtonRow: NSView, SettingsSizing {
   let buttons: [NSView]
 
@@ -357,9 +344,8 @@ final class SettingsButtonRow: NSView, SettingsSizing {
   }
 }
 
-/// Settings' one button, in `ButtonLook` (as panels' buttons): grey for a row or a card (Change…, Import…, Edit,
-/// Cancel), `primary` for a form's Save (the profile's colour), `destructive` in red letters on the grey (Delete…). 28 pt,
-/// 13 pt text (Settings' size). A pane's call to action is an `AccentButton`.
+/// Settings' one button, in `ButtonLook`: grey for a row or card, `primary` for a form's Save, `destructive` in red
+/// letters. 28 pt, 13 pt text. A pane's call to action is an `AccentButton`.
 final class SettingsButton: NSControl {
   var onClick: (() -> Void)?
   private let label: NSTextField
@@ -367,7 +353,6 @@ final class SettingsButton: NSControl {
   private let destructive: Bool
   private var hovered = false
   private var down = false
-  /// On a card's fill (`SettingsCard`): one step darker, so it still reads.
   var onCard = false { didSet { needsDisplay = true } }
 
   init(_ title: String, primary: Bool = false, destructive: Bool = false, action: (() -> Void)? = nil) {
@@ -423,11 +408,9 @@ final class SettingsButton: NSControl {
     if isEnabled, bounds.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
   }
 
-  /// A click as the mouse would make it (tests, VoiceOver).
   override func performClick(_ sender: Any?) { if isEnabled { onClick?() } }
   override func accessibilityPerformPress() -> Bool { performClick(nil); return isEnabled }
 
-  /// A test's click, only when a person could click it.
   func press() -> Bool {
     guard isEnabled, !isHidden else { return false }
     onClick?()
@@ -435,7 +418,6 @@ final class SettingsButton: NSControl {
   }
 }
 
-/// A pop-up of named values whose choice runs a closure.
 final class SettingsPopUp: NSPopUpButton {
   var onChoose: ((String) -> Void)?
   private(set) var values: [String] = []
@@ -471,7 +453,6 @@ final class SettingsPopUp: NSPopUpButton {
     onChoose?(value)
   }
 
-  /// A test's choice, as a person would pick it.
   func choose(_ value: String) -> Bool {
     guard isEnabled, let index = itemArray.firstIndex(where: { $0.representedObject as? String == value }) else { return false }
     selectItem(at: index)
@@ -482,14 +463,13 @@ final class SettingsPopUp: NSPopUpButton {
 
 // MARK: Confirm
 
-/// The question before an action that destroys something or gives it away (Remove an extension, Clear Site Data,
-/// Delete a password, Export passwords), as a panel over the Settings window. Following the security checklist: Cancel
+/// The question before an action that destroys something or gives it away, as a panel over the Settings window. Cancel
 /// is the default (Return and Escape cancel), the action's button ignores clicks for its first half second, and the
 /// message names exactly what goes (the full origin, the extension and its ID). One at a time.
 enum SettingsConfirm {
   private static var open: (question: PanelQuestion, kind: String, message: String, detail: String)?
 
-  /// What is being asked ("removePassword", "exportPasswords", …), never its text (which names a site).
+  /// What is being asked ("removePassword", …), never its text (which names a site).
   static var pending: String? { open?.kind }
 
   /// A destructive question; `then` runs only on its action. With the Settings window off screen, an alert asks.
@@ -533,12 +513,10 @@ enum SettingsConfirm {
     close = { handle.close() }
   }
 
-  /// For tests: the question showing, if any.
   static var debug: [String: Any]? {
     open.map { ["kind": $0.kind, "message": $0.message, "detail": $0.detail, "ready": $0.question.buttons[1].isEnabled] }
   }
 
-  /// For tests: answers as a click would; a click on the action in its first half second does nothing.
   static func answer(accept: Bool) -> String {
     guard let open else { return "no question" }
     let button = open.question.buttons[accept ? 1 : 0]
@@ -547,40 +525,34 @@ enum SettingsConfirm {
     return "ok"
   }
 
-  /// Closes a question still up (the window is closing), as Cancel.
   static func dismiss() { _ = answer(accept: false) }
 }
 
 // MARK: Pages
 
 enum SettingsPages {
-  /// The profile the data panes show and change: the Space on screen's, or the one a pane's pop-up picked
-  /// (`SettingsDataProfile`); never a private window's.
+  /// The profile the data panes show and change: the Space on screen's, or the one a pane's pop-up picked; never private.
   static var profile: RayCoreProfile? { SettingsDataProfile.current }
 
-  /// Whether an engine event is about the normal profile (private windows' changes aren't the panes' business).
   static func isNormalProfile(_ payload: [String: Any]) -> Bool {
     guard payload["offTheRecord"] as? Bool != true, let profile else { return false }
     guard let path = payload["profile"] as? String else { return true }
     return URL(fileURLWithPath: path).standardizedFileURL.path == URL(fileURLWithPath: profile.path).standardizedFileURL.path
   }
 
-  /// Opens a page in a tab of the normal window (opened again if it was closed), never a private one: the panes act
-  /// on the normal profile.
+  /// Opens a page in a tab of the normal window (reopened if closed), never a private one: the panes act on it.
   static func open(_ url: String) {
     guard let controller = AppController.shared.openMainWindow() else { return }
     controller.openToday(url, after: controller.activeEntry, foreground: true)
     if !launchedInBackground { controller.window.makeKeyAndOrderFront(nil) }
   }
 
-  /// One of the engine's pages (Clear Browsing Data), switched to when it's already open in the normal window.
   static func show(_ address: String) {
     guard let controller = AppController.shared.openMainWindow(), let url = AddressInput.url(for: address) else { return }
     controller.showPage(url)
     if !launchedInBackground { controller.window.makeKeyAndOrderFront(nil) }
   }
 
-  /// A site's icon from the engine's favicon store, as the command bar's rows get theirs.
   static func favicons(for pages: [String], then done: @escaping ([String: NSImage]) -> Void) {
     guard let profile, !pages.isEmpty else { return done([:]) }
     EngineCalls.call("ac_favicons_get", profile: profile, args: ["pages": Array(pages.prefix(200)), "size": 32]) { reply in
@@ -592,7 +564,6 @@ enum SettingsPages {
     }
   }
 
-  /// JSON text for a test command's answer.
   static func json(_ value: Any, invalid: String = "{}") -> String {
     guard JSONSerialization.isValidJSONObject(value),
           let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]),

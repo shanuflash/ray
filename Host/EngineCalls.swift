@@ -36,10 +36,9 @@ enum EngineCalls {
     }
   }
 
-  /// For arguments that carry secrets (cookie values, passwords, card numbers), written straight into `SecretBytes`
-  /// (`CookieWire`, `AutofillWire`): the bytes go to the engine as they are, NUL-terminated, never through a Swift
-  /// String, and are wiped as soon as the call returns. The engine parses them inside the call (`SensitiveArgs`, which
-  /// cleanses its own copy), so nothing reads them afterwards. Main thread only.
+  /// For arguments that carry secrets (cookie values, passwords, card numbers), written straight into `SecretBytes`:
+  /// the bytes go to the engine NUL-terminated, never through a Swift String, and are wiped as soon as the call returns.
+  /// The engine parses them inside the call and cleanses its own copy. Main thread only.
   static func callWithSecret(
     _ name: String, profile: RayCoreProfile, json: SecretBytes, completion: @escaping ([String: Any]?) -> Void
   ) {
@@ -86,7 +85,7 @@ enum EngineCalls {
   }
 }
 
-/// The engine's events (`downloads.changed`, …): one sink for the whole app, handed out by topic on the main thread.
+/// The engine's events: one sink for the whole app, handed out by topic on the main thread.
 enum EngineEvents {
   private typealias Sink = @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void
   private typealias SetSink = @convention(c) (Sink?, UnsafeMutableRawPointer?) -> Void

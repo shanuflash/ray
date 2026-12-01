@@ -1,11 +1,8 @@
 import AppKit
 
-// The look Ray's notes and panels share: frosted glass (an `NSVisualEffectView` within the window under a light
-// wash) or a solid card, a hairline edge, continuous corners and a soft shadow. Settings › Appearance › Panels and
-// notes (`surfaceStyle`) picks glass or solid for all of them at once.
+// The look notes and panels share: frosted glass or a solid card, a hairline edge, continuous corners and a soft shadow.
 
-/// The background of a note or panel: put it at the bottom of the view, filling it; the view's own layer carries the
-/// shadow (`SurfaceBackdrop.shadow(on:)`). It follows the setting and the appearance by itself.
+/// The background of a note or panel: put it at the bottom of the view; the view's own layer carries the shadow.
 final class SurfaceBackdrop: NSView {
   private var effect: NSVisualEffectView?
   private let wash = NSView()
@@ -35,7 +32,6 @@ final class SurfaceBackdrop: NSView {
 
   static var style: String { RaySettings.shared[.surfaceStyle] == "solid" ? "solid" : "glass" }
 
-  /// Takes the setting: adds or removes the frost, then repaints.
   func apply() {
     style = Self.style
     if style == "glass" {
@@ -56,12 +52,12 @@ final class SurfaceBackdrop: NSView {
     refreshColors()
   }
 
-  /// The solid card, and what accents are measured against on glass too.
+  /// The solid card; accents are measured against it on glass too.
   static let solidFill = NSColor(name: nil) { appearance in
     appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
       ? NSColor(srgbRed: 0x2C / 255.0, green: 0x2C / 255.0, blue: 0x31 / 255.0, alpha: 1) : .white
   }
-  /// Over the frost: the mock's 68 % white, 66 % graphite, as the material already tints it.
+  /// Over the frost: 68 % white, 66 % graphite, as the material already tints it.
   static let glassWash = NSColor(name: nil) { appearance in
     appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
       ? NSColor(srgbRed: 0.16, green: 0.16, blue: 0.18, alpha: 0.35) : NSColor(white: 1, alpha: 0.4)
@@ -89,7 +85,7 @@ final class SurfaceBackdrop: NSView {
     refreshColors()
   }
 
-  /// The soft shadow under a note or panel, on its own (unclipped) layer, following its bounds.
+  /// On its own unclipped layer, following the bounds.
   static func shadow(on view: NSView, radius: CGFloat) {
     guard let layer = view.layer else { return }
     let dark = view.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua

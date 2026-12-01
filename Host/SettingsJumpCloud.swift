@@ -1,10 +1,8 @@
 import AppKit
 
-// Settings › Passwords: the JumpCloud Go relay's setup row, under "Sign in with JumpCloud Go through Chrome"
-// (Host/JumpCloudRelay.swift). PasswordsPaneContent places it with `section`.
+// Settings › Passwords: the JumpCloud Go relay's setup row.
 
 extension JumpCloudSetupRow {
-  /// The row as a Passwords section, after the "Signing in" group.
   static func section() -> SettingsSection {
     SettingsSection(
       id: "jumpCloudRelay.setup", place: .after(SettingGroup.signIn.id), view: JumpCloudSetupRow(),
@@ -16,8 +14,7 @@ extension JumpCloudSetupRow {
   }
 }
 
-/// "JumpCloud Go in Chrome": what's there (Chrome, its signature, the extension) and a Set Up… button that opens
-/// Ray's Chrome on the extension's Web Store page. Follows the relay's changes (Chrome closing after setup).
+/// Shows what's there (Chrome, its signature, the extension) and a Set Up… button; follows the relay's changes.
 final class JumpCloudSetupRow: NSView, SettingsSizing {
   private let row: SettingsRowView
   private let button = SettingsButton("Set Up…")

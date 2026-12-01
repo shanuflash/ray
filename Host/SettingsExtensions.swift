@@ -1,10 +1,8 @@
 import AppKit
 
 /// Settings › Extensions: what's installed in the normal profile (`ac_extensions_list`), each with its switch and, opened,
-/// its site access, private windows, options, reload and Remove; then the Chrome Web Store and loading
-/// an unpacked folder. Chrome's own chrome://extensions page stays as it is (it isn't a settings page);
-/// `ray://settings/extensions` opens this pane. Installing from a Web Store link isn't built: the engine installs only
-/// from the store's page or a file.
+/// its site access, private windows, options, reload and Remove; then the Web Store and loading an unpacked folder.
+/// Installing from a Web Store link isn't built: the engine installs only from the store's page or a file.
 final class ExtensionsPaneContent: SettingsPaneContent {
   struct Item {
     let id: String
@@ -29,14 +27,12 @@ final class ExtensionsPaneContent: SettingsPaneContent {
 
   private let installedList = SettingsDynamicList()
   private let addList = SettingsDynamicList()
-  /// nil until the engine has answered once.
   private(set) var items: [Item]?
   private var opened: Set<String> = []
   private var problems: [String: String] = [:]
   private var generation = 0
   private var lastInstall: String?
 
-  // What tests press, by extension id.
   private var rows: [String: SettingsItemRow] = [:]
   private var switches: [String: RaySwitch] = [:]
   private var privateSwitches: [String: RaySwitch] = [:]
@@ -85,8 +81,7 @@ final class ExtensionsPaneContent: SettingsPaneContent {
 
   // MARK: Installed
 
-  /// Now, and again a moment later: the engine reloads an extension after some changes (private windows, Reload), and
-  /// there's no event for when it's back.
+  /// Now, and again a moment later: the engine reloads an extension after some changes and sends no event when it's back.
   private func reloadTwice() {
     reload()
     DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.reload() }
@@ -285,7 +280,7 @@ final class ExtensionsPaneContent: SettingsPaneContent {
       rows.append(SettingsItemRow(
         key: "unpacked", icon: nil, title: "Load unpacked extension",
         detail: lastInstall ?? "For developers: a folder with a manifest.json.", controls: [choose], showsIcon: false))
-      // Not built: the engine can't install by a Web Store ID yet. Test builds show the row, as for unbuilt settings.
+      // Not built: the engine can't install by a Web Store ID yet.
       if AnySettingKey.showsUnbuilt {
         let field = NSTextField(string: "")
         field.placeholderString = "chromewebstore.google.com/detail/…"
@@ -316,7 +311,6 @@ final class ExtensionsPaneContent: SettingsPaneContent {
     if let window { panel.beginSheetModal(for: window, completionHandler: done) } else { done(panel.runModal()) }
   }
 
-  /// Chrome's Load unpacked: the folder's extension installs (or reloads, if it already is) and opens in the list.
   private func install(_ path: String) {
     guard let profile = SettingsPages.profile, path.hasPrefix("/") else { return }
     EngineCalls.call("ac_extensions_install", profile: profile, args: ["path": path]) { [weak self] reply in
@@ -334,7 +328,6 @@ final class ExtensionsPaneContent: SettingsPaneContent {
 
   // MARK: Helpers
 
-  /// Text from an extension or the engine, on one line and not too long.
   private static func plain(_ text: String, limit: Int = 120) -> String {
     let single = text.components(separatedBy: .newlines).joined(separator: " ")
     return single.count > limit ? String(single.prefix(limit)) + "…" : single
@@ -342,9 +335,6 @@ final class ExtensionsPaneContent: SettingsPaneContent {
 
   // MARK: Tests
 
-  /// `extpane list|reload|toggle <id>|access <id> <onClick|specificSites|allSites>|private <id>|options <id>|
-  /// reload <id>|remove <id>|confirm accept|cancel|unpacked <path>`: the list as JSON, or a press as a click
-  /// would make it (`unpacked` stands for the folder picker's answer).
   static func test(_ argument: String) -> String {
     guard let pane = SettingsPanes.content(for: .extensions) as? ExtensionsPaneContent else { return "no pane" }
     let words = argument.split(separator: " ", maxSplits: 2).map(String.init)

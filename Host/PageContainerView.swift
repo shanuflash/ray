@@ -96,9 +96,9 @@ final class PageContainerView: NSView {
 
   // MARK: Switching
 
-  /// The page a switch left: it stays on screen, under the page switched to, until that one has drawn. A hidden
-  /// page has no compositor and shows only its background colour for a frame or more after it's shown, and the
-  /// page left loses its content as soon as it's hidden, so hiding one and showing the other at once flashes blank.
+  /// The page a switch left: it stays on screen under the page switched to until that one has drawn. A hidden page has no
+  /// compositor and the page left loses its content as soon as it's hidden, so hiding one and showing the other at once
+  /// flashes blank.
   private var leaving: RayCoreTab?
   private var firstFrame: PageFrameWatch?
   private var releaseLink: CADisplayLink?
@@ -108,8 +108,7 @@ final class PageContainerView: NSView {
     attach(tab)
     let previous = shown
     guard previous !== tab else { return }
-    // What the screen shows now: the page an unfinished switch is still holding (its new page hasn't drawn), else
-    // the one shown.
+    // What the screen shows now: the page an unfinished switch is still holding, else the one shown.
     let held = firstFrame != nil ? leaving : nil
     let onScreen = held ?? previous.flatMap { $0.view.superview === self && !$0.view.isHidden ? $0 : nil }
     #if RAY_TEST_HOOKS
@@ -117,8 +116,7 @@ final class PageContainerView: NSView {
     #endif
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    // The page that isn't on screen goes at once: a switch's new page that never drew, or the page a switch that
-    // just finished is about to hide.
+    // The page that isn't on screen goes at once: a switch's new page that never drew, or the page a finished switch hides.
     if held != nil, let previous, previous !== tab { hide(previous) }
     if held == nil, let leaving, leaving !== tab { hide(leaving) }
     stopSwitch()
@@ -184,8 +182,8 @@ final class PageContainerView: NSView {
   }
 
   /// The new page has its frame: it shows in the same commit as the layer that carries the frame. The old page is
-  /// hidden a display frame later, once that commit is on screen: hiding drops its content in the GPU process at
-  /// once, which could otherwise reach the screen before the new page does.
+  /// hidden a display frame later, once that commit is on screen: hiding drops its content in the GPU process at once,
+  /// which could otherwise reach the screen before the new page does.
   private func newPageDrew() {
     firstFrame = nil
     CATransaction.begin()
@@ -292,12 +290,11 @@ final class PageContainerView: NSView {
     progressLayer.frame = NSRect(x: 0, y: 0, width: progressFrame.width, height: 2)
   }
 
-  /// While the page card changes size frame by frame (⌘S, the sidebar's edge dragged), only pages on screen follow;
-  /// the hidden ones take the settled size in the layout after this goes off, or as they're shown.
+  /// While the page card changes size frame by frame (⌘S, the sidebar's edge dragged), only pages on screen follow; the
+  /// hidden ones take the settled size in the next layout, or as they're shown.
   var defersHiddenPages = false {
     didSet { if oldValue, !defersHiddenPages { needsLayout = true } }
   }
-  /// For tests: hidden pages given a new frame so far.
   private(set) var hiddenResizes = 0
 
   /// The page's own thin load line, for when the address bar above the page (which shows the load itself) is off.
@@ -320,7 +317,6 @@ final class PageContainerView: NSView {
     CATransaction.commit()
   }
 
-  /// For tests: the line's colour as `#RRGGBB`.
   var progressColor: String {
     progressLayer.backgroundColor.flatMap { NSColor(cgColor: $0) }.map { ProfileColor.hex(of: $0) } ?? ""
   }
@@ -344,7 +340,6 @@ final class PageContainerView: NSView {
   // MARK: Switch sampling (tests)
 
   private var sampler: SwitchSampler?
-  /// The last switches' frames, newest last (`SwitchSampler`).
   private var switches: [[String: Any]] = []
   private var switchCount = 0
 
@@ -374,11 +369,9 @@ final class PageContainerView: NSView {
 
   // MARK: Window sight
 
-  /// Whether the user can see this window: on screen and not covered, in full screen, or going in or out of it
-  /// (Ardia's `seenByUser`). The shown page of a window they can't see is hidden to the engine, as a tab left is, so
-  /// Chrome's automatic picture in picture pops its video out when you leave the window, and puts it back when the
-  /// window shows again. A locked screen changes nothing. A test window, never on screen, counts as seen unless a
-  /// test says otherwise (`sight hidden|visible|off`).
+  /// Whether the user can see this window: on screen and not covered, in full screen, or going in or out of it. The shown
+  /// page of a window they can't see is hidden to the engine, so Chrome's automatic picture in picture pops its video out
+  /// when you leave the window. A locked screen changes nothing. A test window, never on screen, counts as seen.
   private(set) var windowSeen = true
   private var fullScreenTransition = false
   private var sightObservers: [NSObjectProtocol] = []

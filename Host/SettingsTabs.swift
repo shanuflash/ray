@@ -1,7 +1,6 @@
 import AppKit
 
-/// Settings › Tabs and sidebar's own content: a live picture on top of the New tabs card, the new tab highlighted
-/// where it lands.
+/// Settings › Tabs and sidebar's own content: a live picture on top of the New tabs card.
 final class TabsPaneContent: SettingsPaneContent {
   func picture(for key: AnySettingKey) -> NSView? {
     guard key === AnySettingKey.newTabNextToActive else { return nil }

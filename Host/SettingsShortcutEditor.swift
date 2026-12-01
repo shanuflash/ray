@@ -1,11 +1,9 @@
 import AppKit
 
-// Settings › Shortcuts' editor (the `shortcuts` setting's control): every command of Ray's menu by menu, its key in a
-// key-cap field, a search field over their names and Reset All Shortcuts (Ardia's Shortcuts pane, without its
-// filters). Click a field and press the keys: ⌘ or ⌃ with a key, or a function key. Escape cancels, Delete or Forward
-// Delete leave the command with no key. A key another command has asks, in the list (no sheet or popover), whether to
-// take it from that one (Crest's Replace / Cancel); a key macOS or a locked command keeps is refused there and the
-// field keeps listening. What the keys do is MenuShortcuts.swift.
+// Settings › Shortcuts' editor (the `shortcuts` setting's control): every menu command with its key in a key-cap field,
+// a search field and Reset All. A key needs ⌘ or ⌃, or is a function key; Escape cancels, Delete leaves no key. A key
+// another command has asks in the list whether to take it from that one; a key macOS or a locked command keeps is
+// refused there and the field keeps listening.
 
 // MARK: Pane
 
@@ -22,9 +20,8 @@ final class ShortcutsPaneContent: SettingsPaneContent {
   // MARK: Tests
 
   /// `shortcuts state|search <text>|record <id>|type <key> [cmd shift opt ctrl]|replace|cancel|reset <id>|resetall|scroll
-  /// [id]`: the editor's own controls, pressed as a click or a key press would (open the pane first: `settings open
-  /// shortcuts`). `type` hands the recorder a key press made by `makeEvent`, as its key monitor would. `state` is one
-  /// line of JSON.
+  /// [id]`: the editor's own controls (open the pane first). `type` hands the recorder a key press made by `makeEvent`,
+  /// as its key monitor would. `state` is one line of JSON.
   static func testCommand(_ argument: String, makeEvent: (String, NSWindow?) -> NSEvent?) -> String {
     let words = argument.split(separator: " ", maxSplits: 1).map(String.init)
     guard let content = SettingsPanes.content(for: .shortcuts) as? ShortcutsPaneContent, let editor = content.editor else {
@@ -51,7 +48,6 @@ final class ShortcutsPaneContent: SettingsPaneContent {
   }
 }
 
-/// Tells the pane its height changed (a notice came or went, a search hid rows): it lays out again.
 private func relayoutPane(from view: NSView) {
   var current: NSView? = view
   while let each = current {
@@ -67,11 +63,8 @@ private func relayoutPane(from view: NSView) {
 // MARK: Editor
 
 final class ShortcutEditor: NSView, SettingsWideControl, NSTextFieldDelegate {
-  /// What the list says under a command's row.
   enum Notice: Equatable {
-    /// A key that can't be the command's, and why (the field keeps listening).
     case problem(id: String, text: String)
-    /// A key another command has: Replace takes it from that one.
     case conflict(id: String, combo: KeyCombo, holder: String)
 
     var id: String {
@@ -130,7 +123,6 @@ final class ShortcutEditor: NSView, SettingsWideControl, NSTextFieldDelegate {
 
   // MARK: Rows
 
-  /// The commands the search leaves, in menu order. Every typed word starts a word of the title or the menu's name.
   private var shown: [MenuCommand] {
     let typed = BarActions.words(query)
     return MenuShortcuts.commands.filter { command in
@@ -192,7 +184,6 @@ final class ShortcutEditor: NSView, SettingsWideControl, NSTextFieldDelegate {
     }
   }
 
-  /// Space above an entry: a group's header sits apart from the group before it.
   private func gap(before index: Int) -> CGFloat {
     guard index > 0 else { return 0 }
     switch entries[index] {
@@ -228,7 +219,6 @@ final class ShortcutEditor: NSView, SettingsWideControl, NSTextFieldDelegate {
       case .notice(let view): view.frame = frame
       case .row(let view):
         view.frame = frame
-        // A hairline between two rows of a group.
         if index > 0, case .row = entries[index - 1] {
           if lineIndex == lines.count {
             let line = Hairline()
@@ -256,7 +246,6 @@ final class ShortcutEditor: NSView, SettingsWideControl, NSTextFieldDelegate {
 
   // MARK: Recording
 
-  /// Clicking a field: it listens for the next key press (another field stops listening).
   private func startRecording(_ id: String) {
     guard let command = MenuShortcuts.command(id), command.rebindable else { return }
     stopRecording()
@@ -303,7 +292,6 @@ final class ShortcutEditor: NSView, SettingsWideControl, NSTextFieldDelegate {
     rebuild()
   }
 
-  /// A key press while listening.
   func receive(_ event: NSEvent) {
     guard let id = recordingID else { return }
     let modifiers = event.modifierFlags.intersection(KeyCombo.relevant)
@@ -376,7 +364,6 @@ final class ShortcutEditor: NSView, SettingsWideControl, NSTextFieldDelegate {
     save(entries)
   }
 
-  /// Delete while listening: the command keeps no key.
   private func clear(_ id: String) {
     guard let command = MenuShortcuts.command(id) else { return }
     var entries = current
@@ -429,7 +416,6 @@ final class ShortcutEditor: NSView, SettingsWideControl, NSTextFieldDelegate {
     return nil
   }
 
-  /// Brings the editor's top (or a command's row, with what's under it) into view.
   func scrollIntoView(_ id: String?) {
     window?.contentView?.layoutSubtreeIfNeeded()
     guard let scroll = enclosingScrollView, let document = scroll.documentView else { return }
@@ -473,8 +459,6 @@ final class ShortcutEditor: NSView, SettingsWideControl, NSTextFieldDelegate {
 
 // MARK: Row
 
-/// A command: its title on the left; on the right its key-cap field, with a reset arrow before it when the user chose
-/// its key.
 private final class ShortcutRow: NSView {
   let command: MenuCommand
   let customized: Bool
@@ -696,7 +680,6 @@ private final class ShortcutNotice: NSView, SettingsSizing {
 
 // MARK: Search field
 
-/// The editor's search: a rounded field with a magnifying glass, as Settings' own sidebar search.
 private final class ShortcutSearchBox: NSView {
   let field = NSTextField()
   private let icon = NSImageView()

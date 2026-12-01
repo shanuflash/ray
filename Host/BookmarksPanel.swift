@@ -1,19 +1,13 @@
 import AppKit
 
-// The Bookmarks panel (the owner's pick, `docs/mocks/bookmarks.html` B): a `Panels` panel over the sidebar from the
-// bookmark button in its footer (⌥⌘B), as the downloads list is. "Bookmarks" with an add button, a search field that
-// has the keys while it's open, then the tree as sidebar-like rows (favicon or folder icon, title, the host or the
-// folder's count in grey), folders opening in place; "Bookmark Manager" (Chrome's page) at the bottom.
-//
-// A click opens a page in a new Today tab and closes the panel (⌘-click: in the background, the panel stays); a click
-// on a folder opens or closes it. ↑ ↓ pick a row, Return opens it, → ← open and close a folder while nothing is typed,
-// Escape clears the search, then closes. Right-click: a page's Open in New Tab, Copy Link, Add to Pinned, Rename…, Delete; a
-// folder's Open All, Add to Pinned, Rename…, Delete. Delete has Undo in a note. Rename… edits in the row.
+// The Bookmarks panel: a `Panels` panel over the sidebar from the footer's bookmark button. A search field that has the
+// keys while it's open, then the tree as sidebar-like rows, folders opening in place. A click opens a page in a new
+// Today tab and closes the panel (⌘-click: in the background, the panel stays). ↑ ↓ pick a row, Return opens it, → ←
+// open and close a folder while nothing is typed, Escape clears the search, then closes.
 
 final class BookmarksPanelView: NSView, NSTextFieldDelegate {
   static let width: CGFloat = 300
   static let rowHeight: CGFloat = 30
-  /// Which folders are open, for the whole run (every window's panel).
   static var expanded: Set<String> = []
   private static var expandedFirst = false
 
@@ -24,17 +18,13 @@ final class BookmarksPanelView: NSView, NSTextFieldDelegate {
   var onDelete: ((Bookmarks.Removed) -> Void)?
   var onBookmarkTab: (() -> Void)?
   var canBookmarkTab: () -> Bool = { false }
-  /// Pinning puts entries in the normal window's sidebar: never from a private window.
   var canPin = true
   var onManager: (() -> Void)?
   var onClose: (() -> Void)?
-  /// Its height changed (rows opened, a search): the panel reshapes.
   var onResize: (() -> Void)?
   var onChange: (() -> Void)?
-  /// The tallest it may be (the window's height less some room).
   var maxHeight: CGFloat = 520 { didSet { if oldValue != maxHeight { rebuild() } } }
-  /// In the Library sheet: its width, exactly `maxHeight` tall whatever the rows, and no title or + (the sheet has
-  /// its tabs and the +).
+  /// In the Library sheet: its width, exactly `maxHeight` tall whatever the rows, and no title or + (the sheet has them).
   var width: CGFloat = BookmarksPanelView.width { didSet { if oldValue != width { rebuild() } } }
   var inSheet = false { didSet { titleLabel.isHidden = inSheet; addButton.isHidden = inSheet; rebuild() } }
 
@@ -117,7 +107,6 @@ final class BookmarksPanelView: NSView, NSTextFieldDelegate {
     tintSearchBox()
   }
 
-  /// A layer's colour is fixed when set: resolved in the panel's own appearance (light or dark).
   private func tintSearchBox() {
     effectiveAppearance.performAsCurrentDrawingAppearance {
       searchBox.layer?.backgroundColor = SidebarColors.fill.cgColor
@@ -148,7 +137,6 @@ final class BookmarksPanelView: NSView, NSTextFieldDelegate {
     return out
   }
 
-  /// Rows again from the store, keeping the pick and the scroll.
   func rebuild() {
     if renamingID != nil {
       rebuildWhenRenamed = true
@@ -387,7 +375,6 @@ final class BookmarksPanelView: NSView, NSTextFieldDelegate {
     onChange?()
   }
 
-  /// For tests: types into the open name field and presses Return.
   func debugRename(_ text: String) -> Bool {
     guard let renameField else { return false }
     renameField.stringValue = text
@@ -451,7 +438,6 @@ final class BookmarksPanelView: NSView, NSTextFieldDelegate {
     return true
   }
 
-  /// For tests: what the search field would get from typing.
   func debugSearch(_ text: String) {
     field.stringValue = text
     controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
@@ -481,12 +467,10 @@ final class BookmarksPanelView: NSView, NSTextFieldDelegate {
   }
 }
 
-/// The panel's search field: the keys go to the panel while it's open.
 final class BookmarksSearchField: NSTextField {
   override var mouseDownCanMoveWindow: Bool { false }
 }
 
-/// A menu item's closure.
 final class BookmarkMenuAction: NSObject {
   private let action: () -> Void
   init(_ action: @escaping () -> Void) { self.action = action }
@@ -495,8 +479,7 @@ final class BookmarkMenuAction: NSObject {
 
 // MARK: Row
 
-/// One row: a chevron for a folder, its icon (the page's favicon, a globe, or Ray's folder icon), the title, and the
-/// host or the folder's count in grey on the right. Indented 16 pt a level.
+/// One row: a chevron for a folder, its icon, the title, and the host or the folder's count in grey on the right.
 final class BookmarkRowView: NSView {
   weak var panel: BookmarksPanelView?
   private(set) var node: Bookmark?

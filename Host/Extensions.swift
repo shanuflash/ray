@@ -1,19 +1,19 @@
 import AppKit
 
-/// A window's extensions: the list from the engine, the menu behind the address bar's puzzle button (Arc keeps
-/// extensions there), action popups in a borderless window under that button, and Chrome's install prompt as a sheet.
+/// A window's extensions: the engine's list, the menu behind the address bar's puzzle button, action popups in a
+/// borderless window under that button, and Chrome's install prompt as a sheet.
 final class ExtensionsController: NSObject, RayCoreTabDelegate {
   struct Item {
     let id: String
     let name: String
     let enabled: Bool
-    /// The extension's own icon (from its manifest), for when its toolbar action hasn't set one.
+    /// The manifest icon, for when its toolbar action hasn't set one.
     let icon: String?
   }
 
   private(set) var items: [Item] = []
-  /// The profile of the Space on screen: its extensions are what the tiles show and run (a Space on another profile
-  /// has its own; the main profile's ones can't act on its tabs).
+  /// The profile of the Space on screen: its extensions are what the tiles show and run (a Space on another profile has
+  /// its own; the main profile's can't act on its tabs).
   var profile: RayCoreProfile {
     didSet {
       guard profile !== oldValue else { return }
@@ -52,7 +52,6 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
     }
   }
 
-  /// Installs an unpacked extension from a folder (Chrome's "Load unpacked"); used by tests.
   func installUnpacked(_ path: String, completion: @escaping (String?) -> Void) {
     EngineCalls.call("ac_extensions_install", profile: profile, args: ["path": path]) { [weak self] reply in
       self?.refresh()
@@ -60,23 +59,20 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
     }
   }
 
-  /// The action's icon for this tab, else the extension's own, as Chrome's toolbar falls back (an action's icon
-  /// loads late, and some extensions only ever set one from their background page).
+  /// The action's icon for this tab, else the extension's own, as Chrome's toolbar does (an action's icon loads late).
   func icon(for item: Item, state: [String: Any]?) -> NSImage? {
     (state?["icon"] as? String).flatMap(Self.image(fromDataURL:)) ?? item.icon.flatMap(Self.image(fromDataURL:))
   }
 
-  /// Runs an extension's toolbar action on a tab; an action with a popup opens it under the anchor.
   func run(_ id: String, on tab: RayCoreTab, anchor: NSView) {
     if tab.executeExtensionAction(id) == "popup" { showPopup(for: id, tab: tab, anchor: anchor) }
   }
 
   // MARK: Popup
 
-  /// Opens the extension's own popup page (only a chrome-extension:// page of that extension) in a borderless child
-  /// window under the anchor, as Chrome, Crest and Cra do. Not an NSPopover: on macOS 27 a popover composites its
-  /// material with what it hosts, and an opaque view behind Chrome's render view occludes the renderer's remote
-  /// layer, so the popup showed plain white however much its page drew.
+  /// Opens the extension's popup page (only a chrome-extension:// page of that extension) in a borderless child window
+  /// under the anchor. Not an NSPopover: on macOS 27 it composites its material with what it hosts and an opaque view
+  /// behind Chrome's render view occludes the renderer's remote layer, so the popup showed plain white.
   func showPopup(for id: String, tab: RayCoreTab, anchor: NSView) {
     let state = tab.actionStates(forExtensions: [id])[id] as? [String: Any]
     guard let url = state?["popup"] as? String, url.hasPrefix("chrome-extension://\(id)/"),
@@ -84,8 +80,8 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
     closePopup()
     guard let page = coreWindow.openExtensionView(url, profile: profile, kind: "popup") else { return }
     page.delegate = self
-    // Chrome's base under an extension popup is white (a dark-scheme page paints its own dark canvas over it). It is
-    // the page's own base, drawn by the renderer: nothing of Ray's sits behind the page.
+    // Chrome's base under a popup is white (a dark-scheme page paints its own canvas over it); it's the page's own, so
+    // nothing of Ray's sits behind the page.
     page.contentsBackgroundColor = .white
     popupTab = page
     popupURL = url
@@ -97,8 +93,7 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
     container.layer?.cornerRadius = 10
     container.layer?.cornerCurve = .continuous
     container.layer?.masksToBounds = true
-    // A hairline over the page's edge (a layer's border draws above its sublayers), so a white popup still reads
-    // against a white page.
+    // A hairline over the page's edge (a layer's border draws above its sublayers), so a white popup reads on a white page.
     container.layer?.borderWidth = 0.5
     container.effectiveAppearance.performAsCurrentDrawingAppearance {
       container.layer?.borderColor = SurfaceBackdrop.edge.cgColor
@@ -119,8 +114,7 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
     window.onCancel = { [weak self] in self?.closePopup() }
     popupWindow = window
     place(window, size: size)
-    // A child of the browser window: it moves and orders with it, and stays over it (at its level, or a raised
-    // browser window would cover it).
+    // A child of the browser window moves and orders with it; at its level, or a raised browser window would cover it.
     window.level = parent.level
     parent.addChildWindow(window, ordered: .above)
     if NSApp.isActive { window.makeKey() }
@@ -149,16 +143,15 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
     onChange?()
   }
 
-  /// A click in any other of Ray's windows (the browser window too), Escape, Ray going to the background or the
-  /// browser window closing ends the popup, as Chrome's ends when it loses focus. App-local monitors only.
+  /// A click in any other of Ray's windows, Escape, Ray going to the background or the browser window closing ends the
+  /// popup, as Chrome's ends when it loses focus. App-local monitors only.
   private func watchForDismissal(parent: NSWindow) {
     let click = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) {
       [weak self] event in
       if let self, let window = self.popupWindow, event.window !== window { self.closePopup() }
       return event
     }
-    // The page gets keys first, and Ray's render view doesn't hand an unused Escape back: the popup takes Escape
-    // while it is key.
+    // The page gets keys first and Ray's render view doesn't hand an unused Escape back: the popup takes it while key.
     let escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
       guard let self, let window = self.popupWindow, event.window === window, event.keyCode == 53,
             event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty else { return event }
@@ -177,8 +170,8 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
     ]
   }
 
-  /// Under the anchor and centred on it, inside the screen's visible area; above the anchor when there's no room
-  /// below. The top edge stays put as the page resizes itself.
+  /// Under the anchor and centred on it, inside the screen's visible area; above it when there's no room below. The top
+  /// edge stays put as the page resizes itself.
   private func place(_ window: NSWindow, size: NSSize) {
     guard let anchor = popupAnchor, let parent = anchor.window else { return }
     let rect = parent.convertToScreen(anchor.convert(anchor.bounds, to: nil))
@@ -200,8 +193,8 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
     if tab === popupTab { closePopup() }
   }
 
-  /// For the state log: the popup's window as it is (frame from the main screen's top left, as `screencapture -R`
-  /// takes it), and whether Chrome's content layer for its page has arrived under the render view.
+  /// The popup's window as it is (frame from the main screen's top left) and whether Chrome's content layer for its page
+  /// has arrived under the render view.
   var popupViewState: [String: Any]? {
     guard let window = popupWindow, let page = popupTab else { return nil }
     let top = NSScreen.screens.first?.frame.maxY ?? 0
@@ -223,9 +216,9 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
 
   // MARK: Install prompt
 
-  /// Chrome's "Add extension?" as a panel that asks, dropping from the page's top centre. Following the security
-  /// checklist: Escape cancels and Return answers nothing (a page's prompt), its buttons ignore clicks for their first
-  /// half second, closing it any other way cancels, and it names the extension, version and ID.
+  /// Chrome's "Add extension?" as a panel that asks, dropping from the page's top centre. Escape cancels and Return
+  /// answers nothing (a page's prompt), buttons ignore clicks for their first half second, closing it any other way
+  /// cancels, and it names the extension, version and ID.
   func showInstallPrompt(_ request: [String: Any], in controller: BrowserWindowController?) {
     guard let id = request["requestId"] as? String else { return }
     guard let controller, prompt == nil else {
@@ -266,7 +259,6 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
     onChange?()
   }
 
-  /// For tests: the open prompt, and answering it the way a click would.
   var promptState: [String: Any]? {
     prompt.map { ["id": $0.id, "name": $0.name, "addEnabled": $0.question.buttons[1].isEnabled] }
   }
@@ -281,7 +273,6 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
 
   // MARK: Helpers
 
-  /// Chrome's reason a dropped .crx didn't install, as a note at the top of the page.
   func installFailed(_ message: String, in controller: BrowserWindowController) {
     let reason = Self.plain(message, limit: 160)
     controller.notes.show(Note("Couldn't add the extension", detail: reason.isEmpty ? nil : reason,
@@ -293,7 +284,6 @@ final class ExtensionsController: NSObject, RayCoreTabDelegate {
     return single.count > limit ? String(single.prefix(limit)) + "…" : single
   }
 
-  /// An image from a base64 `data:image/…` URL (the engine's icons; manifests may use any image type).
   static func image(fromDataURL url: String) -> NSImage? {
     guard url.hasPrefix("data:image/"), let comma = url.firstIndex(of: ","),
           url[..<comma].hasSuffix(";base64"),

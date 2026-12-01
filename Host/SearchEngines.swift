@@ -1,12 +1,10 @@
 import Foundation
 
-// What the command bar searches with (Settings › Search): the default engine, its suggestions, and the user's site
-// searches, which a keyword then Tab (or a space) scopes a search to.
-//
-// Ray keeps its own list rather than Chrome's TemplateURLService: the engine only lists its engines
-// (`ac_search_engines_list`, read-only) and Ray's command bar searches by itself (`AddressInput.url(for:)`), so the
-// default can change without an engine build. Ardia does the same (`BUILT_IN_ENGINES`), as do Crest and Cra. Pages that
-// search through Chrome itself (a page's "Search Google for …" menu item) still use Chrome's default.
+// What the command bar searches with: the default engine, its suggestions, and the user's site searches (a keyword then
+// Tab or a space scopes a search to one). Ray keeps its own list rather than Chrome's TemplateURLService: the engine
+// only lists its engines (`ac_search_engines_list`) and Ray's command bar searches by itself, so the default can change
+// without an engine build. Pages that search through Chrome itself (a "Search Google for …" menu item) still use
+// Chrome's default.
 
 /// A search engine Settings › Search offers as the default. `%s` is the query; suggestions are OpenSearch's JSON,
 /// `[query, [suggestion, …]]`.
@@ -20,22 +18,19 @@ struct SearchEngine: Equatable {
   let suggestURL: String?
 }
 
-/// A search the command bar is scoped to: a site search, or a built-in engine by its host.
 struct SearchScope: Equatable {
   let name: String
   let keyword: String
   let template: String
-  /// The site's colour ("#RRGGBB") for the chip, the glow and the chosen row: Arc's table for the built-in ones
-  /// (`autoActivatedEngineURLToPrimaryColor`); nil takes the site's icon colour, else the profile's.
+  /// The site's colour ("#RRGGBB") for the chip, the glow and the chosen row (Arc's table for the built-in ones); nil
+  /// takes the site's icon colour, else the profile's.
   var brand: String? = nil
 
-  /// `query` searched there; nil for a template Ray doesn't search with (never one it stored).
   func url(for query: String) -> String? { AddressInput.siteSearchURL(template, query: query) }
 }
 
 enum SearchEngines {
-  /// The list, Ardia's engines without its regional and AI-chat extras (those are a site search away). Google first:
-  /// the default, as in Arc, Chrome and Ardia.
+  /// The list, Ardia's engines without its regional and AI-chat extras (those are a site search away). Google first.
   static let builtIn: [SearchEngine] = [
     SearchEngine(id: "google", name: "Google", keyword: "google.com", url: AddressInput.googleSearchTemplate,
                  suggestURL: "https://suggestqueries.google.com/complete/search?client=firefox&q=%s"),
@@ -56,14 +51,13 @@ enum SearchEngines {
 
   static func engine(id: String) -> SearchEngine? { builtIn.first { $0.id == id } }
 
-  /// The engines' colours, as the site searches' below.
   private static let engineBrands = [
     "google.com": "#4285F4", "duckduckgo.com": "#DE5833", "bing.com": "#008373", "search.brave.com": "#FB542B",
     "ecosia.org": "#36ACB8", "kagi.com": "#FFB319", "startpage.com": "#6573FF", "perplexity.ai": "#20808D",
   ]
 
-  /// Arc's built-in site searches (its app's own list, less Google's image, news and flight searches, which share
-  /// google.com's host), each with its brand colour. A user's site search with the same keyword comes first.
+  /// Arc's built-in site searches (less Google's image, news and flight searches, which share google.com's host), each
+  /// with its brand colour. A user's site search with the same keyword comes first.
   static let siteSearches: [SearchScope] = [
     SearchScope(name: "YouTube", keyword: "youtube.com", template: "https://www.youtube.com/results?search_query=%s", brand: "#FF0000"),
     SearchScope(name: "Wikipedia", keyword: "wikipedia.org", template: "https://en.wikipedia.org/w/index.php?search=%s", brand: "#000000"),
@@ -92,13 +86,11 @@ enum SearchEngines {
     SearchScope(name: "TikTok", keyword: "tiktok.com", template: "https://www.tiktok.com/search?q=%s", brand: "#FE2C55"),
   ]
 
-  /// The user's site searches, then the built-in ones whose keyword they haven't taken.
   private static var allSiteSearches: [SearchScope] {
     let own = RaySettings.shared[.siteSearches].items.map { SearchScope(name: $0.name, keyword: $0.keyword, template: $0.url) }
     return own + siteSearches.filter { site in !own.contains { $0.keyword == site.keyword } }
   }
 
-  /// The default engine (Settings › Search engine).
   static var chosen: SearchEngine { engine(id: RaySettings.shared[.searchEngine]) ?? builtIn[0] }
 
   /// Where the command bar's search suggestions come from as you type: the chosen engine's, when Settings › Search
@@ -110,11 +102,10 @@ enum SearchEngines {
     return TestEnvironment["RAY_SUGGEST_URL"].map { $0.replacingOccurrences(of: "%e", with: engine.id) } ?? url
   }
 
-  /// Points the command bar's searches (`AddressInput.searchTemplate`) at the chosen engine. Once, at launch.
   static func install() { AddressInput.searchTemplateSource = { chosen.url } }
 
-  /// The search `word` scopes the command bar to: a site search by its keyword, else a built-in engine by its host
-  /// (Chrome's and Ardia's keywords). Nil for anything else.
+  /// The search `word` scopes the command bar to: a site search by its keyword, else a built-in engine by its host. Nil
+  /// for anything else.
   static func scope(forKeyword word: String) -> SearchScope? {
     let keyword = word.trimmingCharacters(in: .whitespaces).lowercased()
     guard !keyword.isEmpty else { return nil }
@@ -126,9 +117,9 @@ enum SearchEngines {
     return nil
   }
 
-  /// The site search the command bar offers for what you typed (Arc's "Search YouTube  Tab"): an exact keyword, else
-  /// the site search whose keyword, name or a word of its name starts with it ("y", "you", "maps"). Several match: the
-  /// one whose site you use most (`use`, by keyword), then the list's order. Engines only by their exact host.
+  /// The site search the command bar offers for what you typed: an exact keyword, else the site search whose keyword, name
+  /// or a word of its name starts with it ("y", "you", "maps"). Several match: the one whose site you use most (`use`, by
+  /// keyword), then the list's order. Engines only by their exact host.
   static func offer(for typed: String, use: (String) -> Double) -> SearchScope? {
     let text = typed.trimmingCharacters(in: .whitespaces).lowercased()
     guard !text.isEmpty, text.count <= 64, !text.contains(" ") else { return nil }
@@ -151,14 +142,12 @@ enum SearchEngines {
 
 // MARK: Site searches
 
-/// A site search of the user's: a name, the keyword that scopes the command bar to it, and its address with `%s`.
 struct SiteSearch: Equatable {
   let name: String
   let keyword: String
   let url: String
 
   static let longestName = 64
-  /// Crest's limit.
   static let longestKeyword = 32
   static let most = 100
 
@@ -214,7 +203,6 @@ struct SiteSearchList: SettingValue {
 
   init(_ items: [SiteSearch]) { self.items = items }
 
-  /// Entries checked in order; nil when any isn't valid (`lenient`: those are dropped instead).
   static func checked(_ entries: [(name: String, keyword: String, url: String)], lenient: Bool = false) -> SiteSearchList? {
     var accepted: [SiteSearch] = []
     for entry in entries {
@@ -226,12 +214,10 @@ struct SiteSearchList: SettingValue {
     return SiteSearchList(accepted)
   }
 
-  /// The setting's validation: the list as it would be stored, or nil.
   static func validate(_ list: SiteSearchList) -> SiteSearchList? {
     checked(list.items.map { ($0.name, $0.keyword, $0.url) })
   }
 
-  /// From Settings.json: what isn't a valid entry (an older or damaged file) is dropped, the rest kept.
   init?(settingJSON json: Any) {
     guard let list = json as? [Any] else { return nil }
     self = Self.checked(list.compactMap(SiteSearch.from(json:)), lenient: true) ?? SiteSearchList([])
@@ -239,7 +225,6 @@ struct SiteSearchList: SettingValue {
 
   var settingJSON: Any? { items.isEmpty ? nil : items.map(\.json) }
 
-  /// From text: strict, every entry valid.
   init?(settingText text: String) {
     guard let data = text.data(using: .utf8), let list = try? JSONSerialization.jsonObject(with: data) as? [Any] else { return nil }
     let entries = list.compactMap(SiteSearch.from(json:))

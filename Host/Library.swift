@@ -1,11 +1,9 @@
 import AppKit
 
-/// The sidebar footer's Library (owner's picks 2026-11-27/28: it comes up out of the bottom of the sidebar, a fixed
-/// size, and look B, part of the sidebar). The sheet is the sidebar's own colour (the Space's tint) from edge to edge,
-/// a hairline and rounded corners on top, sliding up from behind the footer (`SidebarView` clips it there) on the
-/// sidebar's spring. Its top row is "Downloads" and "Bookmarks" as words (the chosen one in the label colour) with the
-/// tab's own button at the right (the downloads folder, Bookmarks' +); below it the tab's list (`DownloadsListView` in
-/// a scroll view, `BookmarksPanelView` in `inSheet`). Switching tabs crossfades the list; the sheet never changes size.
+/// The sidebar footer's Library: a sheet in the sidebar's own colour that slides up from behind the footer
+/// (`SidebarView` clips it there) on the sidebar's spring, with a hairline and rounded corners on top. Its top row is
+/// "Downloads" and "Bookmarks" as words with the tab's own button at the right; below it the tab's list. Switching tabs
+/// crossfades the list; the sheet never changes size.
 final class LibrarySheetView: NSView {
   enum Tab: String { case downloads, bookmarks }
 
@@ -21,7 +19,6 @@ final class LibrarySheetView: NSView {
   private var observer: NSObjectProtocol?
   var onSwitch: ((Tab) -> Void)?
   var onAccessory: ((Tab, NSView) -> Void)?
-  /// Switches it has crossfaded (state log).
   private(set) var switches = 0
 
   override init(frame: NSRect) {
@@ -56,8 +53,8 @@ final class LibrarySheetView: NSView {
     layer.backgroundColor = SpaceLook.background.cgColor
   }
 
-  /// The list's area (what a tab's content is sized to). The sheet runs `radius` past the footer's top, so its bottom
-  /// corners stay hidden behind it (`SidebarView` clips there) and only the top ones show rounded.
+  /// The list's area. The sheet runs `radius` past the footer's top, so its bottom corners stay hidden behind it and only
+  /// the top ones show rounded.
   var bodySize: NSSize { NSSize(width: bounds.width, height: max(0, bounds.height - Self.bar - Self.radius)) }
 
   private func pick(_ chosen: Tab) {
@@ -112,7 +109,6 @@ final class LibrarySheetView: NSView {
     content?.frame = NSRect(origin: .zero, size: bodySize)
   }
 
-  /// For tests: the other tab, as a click on its word.
   func choose(_ tab: Tab) { pick(tab) }
 
   var debug: [String: Any] {
@@ -121,8 +117,6 @@ final class LibrarySheetView: NSView {
   }
 }
 
-/// A Library tab's name: 13 pt, the chosen one semibold in the label colour, the other medium and grey, a sidebar
-/// hover wash under the pointer.
 final class LibraryTabButton: NSView {
   var onClick: (() -> Void)?
   var chosen = false { didSet { refresh() } }
@@ -187,7 +181,6 @@ final class LibraryTabButton: NSView {
   }
 }
 
-/// Where the sheet slides: the sidebar's bottom up to the sheet's height, clipping it so it comes out of the footer.
 final class LibraryClipView: NSView {
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -206,7 +199,6 @@ final class LibraryClipView: NSView {
   }
 }
 
-/// The sheet's top edge: a hairline along its top and round its top corners, where it meets the tab list.
 final class LibraryTopEdge: NSView {
   override var isFlipped: Bool { true }
   override func hitTest(_ point: NSPoint) -> NSView? { nil }

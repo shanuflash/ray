@@ -3,11 +3,11 @@ import ServiceManagement
 import Sparkle
 
 // Settings › General: the default-browser strip, opening at login, quitting and closing, downloads, updates and
-// import. The quitting rows are catalog settings (Settings.json); the rest live where macOS, the engine or Sparkle
-// keep them, so they are this pane's own sections and always show the real value:
-// - default browser: LaunchServices (`NSWorkspace.setDefaultApplication`, macOS's own confirmation);
+// import. The quitting rows are catalog settings; the rest live where macOS, the engine or Sparkle keep them, so they
+// are this pane's own sections and always show the real value:
+// - default browser: LaunchServices (`NSWorkspace.setDefaultApplication`);
 // - open at login: `SMAppService.mainApp`;
-// - downloads: the engine's prefs (`ac_downloads_settings` / `ac_downloads_set_settings`), as Chrome's page has them;
+// - downloads: the engine's prefs (`ac_downloads_settings` / `ac_downloads_set_settings`);
 // - updates: Sparkle's `SPUUpdater`, only while it runs (the real app with a real key).
 // Test builds never change the real default browser or login items: `GeneralSystem` answers from fakes there.
 
@@ -19,8 +19,7 @@ extension SettingGroup {
 }
 
 extension AnySettingKey {
-  /// A link another app hands Ray opens in Little Ray (`LittleRay.swift`), a small window for a quick look, instead of
-  /// a Today tab. On, as Arc's "Links from other apps open in Little Arc" and Ardia's are.
+  /// A link another app hands Ray opens in Little Ray, a small window for a quick look, instead of a Today tab.
   static let littleRayLinks = SettingKey<Bool>(
     "littleRayLinks", default: true,
     ui: SettingUI(
@@ -31,7 +30,7 @@ extension AnySettingKey {
       keywords: ["little ray", "little arc", "links", "other apps", "external links", "small window", "quick look"],
       control: .toggle))
 
-  /// ⌘Q asks first (`CloseWarnings.allowsQuit`). Off, as in Arc, Dia and Ardia.
+  /// ⌘Q asks first (`CloseWarnings.allowsQuit`).
   static let warnBeforeQuitting = SettingKey<Bool>(
     "warnBeforeQuitting", default: false,
     ui: SettingUI(
@@ -39,7 +38,7 @@ extension AnySettingKey {
       detail: "", about: "Asks before Ray quits, so a stray ⌘Q closes nothing. Pressing ⌘Q again quits.",
       keywords: ["quit", "confirm", "cmd q", "command q", "accidentally"], control: .toggle))
 
-  /// Closing a window that would lose two or more tabs asks first (`CloseWarnings.allowsClose`). On, as in Ardia.
+  /// Closing a window that would lose two or more tabs asks first (`CloseWarnings.allowsClose`).
   static let warnBeforeClosingWindow = SettingKey<Bool>(
     "warnBeforeClosingWindow", default: true,
     ui: SettingUI(
@@ -66,7 +65,6 @@ extension AnySettingKey {
 // MARK: Pane
 
 final class GeneralPaneContent: SettingsPaneContent {
-  /// The pane's content as the window last built it, for the test command and the state log.
   private(set) static weak var current: GeneralPaneContent?
 
   private let system = GeneralSystem.shared
@@ -78,7 +76,6 @@ final class GeneralPaneContent: SettingsPaneContent {
   private let folderButton = SettingsButton("Change…")
   private let askSwitch = RaySwitch()
   private let updateRows = SettingsSlot()
-  /// Whether the update rows were built for an updater (switches and Check Now) or for none (the version alone).
   private var updateRowsForUpdater: Bool?
   private let checkSwitch = RaySwitch()
   private let installSwitch = RaySwitch()
@@ -100,7 +97,6 @@ final class GeneralPaneContent: SettingsPaneContent {
 
   var hasContent: Bool { true }
 
-  /// "Make Ray your default browser", hidden while it is.
   func callToAction() -> NSView? {
     let strip = SettingsCallToAction(
       symbol: "globe", text: "Make Ray your default browser.",
@@ -116,8 +112,7 @@ final class GeneralPaneContent: SettingsPaneContent {
     return [loginSection(), downloadsSection(), updatesSection(), importSection()]
   }
 
-  /// The default browser row always shows what's true (Chrome's row does too); while Ray isn't the default, the strip
-  /// above is the button.
+  /// The default browser row always shows what's true; while Ray isn't the default, the strip above is the button.
   private func loginSection() -> SettingsSection {
     let defaultRow = SettingsRowView(title: "Default browser", detail: defaultDetail)
     self.defaultRow = defaultRow
@@ -219,7 +214,6 @@ final class GeneralPaneContent: SettingsPaneContent {
 
   // MARK: Showing what's true
 
-  /// Every row as macOS, the engine and Sparkle have it now; rows whose text changed relay the pane.
   func refresh() {
     var changed = false
     if let strip, strip.isHidden != system.isDefaultBrowser {
@@ -246,7 +240,7 @@ final class GeneralPaneContent: SettingsPaneContent {
     }
     if let updates = system.updates {
       checkSwitch.isOn = updates.automaticallyChecks
-      // Installing on its own needs the checks (Sparkle's and Ardia's rule): off and greyed while they're off.
+      // Installing on its own needs the checks: off and greyed while they're off.
       installSwitch.isOn = updates.automaticallyChecks && updates.automaticallyDownloads
       installSwitch.isEnabled = updates.automaticallyChecks
       installSwitch.alphaValue = installSwitch.isEnabled ? 1 : 0.45
@@ -293,8 +287,7 @@ final class GeneralPaneContent: SettingsPaneContent {
 
   // MARK: Tests
 
-  /// `general <words>`: presses this pane's own controls as a click would (`cta`, `login`, `ask`, `autocheck`,
-  /// `autoinstall`, `checknow`, `import`), or `folder <path>` as the folder panel's choice.
+  /// `general <words>`: presses this pane's own controls as a click would, or `folder <path>` as the folder panel's choice.
   func press(_ words: [String]) -> String {
     switch words.first {
     case "cta":
@@ -335,7 +328,6 @@ final class GeneralPaneContent: SettingsPaneContent {
   }
 }
 
-/// Holds one view and takes its size: a section whose rows are rebuilt when what they show changes.
 final class SettingsSlot: NSView, SettingsSizing {
   var content: NSView? {
     didSet {
@@ -356,7 +348,6 @@ final class SettingsSlot: NSView, SettingsSizing {
 }
 
 extension NSView {
-  /// A pane's own row changed size (its text, a strip hidden): the pane lays out again and the window refits it.
   func settingsPaneChanged() {
     var view = superview
     while let current = view {
@@ -372,12 +363,11 @@ extension NSView {
 
 // MARK: System
 
-/// Where General's non-catalog settings really live. Real in Ray.app; in test builds the default browser and the
-/// login item are fakes held in memory (a check must never change the Mac's default browser or login items), and
-/// the updater is a fake when Sparkle isn't running (it never runs in test builds).
+/// Where General's non-catalog settings really live. Real in Ray.app; in test builds the default browser and the login
+/// item are fakes held in memory (a check must never change the Mac's default browser or login items), and the updater
+/// is a fake when Sparkle isn't running.
 final class GeneralSystem {
   static let shared = GeneralSystem()
-  /// Posted on the main thread when anything here may have changed.
   static let didChange = Notification.Name("RayGeneralSystemDidChange")
 
   private let fake = TestEnvironment.isTestBuild
@@ -388,15 +378,14 @@ final class GeneralSystem {
     return "\(info["CFBundleShortVersionString"] as? String ?? "?") (\(info["CFBundleVersion"] as? String ?? "?"))"
   }
 
-  /// `~/…` for a folder in the home folder.
   static func homeRelative(_ path: String) -> String {
     let home = NSHomeDirectory()
     return path == home || path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
   }
 
   private init() {
-    // The default browser and login items can change in System Settings while Ray runs; Sparkle's switches can
-    // change in its own prompts. Look again whenever Ray comes forward or the Settings window does.
+    // The default browser and login items can change in System Settings while Ray runs; Sparkle's switches can change in
+    // its own prompts. Look again whenever Ray comes forward or the Settings window does.
     NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
       self?.refresh()
     }
@@ -405,7 +394,6 @@ final class GeneralSystem {
     }
   }
 
-  /// Reads everything again and tells the pane.
   func refresh() {
     downloads.load()
     changed()
@@ -417,14 +405,13 @@ final class GeneralSystem {
 
   // MARK: Default browser
 
-  /// Fakes (test builds only): whether macOS says Ray is the default, whether the user accepts macOS's question, and
-  /// the schemes Ray asked for.
+  /// Fakes (test builds only): whether macOS says Ray is the default, whether the user accepts macOS's question, and the
+  /// schemes Ray asked for.
   var fakeIsDefault = false
   var fakeAccepts = true
   private(set) var fakeRequests: [String] = []
   private(set) var askingDefault = false
 
-  /// Ray opens both http and https links.
   var isDefaultBrowser: Bool {
     if fake { return fakeIsDefault }
     let ours = Bundle.main.bundleIdentifier
@@ -434,8 +421,8 @@ final class GeneralSystem {
     }
   }
 
-  /// Asks macOS to make Ray the default browser. macOS shows its own confirmation ("Use Ray or keep …?"); declining
-  /// leaves the old browser. One answer covers http and https; https is asked for alone only if it was left behind.
+  /// Asks macOS to make Ray the default browser. One answer covers http and https; https is asked for alone only if it
+  /// was left behind.
   func makeDefaultBrowser() {
     guard !askingDefault, !isDefaultBrowser else { return }
     askingDefault = true
@@ -467,7 +454,6 @@ final class GeneralSystem {
 
   // MARK: Open at login
 
-  /// The fake login item (test builds only): its status, and whether registering it needs the user's approval.
   var fakeLoginStatus: SMAppService.Status = .notRegistered
   var fakeNeedsApproval = false
   private(set) var loginCalls: [String] = []
@@ -492,8 +478,8 @@ final class GeneralSystem {
 
   // MARK: Updates
 
-  /// A fake updater for test builds (Sparkle never runs there), so the rows and their wiring are checked; `nil` with
-  /// `general updater none` to see what a build without updates shows.
+  /// A fake updater for test builds (Sparkle never runs there); nil with `general updater none` shows what a build
+  /// without updates shows.
   private var fakeUpdates: FakeUpdates? = TestEnvironment.isTestBuild ? FakeUpdates() : nil
 
   var updates: UpdateControls? {
@@ -567,7 +553,6 @@ final class GeneralSystem {
   }
 }
 
-/// What the update rows change.
 protocol UpdateControls {
   var automaticallyChecks: Bool { get nonmutating set }
   var automaticallyDownloads: Bool { get nonmutating set }
@@ -576,8 +561,8 @@ protocol UpdateControls {
   func checkNow()
 }
 
-/// Sparkle's own switches (kept in its user defaults; Info.plist's SUEnableAutomaticChecks and SUAutomaticallyUpdate
-/// are the defaults) and its Check for Updates, with its standard dialogs.
+/// Sparkle's own switches (kept in its user defaults; Info.plist's SUEnableAutomaticChecks and SUAutomaticallyUpdate are
+/// the defaults) and its Check for Updates, with its standard dialogs.
 private struct SparkleUpdates: UpdateControls {
   let updater: SPUUpdater
 
@@ -594,7 +579,6 @@ private struct SparkleUpdates: UpdateControls {
   func checkNow() { Updater.shared.checkForUpdates(nil) }
 }
 
-/// Test builds: Sparkle's defaults (both on, as Info.plist sets them), in memory; Check Now only counts.
 private final class FakeUpdates: UpdateControls {
   private var checksOn = true
   private var downloadsOn = true

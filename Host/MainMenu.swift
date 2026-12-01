@@ -87,7 +87,7 @@ enum MainMenu {
       item("Back", #selector(AppController.goBack(_:)), "[", target: target),
       item("Forward", #selector(AppController.goForward(_:)), "]", target: target),
       .separator(),
-      // As Safari's History menu has them; Chrome's lists the same tabs inline under a Recently Closed header.
+      // As Safari's History menu has them; Chrome lists the same tabs inline under a Recently Closed header.
       item("Reopen Closed Tab", #selector(ClosedTabsMenu.reopenClosedTab(_:)), "t", [.command, .shift],
            target: ClosedTabsMenu.shared),
       ClosedTabsMenu.shared.recentlyClosedItem(),
@@ -105,7 +105,7 @@ enum MainMenu {
     main.addItem(bookmarks)
     if let menu = bookmarks.submenu { BookmarksMenu.shared.install(in: menu) }
 
-    // Arc's Spaces: ⌃1–9 to a Space (titles become the Spaces' names when the menu opens), ⌥⌘→ and ⌥⌘← through them.
+    // Spaces: ⌃1–9 to a Space (titles become the Spaces' names when the menu opens), ⌥⌘→ and ⌥⌘← through them.
     var spaceItems: [NSMenuItem] = [
       item("New Space…", #selector(AppController.newSpace(_:)), nil, target: target),
       item("Edit Space…", #selector(AppController.editSpace(_:)), nil, target: target),
@@ -130,7 +130,7 @@ enum MainMenu {
       .separator(),
       item("Show Next Tab", #selector(AppController.nextTab(_:)), "]", [.command, .shift], target: target),
       item("Show Previous Tab", #selector(AppController.previousTab(_:)), "[", [.command, .shift], target: target),
-      // Arc's ⌥⌘↓ and ⌥⌘↑ answer for them too (they follow the items if Settings › Shortcuts changes them).
+      // ⌥⌘↓ and ⌥⌘↑ answer for them too (they follow the items if Settings › Shortcuts changes them).
       item("Show Next Tab", #selector(AppController.nextTab(_:)), arrow(NSDownArrowFunctionKey), [.command, .option], target: target, alternate: true),
       item("Show Previous Tab", #selector(AppController.previousTab(_:)), arrow(NSUpArrowFunctionKey), [.command, .option], target: target, alternate: true),
       // ⌃Tab: most recently used order when Settings says so (and the sidebar's order when it doesn't).
@@ -162,15 +162,12 @@ enum MainMenu {
     return nil
   }
 
-  /// The item for an action, wherever it is in the menu.
   static func item(for action: Selector) -> NSMenuItem? { NSApp.mainMenu.flatMap { find(action, in: $0) } }
 
-  /// For tests: the key a menu item answers to now ("" for none).
   static func keyEquivalent(of action: Selector) -> String? {
     NSApp.mainMenu.flatMap { find(action, in: $0) }?.keyEquivalent
   }
 
-  /// For tests: an item's key, whether it shows only while ⌥ is held, and the item it stands in for.
   static func alternateInfo(of action: Selector) -> [String: Any]? {
     guard let main = NSApp.mainMenu, let item = find(action, in: main), let menu = item.menu else { return nil }
     let at = menu.index(of: item)
@@ -179,7 +176,6 @@ enum MainMenu {
             "alternate": item.isAlternate, "after": before?.title ?? NSNull()]
   }
 
-  /// An item that replaces the one before it while ⌥ is held (same key, ⌥ added).
   private static func optionAlternate(_ entry: NSMenuItem) -> NSMenuItem {
     entry.isAlternate = true
     return entry

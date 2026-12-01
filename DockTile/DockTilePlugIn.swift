@@ -1,11 +1,9 @@
 import AppKit
 
-/// Ray's Dock tile plug-in (Contents/PlugIns/RayDockTile.docktileplugin, the app's `NSDockTilePlugIn` key). While Ray
-/// isn't running the Dock asks this bundle what to draw, so the app icon the user chose in Settings › Appearance stays
-/// in the Dock after quitting. The choice is the app's own preference (`appIcon`, written by Host/AppIcon.swift as
-/// the icon's name); the artwork is the app's Resources/AppIcons/<name>.png. While Ray runs, `applicationIconImage`
-/// does the same and this only follows its notice (named after the bundle id, so a test build never reaches the real
-/// plug-in). The default icon is the bundle's own: no content view. Never writes anything.
+/// Ray's Dock tile plug-in (Contents/PlugIns/RayDockTile.docktileplugin). While Ray isn't running the Dock asks this
+/// bundle what to draw, so the chosen app icon stays after quitting. The choice is the app's `appIcon` preference; the
+/// artwork is Resources/AppIcons/<name>.png. A test build's notice name differs, so it never reaches the real plug-in.
+/// The default icon is the bundle's own (no content view). Never writes anything.
 @objc(RayDockTilePlugIn)
 final class RayDockTilePlugIn: NSObject, NSDockTilePlugIn {
   private var dockTile: NSDockTile?

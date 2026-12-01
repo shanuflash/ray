@@ -8,26 +8,22 @@ enum SidebarRowAction {
   case setColor(String?), setIcon(String?)
   /// A tab's link to the clipboard; a folder's, every tab's in it; several selected tabs', all of theirs.
   case copyLinks
-  /// Share Folder…: the macOS share picker with the folder's links, at its row.
   case shareFolder
   /// A copy right after it: a tab with its history (the engine's duplicate), a folder with everything inside it.
   case duplicate
-  /// Mute or Unmute: the tab's sound.
   case toggleMute
   /// The share mark's click: stops the share the tab is in (shared or sharing).
   case stopSharing
-  /// Move to › Pinned (the end of the pinned tabs) and Move to › Today (its top), from anywhere.
   case moveToPinned, moveToToday
-  /// Edit Pinned Page › Replace Pinned URL with Current, and Edit…'s inline field (`setPinnedURL` commits it).
   case replacePinnedURL, editPinnedURL
   case setPinnedURL(String)
   /// Move to › a Space: to the top of that Space's Today (tabs) or the end of its pinned (pinned tabs, folders).
   case moveToSpace(UUID)
 }
 
-/// Where a dragged entry lands. Indexes count the section without the dragged entry (for a folder, without
-/// everything inside it too); `pinned` and `today` also say which folder it lands in, `folder` drops into one (in
-/// either section) at its end.
+/// Where a dragged entry lands. Indexes count the section without the dragged entry (for a folder, without everything
+/// inside it too); `pinned` and `today` also say which folder it lands in, `folder` drops into one (in either section) at
+/// its end.
 enum SidebarDropTarget: Equatable {
   case favorites(Int), pinned(Int, parent: UUID?), folder(UUID), today(Int, parent: UUID?)
 }
@@ -39,9 +35,9 @@ protocol SidebarViewDelegate: AnyObject {
   /// Several selected tabs: a menu action on all of them, or dragged together (`entries[0]` is the one held).
   func sidebar(_ sidebar: SidebarView, perform action: SidebarRowAction, onAll entries: [SidebarEntry])
   func sidebar(_ sidebar: SidebarView, move entries: [SidebarEntry], to target: SidebarDropTarget)
-  /// ⌥-drag: a copy of the tab goes there and the tab stays (Arc's).
+  /// ⌥-drag: a copy of the tab goes there and the tab stays.
   func sidebar(_ sidebar: SidebarView, duplicate entry: SidebarEntry, to target: SidebarDropTarget)
-  /// Links, files or text dropped from a page, Finder or another app: tabs where they landed (Arc's).
+  /// Links, files or text dropped from a page, Finder or another app: tabs where they landed.
   func sidebar(_ sidebar: SidebarView, drop items: [SidebarDroppedItem], to target: SidebarDropTarget) -> Bool
   func sidebar(_ sidebar: SidebarView, rename entry: SidebarEntry, to title: String)
   /// A tab's own name, as typed in its row (empty: back to the page's title).
@@ -51,7 +47,6 @@ protocol SidebarViewDelegate: AnyObject {
   func sidebarOpenAddress(_ sidebar: SidebarView)
   func sidebarToggle(_ sidebar: SidebarView)
   func sidebarBack(_ sidebar: SidebarView)
-  /// ⌘-click or a middle click on Back or Forward: that page in a new tab.
   func sidebarHistoryInNewTab(_ sidebar: SidebarView, forward: Bool)
   func sidebarHistory(_ sidebar: SidebarView, forward: Bool, from button: HistoryButton)
   func sidebarForward(_ sidebar: SidebarView)
@@ -59,7 +54,7 @@ protocol SidebarViewDelegate: AnyObject {
   func sidebarIcon(for entry: SidebarEntry) -> NSImage?
   func sidebarSiteControls(_ sidebar: SidebarView)
   func sidebarDownloads(_ sidebar: SidebarView, anchor: NSView)
-  /// Spaces (`// MARK: Spaces`): the footer's icons, its +, the Space's menu, and what a swipe shows on its way.
+  /// Spaces: the footer's icons, its +, the Space's menu, and what a swipe shows on its way.
   func sidebar(_ sidebar: SidebarView, selectSpace index: Int)
   func sidebarNewSpace(_ sidebar: SidebarView)
   func sidebarSpaceMenu(_ sidebar: SidebarView, index: Int) -> NSMenu?
@@ -76,7 +71,6 @@ enum SidebarColors {
   static let lightsIdle = NSColor.dynamic(light: NSColor(white: 0, alpha: 0.15), dark: NSColor(white: 1, alpha: 0.18))
   static let selected = NSColor.dynamic(light: NSColor(white: 1, alpha: 0.85), dark: NSColor(white: 1, alpha: 0.14))
   static let lifted = NSColor.dynamic(light: NSColor(white: 1, alpha: 1), dark: NSColor(white: 0.2, alpha: 1))
-  /// A private window's sidebar: near-black with a purple cast.
   static let privateBackground = NSColor(srgbRed: 0.105, green: 0.078, blue: 0.157, alpha: 1)
 }
 
@@ -97,7 +91,6 @@ private final class SidebarDrag {
   var grab = NSPoint.zero
   var lifted = false
   var target: SidebarDropTarget?
-  /// Its first place (where it was lifted from) has been found.
   var placed = false
 
   init(entry: SidebarEntry, view: NSView, press: NSPoint) {
@@ -108,11 +101,11 @@ private final class SidebarDrag {
   }
 }
 
-/// Neighbours make room and the dropped item settles on a critically damped spring (ω 90 rad/s, about 70 ms),
-/// as Ardia measured Dia's sidebar.
+/// Neighbours make room and the dropped item settles on a critically damped spring (ω 90 rad/s, about 70 ms), after
+/// Ardia's measurements of Dia's sidebar.
 private enum Slide {
-  /// A folder opening or closing: a softer spring with a little give (ω ≈ 20 rad/s, ζ ≈ 0.9, about 0.35 s), so the
-  /// rows below are seen gliding to their places, as Arc's folders do.
+  /// A folder opening or closing: a softer spring with a little give (ω ≈ 20 rad/s, ζ ≈ 0.9, about 0.35 s), so the rows
+  /// below are seen gliding to their places.
   static let foldStiffness: CGFloat = 400, foldDamping: CGFloat = 36
 
   static func isMoving(_ view: NSView) -> Bool { view.layer?.animation(forKey: "slide.position") != nil }
@@ -161,7 +154,6 @@ private protocol Liftable: NSView {
 final class SidebarView: NSView {
   static let width: CGFloat = 267
   static let rowHeight: CGFloat = 41
-  /// How far an opening folder's rows drop into place.
   static let foldDrop: CGFloat = 10
   private static let inset: CGFloat = 8
   private static let tileHeight: CGFloat = 46
@@ -175,11 +167,10 @@ final class SidebarView: NSView {
   private let backButton = HoverIconButton.make("arrow.left", label: "Back", size: 15, history: true)
   private let forwardButton = HoverIconButton.make("arrow.right", label: "Forward", size: 15, history: true)
   private let reloadButton = HoverIconButton.make("arrow.clockwise", label: "Reload", size: 15)
-  /// Arc's Library spot (owner's pick A, 2026-11-27): one button for Downloads and Bookmarks, so the Space icons sit
-  /// centred between it and the +.
+  /// One button for Downloads and Bookmarks, so the Space icons sit centred between it and the +.
   private let downloadsButton = HoverIconButton.make("archivebox", label: "Library", size: 15)
   private let privateBadge = PrivateBadge()
-  /// Settings › Show the sidebar button: off, the top row has none (⌘S still toggles the sidebar).
+  /// Off: the top row has no sidebar button (⌘S still toggles the sidebar).
   var showsToggle = true {
     didSet {
       toggleButton.isHidden = !showsToggle
@@ -217,11 +208,10 @@ final class SidebarView: NSView {
   private var drag: SidebarDrag?
   private var pendingShow: (() -> Void)?
   private var landing: [UUID: NSRect] = [:]
-  /// Each folder's last open state, to tell a toggle (animated) from any other refresh.
   private var folderOpen: [UUID: Bool] = [:]
   /// Set by `show` when a folder opened or closed; the next layout slides rows and fades its children.
   private var foldPending = false
-  /// Frames in which a fold was drawn part-way, and whether one is still running (test builds only; see `probeFold`).
+  /// Frames in which a fold was drawn part-way, and whether one is still running (test builds only).
   private(set) var foldSteps = 0
   private var foldLink: CADisplayLink?
   private var autoscroll: CADisplayLink?
@@ -233,25 +223,22 @@ final class SidebarView: NSView {
   private static let scrollEdge: CGFloat = 28
 
   var isDragging: Bool { drag?.lifted == true }
-  /// Ticks played while dragging tabs, for the state log.
   static var hapticTicks = 0
 
-  /// Settings › Fade icons of unloaded tabs: how a tab's icon is drawn while its page isn't loaded (Ardia's sleeping
-  /// opacity), and whole otherwise or with the setting off (Arc's look).
+  /// How a tab's icon is drawn while its page isn't loaded (Settings › Fade icons of unloaded tabs), and whole otherwise.
   static func iconAlpha(for entry: SidebarEntry) -> CGFloat {
     !entry.isFolder && !entry.isLive && RaySettings.shared[.fadeUnloadedTabs] ? 0.45 : 1
   }
 
   enum Sound: String { case playing, muted }
 
-  /// A tab's sound mark: while it plays (the engine counts it audible until 2 s after the sound stops, so a pause
-  /// between songs doesn't flicker) and for as long as it's muted. None for unloaded or silent tabs.
+  /// A tab's sound mark: while it plays (the engine counts it audible until 2 s after the sound stops, so a pause between
+  /// songs doesn't flicker) and for as long as it's muted. None for unloaded or silent tabs.
   static func sound(for entry: SidebarEntry) -> Sound? {
     guard !entry.isFolder, entry.isLive, let tab = entry.tab, !tab.closed else { return nil }
     return tab.muted ? .muted : tab.audible ? .playing : nil
   }
 
-  /// A tab's share mark (`ScreenShares`): the tab being shared, or the tab sharing.
   static func share(for entry: SidebarEntry) -> ShareMark? {
     guard !entry.isFolder, entry.isLive, let tab = entry.tab, !tab.closed else { return nil }
     return ScreenShares.shared.mark(for: tab)
@@ -259,8 +246,7 @@ final class SidebarView: NSView {
 
   override init(frame: NSRect) {
     super.init(frame: frame)
-    // Nothing of the sidebar's draws past its edges: a Space switch moves the favorites and rows a whole width
-    // sideways, and they showed over the page (the owner's recording, 2026-12-01).
+    // Nothing of the sidebar's draws past its edges: a Space switch moves the favorites and rows a whole width sideways.
     wantsLayer = true
     layer?.masksToBounds = true
     toggleButton.target = self
@@ -371,8 +357,8 @@ final class SidebarView: NSView {
     }
     pendingShow = nil
     let switching = space != nil && shownSpace != nil && space?.id != shownSpace?.id
-    // A switch while the last one is still sliding (⌃1 ⌃2 quickly): that one lands first, so the list pictured
-    // leaving is whole and in place, and this one slides too (it used to cut over with no slide).
+    // A switch while the last one is still sliding (⌃1 ⌃2 quickly): that one lands first, so the list pictured leaving is
+    // whole and in place, and this one slides too.
     if switching, !swipeLanded { settleSlideNow() }
     // Another Space's lists: picture the one leaving before its rows change, unless a swipe already showed this one.
     let leaving = switching && !swipeLanded && window != nil ? currentShot() : nil
@@ -425,7 +411,7 @@ final class SidebarView: NSView {
       row.show(entry, icon: entry.isFolder ? nil : delegate?.sidebarIcon(for: entry), selected: isSelected(entry))
       row.animatesFold = false
       row.onClick = { [weak self] part in self?.clicked(entry, part: part) }
-      // A double click on a tab's title renames it (Arc's row tip says so); folders open and close on every click.
+      // A double click on a tab's title renames it; folders open and close on every click.
       row.onDoubleClick = entry.isFolder ? nil : { [weak self] in self?.beginRename(entry) }
       row.onPointer = { [weak self, weak row] event in
         if let self, let row { self.pointer(event, on: row, entry: entry) }
@@ -473,11 +459,10 @@ final class SidebarView: NSView {
   }
 
   var addressText: String { addressPill.text }
-  /// For tests: the connection look, whether its icon shows, and how far the text's middle is from the field's.
   var addressDebug: [String: Any] { addressPill.debug }
 
-  /// The address field under the top row. Off while the sidebar is docked beside the page's own address bar, which
-  /// already shows the address (as in Dia); on while it peeks over that bar or the bar is off.
+  /// The address field under the top row. Off while the sidebar is docked beside the page's own address bar, which already
+  /// shows the address; on while it peeks over that bar or the bar is off.
   var showsAddress = true {
     didSet {
       guard oldValue != showsAddress else { return }
@@ -486,17 +471,15 @@ final class SidebarView: NSView {
     }
   }
   var addressShown: Bool { showsAddress }
-  /// The address field's sliders button: only while the page's own address bar is off, where site controls hang from
-  /// it. Peeking over that bar, the panel would hang from the bar's right end, far from the button.
+  /// The address field's sliders button: only while the page's own address bar is off, where site controls hang from it.
+  /// Peeking over that bar, the panel would hang from the bar's right end, far from the button.
   var showsSiteButton: Bool {
     get { addressPill.showsSiteButton }
     set { addressPill.showsSiteButton = newValue }
   }
-  /// Where the sidebar's content starts: below the address field, or where it would be.
   private var contentTop: CGFloat {
     showsAddress ? addressPill.frame.maxY + 8 : trafficLightsCenterY + 24
   }
-  /// The address field's sliders button (site controls), as the page address bar has.
   var siteButton: HoverIconButton { addressPill.siteButton }
 
   func setNewTabActive(_ active: Bool) {
@@ -517,9 +500,9 @@ final class SidebarView: NSView {
     reloadButton.frame = NSRect(x: bounds.width - inset - 32 - 2, y: rowCenter - 16, width: 32, height: 32)
     forwardButton.frame = reloadButton.frame.offsetBy(dx: -34, dy: 0)
     backButton.frame = forwardButton.frame.offsetBy(dx: -34, dy: 0)
-    // Downloads sit in the sidebar's footer, bottom left, where Arc keeps its footer buttons.
+    // Downloads sit in the sidebar's footer, bottom left.
     downloadsButton.frame = NSRect(x: 13, y: bounds.height - 8 - 32, width: 32, height: 32)
-    // The Spaces' icons between the footer's buttons, Arc's + at its right end. A private window has no Spaces.
+    // The Spaces' icons between the footer's buttons, the + at its right end. A private window has no Spaces.
     newSpaceButton.isHidden = isPrivate
     // Mirrors the Library button (13 pt in), so the Space icons between them sit in the sidebar's middle.
     newSpaceButton.frame = NSRect(x: bounds.width - 13 - 32, y: downloadsButton.frame.minY, width: 32, height: 32)
@@ -549,9 +532,9 @@ final class SidebarView: NSView {
     }
     var favoriteGap: Int?
     if case .favorites(let index) = target { favoriteGap = index }
-    // Rows open a gap where the tab will land, pinned or not; with nothing pinned, the gap opens above a divider.
-    // Favorites, as in Arc, light up as a whole when a tab comes from elsewhere and take it at the end; with no
-    // favorites, aiming above the list opens one lit "Add to Favorites" tile.
+    // Rows open a gap where the tab will land, pinned or not; with nothing pinned, the gap opens above a divider. Favorites
+    // light up as a whole when a tab comes from elsewhere and take it at the end; with no favorites, aiming above the list
+    // opens one lit "Add to Favorites" tile.
     let noFavorites = !favorites.contains { $0 !== dragged }
     let favoriteBand = favoriteGap != nil && noFavorites
     let favoritesLit = favoriteGap != nil && !noFavorites && dragged?.kind != .favorite
@@ -590,7 +573,6 @@ final class SidebarView: NSView {
           row.isHidden = false
           row.collapsing = false
         } else if row.collapsing {
-          // Still fading out from an earlier toggle: its completion hides it.
         } else if folding && !row.isHidden {
           row.collapsing = true
         } else {
@@ -639,7 +621,7 @@ final class SidebarView: NSView {
     let footer: CGFloat = 40
     place(scrollView, NSRect(x: 0, y: y, width: bounds.width, height: max(0, bounds.height - y - inset - footer)), entry: nil)
     var rowY: CGFloat = 0
-    // The Space's name heads its list (Arc's); not in a private window, which has no Spaces.
+    // The Space's name heads its list; not in a private window, which has no Spaces.
     spaceHeader.isHidden = isPrivate || shownSpace == nil
     if !spaceHeader.isHidden {
       place(spaceHeader, NSRect(x: inset, y: 0, width: width, height: SpaceHeaderView.height), entry: nil)
@@ -663,13 +645,13 @@ final class SidebarView: NSView {
     func placeTree(_ slots: [(SidebarRowView, SidebarEntry, Int)?]) {
       for slot in slots {
         if case let (row, entry, depth)? = slot {
-          // Each folder level steps in 16 pt, as Arc's and Ardia's folders do.
+          // Each folder level steps in 16 pt.
           let indent = CGFloat(depth) * Self.folderIndent
           let frame = NSRect(x: inset + indent, y: rowY, width: width - indent, height: Self.rowHeight)
           placed[entry.id] = frame
           if folding {
-            // An opening folder's rows appear where they belong, each dropping in a little after the one above, the
-            // way an accordion opens, rather than all sliding out from under the folder.
+            // An opening folder's rows appear where they belong, each dropping in a little after the one above, the way an
+            // accordion opens, rather than all sliding out from under the folder.
             if appearing.contains(entry.id), collapsed(entry, among: placed) != nil {
               foldPlace(row, frame, from: frame.offsetBy(dx: 0, dy: -Self.foldDrop), alpha: 1,
                         delay: min(0.12, 0.03 * Double(appearingIndex)))
@@ -678,7 +660,6 @@ final class SidebarView: NSView {
               foldPlace(row, frame, from: nil, alpha: 1)
             }
           } else if moving, landing[entry.id] == nil, !shownLast.contains(entry.id) {
-            // New in this change (a folder just made, a tab that came in): it drops in where it lands.
             foldPlace(row, frame, from: frame.offsetBy(dx: 0, dy: -Self.foldDrop), alpha: 1)
           } else {
             place(row, frame, entry: entry)
@@ -731,10 +712,9 @@ final class SidebarView: NSView {
 
   // MARK: Active tab in view
 
-  /// Set when the active tab changes (`show`): the next layout scrolls its row into view if it's out of it, as Arc's
-  /// list follows the tab you go to (⌃Tab, ⌘1–9, Switch to Tab, a new tab at the top of Today, a close).
+  /// Set when the active tab changes (`show`): the next layout scrolls its row into view if it's out of it (⌃Tab, ⌘1–9,
+  /// Switch to Tab, a new tab at the top of Today, a close).
   private var revealsActive = false
-  /// For the state log: how many times the list scrolled to show the active tab.
   static var activeReveals = 0
 
   private func revealActiveIfNeeded() {
@@ -766,7 +746,6 @@ final class SidebarView: NSView {
     }
   }
 
-  /// For tests: how far the list is scrolled, and whether the active tab's row is in view.
   var debugActiveInView: [String: Any] {
     layoutSubtreeIfNeeded()
     let visible = scrollView.contentView.bounds
@@ -775,7 +754,6 @@ final class SidebarView: NSView {
     return ["scrollY": Double(visible.minY), "activeInView": inView ?? NSNull(), "reveals": Self.activeReveals]
   }
 
-  /// For tests: scrolls the list to `y` at once (a user's scroll).
   func debugScroll(to y: CGFloat) {
     layoutSubtreeIfNeeded()
     let clip = scrollView.contentView
@@ -783,8 +761,7 @@ final class SidebarView: NSView {
     scrollView.reflectScrolledClipView(clip)
   }
 
-  /// A double click on the sidebar's empty space (below and between its rows, not its top bar) opens a new tab, as
-  /// Arc's does.
+  /// A double click on the sidebar's empty space (below and between its rows, not its top bar) opens a new tab.
   override func mouseDown(with event: NSEvent) {
     let point = convert(event.locationInWindow, from: nil)
     if event.clickCount == 2, point.y >= scrollView.frame.minY, point.y <= scrollView.frame.maxY, delegate != nil {
@@ -795,10 +772,8 @@ final class SidebarView: NSView {
     super.mouseDown(with: event)
   }
 
-  /// For tests and the state log: double clicks on empty space so far.
   private(set) var emptyDoubleClicks = 0
 
-  /// For tests: a double click below the last row.
   func debugDoubleClickEmpty() -> Bool {
     guard let window else { return false }
     layoutSubtreeIfNeeded()
@@ -813,8 +788,8 @@ final class SidebarView: NSView {
   typealias TreeRow = (index: Int, entry: SidebarEntry, depth: Int)
 
   /// A section's rows that show (pinned, or Today with its folders), in order, with their depth and their index in the
-  /// section without `dragged` (and, for a dragged folder, without what's inside it). A closed folder hides what's
-  /// inside, except the active tab, which stays in sight as Ardia and Crest keep it.
+  /// section without `dragged` (and, for a dragged folder, without what's inside it). A closed folder hides what's inside,
+  /// except the active tab, which stays in sight.
   private func visibleTree(_ list: [SidebarEntry], without dragged: SidebarEntry?) -> [TreeRow] {
     let byID = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     func ancestors(_ entry: SidebarEntry) -> [SidebarEntry] {
@@ -840,13 +815,12 @@ final class SidebarView: NSView {
 
   // MARK: Folder motion
 
-  /// Set by `animateNextChange`: the next layout slides rows from where they are now and drops new ones in.
   private var moving = false
   /// The rows the last layout showed, to tell which ones a change brings in.
   private var shownLast: Set<UUID> = []
 
-  /// Before a change that moves rows around (a folder made, a tab put in or out of one, a folder pinned): the next
-  /// layout slides every row from where it's drawn now to its new place, as a drop does, and new rows drop in.
+  /// Before a change that moves rows around (a folder made, a tab put in or out of one, a folder pinned): the next layout
+  /// slides every row from where it's drawn now to its new place, as a drop does, and new rows drop in.
   func animateNextChange() {
     guard window != nil, !isDragging, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
     for (view, entry) in shownViews where !view.isHidden {
@@ -858,11 +832,10 @@ final class SidebarView: NSView {
     Self.changesAnimated += 1
   }
 
-  /// Changes animated so far, for the state log (checks record motion app-side).
   static var changesAnimated = 0
 
-  /// A row's icon (a folder's, a tab's, a favorite tile's), in `view`'s coordinates (where Change Icon's panel and
-  /// Share Folder's picker point), nil when it isn't showing.
+  /// A row's icon (a folder's, a tab's, a favorite tile's), in `view`'s coordinates (where Change Icon's panel and Share
+  /// Folder's picker point), nil when it isn't showing.
   func iconFrame(of entry: SidebarEntry, in view: NSView) -> NSRect? {
     layoutSubtreeIfNeeded()
     if let index = favorites.firstIndex(where: { $0 === entry }), index < tiles.count {
@@ -874,8 +847,7 @@ final class SidebarView: NSView {
     return row.iconView.convert(row.iconView.bounds, to: view)
   }
 
-  /// Starts renaming a folder or a tab in place (a new folder starts this way; rows' menus have Rename…, and a tab's
-  /// title takes a double click). A favorite's name is edited in a lifted row under its tile.
+  /// Starts renaming a folder or a tab in place. A favorite's name is edited in a lifted row under its tile.
   func beginRename(_ entry: SidebarEntry) {
     beginEditing(entry, text: nil) { [weak self] name in
       guard let self else { return }
@@ -887,7 +859,7 @@ final class SidebarView: NSView {
     }
   }
 
-  /// Edit Pinned Page › Edit…: the pinned address in the same inline field rename uses (Arc's pinned page editor).
+  /// Edit Pinned Page › Edit…: the pinned address in the same inline field rename uses.
   func beginEditPinnedURL(_ entry: SidebarEntry) {
     guard let pinnedURL = entry.pinnedURL else { return }
     beginEditing(entry, text: pinnedURL) { [weak self] text in
@@ -934,17 +906,14 @@ final class SidebarView: NSView {
     }
   }
 
-  /// Closes an entry's open rename field, keeping the old name (for tests that commit a name themselves).
   func cancelRename(_ entry: SidebarEntry) {
     renameRows.first { $0.1 === entry && $0.0.isRenaming }?.0.cancelRename()
   }
 
-  /// The rows that can hold a rename field, with what each shows.
   private var renameRows: [(SidebarRowView, SidebarEntry)] {
     Array(zip(pinnedRows + todayRows, pinned + today)) + (tileEditor.map { [($0.row, $0.entry)] } ?? [])
   }
 
-  /// Shows a drop hint at a frame (appearing in place, then following the layout), or hides it.
   private func show(_ hint: NSView, at frame: NSRect?) {
     if let frame, hint.isHidden { hint.frame = frame }
     hint.isHidden = frame == nil
@@ -953,12 +922,11 @@ final class SidebarView: NSView {
 
   // MARK: Folder fold
 
-  /// True while the layout that began a fold is placing views.
   private var foldingNow = false
 
-  /// Sets a frame and a fade for one pinned row of a folding layout: from where it is drawn now (or `start`, for a
-  /// row that appears from inside its folder), sliding on the soft spring, fading towards `alpha`. A row that fades
-  /// out is hidden when it's done, unless it was toggled back by then.
+  /// Sets a frame and a fade for one pinned row of a folding layout: from where it is drawn now (or `start`, for a row that
+  /// appears from inside its folder), sliding on the soft spring, fading towards `alpha`. A row that fades out is hidden
+  /// when it's done, unless it was toggled back by then.
   private func foldPlace(_ row: SidebarRowView, _ frame: NSRect, from start: NSRect?, alpha: CGFloat,
                          delay: CFTimeInterval = 0, quick: Bool = false) {
     row.foldToken &+= 1
@@ -984,8 +952,8 @@ final class SidebarView: NSView {
     CATransaction.commit()
   }
 
-  /// Test builds only: counts the frames in which a pinned row is drawn part-way through a fold (the layers'
-  /// animations run on the render server, so nothing else in the app sees them), and says when the last one ends.
+  /// Test builds only: counts the frames in which a pinned row is drawn part-way through a fold (the layers' animations
+  /// run on the render server, so nothing else in the app sees them), and says when the last one ends.
   private func probeFold() {
     #if RAY_TEST_HOOKS
     guard foldLink == nil else { return }
@@ -1067,8 +1035,8 @@ final class SidebarView: NSView {
       self.drag = nil
       return false
     }
-    // The pressed view keeps getting the mouse events (AppKit stops sending them to a view that leaves its
-    // superview), so it stays put, invisible, and a lifted copy follows the pointer above everything.
+    // The pressed view keeps getting the mouse events (AppKit stops sending them to a view that leaves its superview), so
+    // it stays put, invisible, and a lifted copy follows the pointer above everything.
     let frame = drag.view.convert(drag.view.bounds, to: self)
     drag.grab = NSPoint(x: drag.press.x - frame.minX, y: drag.press.y - frame.minY)
     drag.lifted = true
@@ -1102,13 +1070,11 @@ final class SidebarView: NSView {
     retarget(drag)
   }
 
-  /// How far from a folder row's middle a dragged row drops into it.
   private static func folderBand(_ folder: SidebarEntry) -> CGFloat {
     (folder.isOpen ?? true) ? rowHeight / 4 : rowHeight * 0.42
   }
 
-  /// A closed folder a tab is held over springs open after a moment (Finder's spring-loaded folders), so it can be
-  /// dropped between the folder's tabs.
+  /// A closed folder a tab is held over springs open after a moment, so it can be dropped between the folder's tabs.
   private var springOpen: DispatchWorkItem?
   static let springDelay: TimeInterval = 0.6
 
@@ -1127,8 +1093,7 @@ final class SidebarView: NSView {
       springOpen = work
       DispatchQueue.main.asyncAfter(deadline: .now() + Self.springDelay, execute: work)
     }
-    // Settings › Haptic feedback when reordering tabs: a tick each time the tab finds a new place (not on lifting it,
-    // nor when it leaves every place), as Ardia's drag does.
+    // A tick each time the tab finds a new place (not on lifting it, nor when it leaves every place).
     if drag.placed, target != nil, RaySettings.shared[.tabReorderHaptics] {
       NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
       Self.hapticTicks += 1
@@ -1152,7 +1117,7 @@ final class SidebarView: NSView {
       let tileWidth = (bounds.width - inset * 2 - CGFloat(columns - 1) * 8) / CGFloat(columns)
       let column = min(max(Int((point.x - inset) / (tileWidth + 8)), 0), columns - 1)
       let row = min(max(Int((point.y - tilesView.frame.minY) / (Self.tileHeight + 8)), 0), rows - 1)
-      // Into favorites from elsewhere, they light up as a whole and the tab goes at the end, as in Arc.
+      // Into favorites from elsewhere, they light up as a whole and the tab goes at the end.
       if drag.entry.kind != .favorite { return .favorites(others) }
       return .favorites(min(row * columns + column, others))
     }
@@ -1164,9 +1129,9 @@ final class SidebarView: NSView {
     let pinnedCount = rest.count
     let restCount = pinned.count - (pinned.filter { $0 === drag.entry }.count
       + pinned.filter { drag.entry.isFolder && isInside($0, drag.entry) }.count)
-    // With nothing pinned, the pinned gap opens once the tab reaches the top half of New Tab; while it's open, all
-    // of it down to the divider pins (no flicker at the edge).
-    // While a gap is open in the pinned rows, the divider sits a row lower; measure against where it shows.
+    // With nothing pinned, the pinned gap opens once the tab reaches the top half of New Tab; while it's open, all of it
+    // down to the divider pins (no flicker at the edge). While a gap is open in the pinned rows, the divider sits a row
+    // lower; measure against where it shows.
     let pinning: Bool, gapOpen: Bool
     switch drag.target {
     case .pinned: (pinning, gapOpen) = (true, true)
@@ -1179,8 +1144,8 @@ final class SidebarView: NSView {
     func index(_ value: CGFloat, _ count: Int) -> Int { min(max(Int((value / height).rounded()), 0), count) }
     let pinLimit = pinnedCount > 0 ? newTabY + height / 2 : pinning ? lineY : height / 2
     if centre < pinLimit {
-      // The middle half of an open folder's row drops into it (Crest's band; Ardia uses the middle two thirds); a
-      // closed folder's takes nearly all of it, since nothing shows below it to aim between.
+      // The middle half of an open folder's row drops into it (Crest's band; Ardia uses the middle two thirds); a closed
+      // folder's takes nearly all of it, since nothing shows below it to aim between.
       let over = Int(floor(centre / height))
       if over >= 0, over < rest.count, rest[over].entry.isFolder,
          abs(centre - (CGFloat(over) + 0.5) * height) < Self.folderBand(rest[over].entry) {
@@ -1213,9 +1178,9 @@ final class SidebarView: NSView {
     return todayTarget(for: drag, at: centre - newTabY - height)
   }
 
-  /// Where a drag lands in Today, `centre` measured from the top of its first row. Today folders are one level: a
-  /// tab drops into one (its row's middle half, or between its tabs, as far right as they sit), a folder only between
-  /// the top-level rows.
+  /// Where a drag lands in Today, `centre` measured from the top of its first row. Today folders are one level: a tab
+  /// drops into one (its row's middle half, or between its tabs, as far right as they sit), a folder only between the
+  /// top-level rows.
   private func todayTarget(for drag: SidebarDrag, at centre: CGFloat) -> SidebarDropTarget {
     let height = Self.rowHeight
     let rest = visibleTree(today, without: drag.entry)
@@ -1299,8 +1264,8 @@ final class SidebarView: NSView {
     layoutSubtreeIfNeeded()
   }
 
-  /// A Space switch while the list is being worked on: a rename keeps what's typed (Done), a dragged row goes back
-  /// where it was (nothing moves), so neither lands in the other Space's list.
+  /// A Space switch while the list is being worked on: a rename keeps what's typed (Done), a dragged row goes back where
+  /// it was (nothing moves), so neither lands in the other Space's list.
   func endInteractionsForSpaceSwitch() {
     pendingRename = nil
     for (row, _) in renameRows { row.pressDone() }
@@ -1319,14 +1284,13 @@ final class SidebarView: NSView {
 
   // MARK: Drops from elsewhere
 
-  /// A link dragged from a page, a file from Finder or text from anywhere: the same gap a dragged tab opens shows where
-  /// it lands, and it opens there as a tab (Arc's; text as a search). Never a tab of Ray's own: those drag by hand.
+  /// A link dragged from a page, a file from Finder or text from anywhere: the same gap a dragged tab opens shows where it
+  /// lands, and it opens there as a tab (text as a search). Never a tab of Ray's own: those drag by hand.
   private let dropPlaceholder = SidebarEntry(kind: .today, url: "")
   static let droppedTypes: [NSPasteboard.PasteboardType] = [.URL, .fileURL, .string]
-  /// At most this many items from one drop.
   static let dropLimit = 20
-  /// A drag from elsewhere came over the sidebar (true) or left it, dropped or ended (false): a peeking sidebar stays
-  /// out while one is over it.
+  /// A drag from elsewhere came over the sidebar (true) or left it, dropped or ended (false): a peeking sidebar stays out
+  /// while one is over it.
   var onExternalDrag: ((Bool) -> Void)?
   var hasExternalDrag: Bool { drag?.entry === dropPlaceholder }
 
@@ -1348,7 +1312,6 @@ final class SidebarView: NSView {
     return showExternalDrag(at: convert(sender.draggingLocation, from: nil)) ? .copy : []
   }
 
-  /// Opens the gap at `point` for a drop from elsewhere; false where nothing can land.
   @discardableResult
   private func showExternalDrag(at point: NSPoint) -> Bool {
     if drag == nil {
@@ -1373,7 +1336,6 @@ final class SidebarView: NSView {
     onExternalDrag?(false)
   }
 
-  /// Opens what was dropped at `point` (the drop itself, and the test command's).
   func dropItems(_ items: [SidebarDroppedItem], at point: NSPoint) -> Bool {
     showExternalDrag(at: point)
     let target = drag.flatMap { $0.entry === dropPlaceholder ? dropTarget(for: $0) : nil }
@@ -1382,7 +1344,6 @@ final class SidebarView: NSView {
     return delegate?.sidebar(self, drop: Array(items.prefix(Self.dropLimit)), to: target) ?? false
   }
 
-  /// What a pasteboard holds that the sidebar takes: URLs (files apart), else lines of text.
   static func droppedItems(_ pasteboard: NSPasteboard) -> [SidebarDroppedItem] {
     let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: nil) as? [URL] ?? []
     if !urls.isEmpty {
@@ -1393,15 +1354,15 @@ final class SidebarView: NSView {
     return [.text(text)]
   }
 
-  /// For tests: which view takes a drag at a point in window coordinates with the top left as origin, as AppKit picks
-  /// it (`_hitTest:dragTypes:`); nil when none.
+  /// Which view takes a drag at a point in window coordinates with the top left as origin, as AppKit picks it
+  /// (`_hitTest:dragTypes:`); nil when none.
   static func debugDragDestination(in window: NSWindow, at point: NSPoint) -> String? {
     #if RAY_TEST_HOOKS
     guard let content = window.contentView else { return nil }
     let location = NSPoint(x: point.x, y: content.bounds.height - point.y)
     let types = Set(droppedTypes)
-    // AppKit's choice: the frontmost, deepest shown view under the point registered for one of the drag's types.
-    // (Its private `_hitTest:dragTypes:` hung the app when called from here.)
+    // AppKit's choice: the frontmost, deepest shown view under the point registered for one of the drag's types. Its private
+    // `_hitTest:dragTypes:` hung the app when called from here.
     func target(_ view: NSView, _ point: NSPoint) -> NSView? {
       guard !view.isHidden, view.alphaValue > 0, view.frame.contains(point) else { return nil }
       let local = view.convert(point, from: view.superview)
@@ -1415,7 +1376,6 @@ final class SidebarView: NSView {
     #endif
   }
 
-  /// For tests: a drop at a point in window coordinates with the top left as origin (`sidebarlist drop`).
   func debugDrop(_ items: [SidebarDroppedItem], atWindowPoint point: NSPoint) -> Bool {
     guard let height = window?.contentView?.bounds.height else { return false }
     layoutSubtreeIfNeeded()
@@ -1439,19 +1399,16 @@ final class SidebarView: NSView {
       + Array(zip(todayRows as [NSView], today))
   }
 
-  /// For tests: a click on the sound mark of an entry's row; false when the row shows none.
   func pressSound(of id: UUID) -> Bool {
     guard let row = shownViews.first(where: { $0.1.id == id })?.0 as? SidebarRowView else { return false }
     return row.pressSound()
   }
 
-  /// For tests: a click on the share mark of an entry's row; false when the row shows none.
   func pressShareMark(of id: UUID) -> Bool {
     guard let row = shownViews.first(where: { $0.1.id == id })?.0 as? SidebarRowView else { return false }
     return row.pressShare()
   }
 
-  /// Frames of the tiles and rows in window coordinates with a top-left origin, for tests.
   var debugFrames: [String: String] {
     guard let window, let height = window.contentView?.bounds.height else { return [:] }
     layoutSubtreeIfNeeded()
@@ -1516,7 +1473,6 @@ final class SidebarView: NSView {
     return frames
   }
 
-  /// For tests: each folder row's icon (its colour, glyph and state), and the springs its flaps have run.
   var debugFolderIcons: [String: Any] {
     var icons: [String: Any] = [:]
     for (row, entry) in zip(pinnedRows + todayRows, pinned + today) where entry.isFolder {
@@ -1528,7 +1484,6 @@ final class SidebarView: NSView {
     return ["rows": icons, "springs": FolderIconView.springsStarted]
   }
 
-  /// For tests: what the tracking areas would report with the pointer at a point (window coordinates, top-left origin).
   func debugHover(at point: NSPoint) {
     guard let window, let height = window.contentView?.bounds.height else { return }
     layoutSubtreeIfNeeded()
@@ -1543,7 +1498,6 @@ final class SidebarView: NSView {
     }
   }
 
-  /// For tests: a click on the open rename field's Done button.
   func debugPressRenameDone() -> Bool {
     guard let row = renameRows.first(where: { $0.0.isRenaming })?.0 else { return false }
     row.pressDone()
@@ -1574,9 +1528,8 @@ final class SidebarView: NSView {
 
   // MARK: Selection
 
-  /// Tabs picked with ⌘-click or ⇧-click, as in Arc, in sidebar order: empty unless two or more are.
+  /// Tabs picked with ⌘-click or ⇧-click, in sidebar order: empty unless two or more are.
   private(set) var selection: [SidebarEntry] = []
-  /// Where a ⇧-click range starts: the last tab ⌘- or plain-clicked (else the active one).
   private var selectionAnchor: SidebarEntry?
   /// A selected tab pressed without a modifier: released without a drag, the selection ends.
   private var pendingClear: SidebarEntry?
@@ -1585,8 +1538,8 @@ final class SidebarView: NSView {
     entry === active || selection.contains { $0 === entry }
   }
 
-  /// ⌘-click adds or takes out a tab (the active one counts as picked), ⇧-click picks the shown tabs from the anchor
-  /// to it. Neither switches tabs. Returns whether the click was one of those.
+  /// ⌘-click adds or takes out a tab (the active one counts as picked), ⇧-click picks the shown tabs from the anchor to it.
+  /// Neither switches tabs. Returns whether the click was one of those.
   @discardableResult
   func select(_ entry: SidebarEntry, with flags: NSEvent.ModifierFlags) -> Bool {
     let flags = flags.intersection([.command, .shift])
@@ -1619,7 +1572,6 @@ final class SidebarView: NSView {
     showSelection()
   }
 
-  /// Rows' highlight and menus after the selection changed.
   private func showSelection() {
     for (row, entry) in zip(pinnedRows + todayRows, pinned + today) where !entry.isFolder {
       row.setSelected(isSelected(entry))
@@ -1627,8 +1579,8 @@ final class SidebarView: NSView {
     delegate?.sidebarSelectionChanged(self)
   }
 
-  /// The menu for a right-click on one of several selected tabs: what applies to all of them, in the single tab's
-  /// menu's order.
+  /// The menu for a right-click on one of several selected tabs: what applies to all of them, in the single tab's menu's
+  /// order.
   private func selectionMenu(_ entries: [SidebarEntry]) -> NSMenu {
     let menu = NSMenu()
     func item(_ title: String, _ action: SidebarRowAction) -> NSMenuItem {
@@ -1660,11 +1612,10 @@ final class SidebarView: NSView {
 
   // MARK: Row menus
 
-  /// A row's menu, in Arc's order and words: the link (Copy Link, Share), the row itself (icon, name, sound, its
-  /// pinned page), copies and moves (Duplicate, Move to), then what removes it. A folder's: Share Folder…, what it
-  /// holds, its look, Duplicate and Move to, Delete. Ray's own items sit where Arc would put them: Add to Favorites
-  /// by Duplicate, Close Tab under Remove Pin, Colour by Rename (Today folders are Chrome tab groups), New Tab in
-  /// Folder and Close Tabs on Today folders.
+  /// A row's menu: the link (Copy Link, Share), the row itself (icon, name, sound, its pinned page), copies and moves
+  /// (Duplicate, Move to), then what removes it. A folder's: Share Folder…, what it holds, its look, Duplicate and Move to,
+  /// Delete. Ray's own items: Add to Favorites by Duplicate, Close Tab under Remove Pin, Colour by Rename (Today folders
+  /// are Chrome tab groups), New Tab in Folder and Close Tabs on Today folders.
   private func menu(for entry: SidebarEntry) -> NSMenu {
     if selection.count > 1, selection.contains(where: { $0 === entry }) { return selectionMenu(selection) }
     let menu = NSMenu()
@@ -1728,7 +1679,7 @@ final class SidebarView: NSView {
       item.representedObject = entry
       menu.addItem(item)
     }
-    // Arc's Mute: greyed while the tab is silent, Unmute while it's muted.
+    // Mute is greyed while the tab is silent, Unmute while it's muted.
     let muted = entry.isLive && entry.tab?.muted == true
     add(muted ? "Unmute" : "Mute", .toggleMute, enabled: muted || entry.isLive && entry.tab?.audible == true)
     if entry.kind != .today {
@@ -1759,14 +1710,13 @@ final class SidebarView: NSView {
     return menu
   }
 
-  /// Copy Link answers to Copy URL's key as the main menu has it now (⇧⌘C by default; Settings › Shortcuts moves it).
+  /// Copy Link answers to Copy URL's key as the main menu has it now.
   private func copyLinkKey(_ item: NSMenuItem) {
     guard let main = MenuShortcuts.command("copyURL")?.item else { return }
     item.keyEquivalent = main.keyEquivalent
     item.keyEquivalentModifierMask = main.keyEquivalentModifierMask
   }
 
-  /// Share ›: macOS's share menu for the tabs' links.
   private func shareItem(for entries: [SidebarEntry]) -> NSMenuItem {
     let urls = entries.compactMap { URL(string: $0.currentURL) }.filter { $0.scheme != nil }
     guard !urls.isEmpty else {
@@ -1779,8 +1729,8 @@ final class SidebarView: NSView {
     return item
   }
 
-  /// Move to ›: Pinned and Today (each unless it's already there, at the top), a new folder (tabs), then every
-  /// folder it can go into, Today's then the pinned ones with nested ones indented, as the old Add to Folder did.
+  /// Move to ›: Pinned and Today (each unless it's already there, at the top), a new folder (tabs), then every folder it
+  /// can go into, Today's then the pinned ones with nested ones indented.
   private func moveMenu(for entries: [SidebarEntry], _ item: (String, SidebarRowAction) -> NSMenuItem) -> NSMenu {
     let menu = NSMenu()
     let single = entries.count == 1 ? entries[0] : nil
@@ -1822,7 +1772,6 @@ final class SidebarView: NSView {
     return menu
   }
 
-  /// Everything inside a folder, nested folders' contents too, in sidebar order.
   private func contents(of folder: SidebarEntry) -> [SidebarEntry] {
     (today.contains { $0 === folder } ? today : pinned).filter { isInside($0, folder) }
   }
@@ -1832,8 +1781,8 @@ final class SidebarView: NSView {
     delegate?.sidebar(self, name: entry, as: "")
   }
 
-  /// For tests: the titles of an entry's context menu, separators as "-", a submenu's after its title as "a > b|c",
-  /// a greyed item with "~" before it, an item's key after it in brackets ("Copy Link [shift+cmd+c]").
+  /// The titles of an entry's context menu, separators as "-", a submenu's after its title as "a > b|c", a greyed item with
+  /// "~" before it, an item's key after it in brackets ("Copy Link [shift+cmd+c]").
   func debugMenuTitles(for entry: SidebarEntry) -> [String] {
     func title(_ item: NSMenuItem) -> String {
       if item.isSeparatorItem { return "-" }
@@ -1847,8 +1796,8 @@ final class SidebarView: NSView {
     }
   }
 
-  /// For tests: what a context menu item does, as choosing it would (`rowmenu <id> press <title>`; a submenu's item
-  /// as "Move to > Today"). Returns whether there was such an item.
+  /// What a context menu item does, as choosing it would (a submenu's item as "Move to > Today"). Returns whether there was
+  /// such an item.
   func debugPressMenuItem(_ path: String, for entry: SidebarEntry) -> Bool {
     var items = menu(for: entry).items
     var found: NSMenuItem?
@@ -1894,8 +1843,7 @@ final class SidebarView: NSView {
   @objc private func reload() { delegate?.sidebarReload(self) }
   @objc private func showDownloads() { delegate?.sidebarDownloads(self, anchor: downloadsButton) }
 
-  /// The downloads button is always in the footer; while files are coming in, a ring around it fills with their
-  /// progress.
+  /// The downloads button is always in the footer; while files are coming in, a ring around it fills with their progress.
   func setDownloads(progress: Double?) {
     downloadsRing.strokeColor = ProfileColor.accent.cgColor
     downloadsRing.isHidden = progress == nil
@@ -1903,14 +1851,11 @@ final class SidebarView: NSView {
   }
 
   var downloadsAnchor: NSView { downloadsButton }
-  /// The back or forward button, for its history list.
   func historyButton(forward: Bool) -> HistoryButton? { (forward ? forwardButton : backButton) as? HistoryButton }
 
   var bookmarksAnchor: NSView { downloadsButton }
-  /// How far the Space icons' middle sits from the sidebar's (tests: centred is 0).
   var spaceDockOffset: CGFloat { spaceDock.frame.midX - bounds.midX }
 
-  /// The footer's +: Arc's menu (New Space…, New Folder, New Tab).
   @objc private func newSpace() {
     let menu = NSMenu()
     for (title, action) in [("New Space…", #selector(menuNewSpace)), ("New Folder", #selector(menuNewFolder)),
@@ -1926,8 +1871,8 @@ final class SidebarView: NSView {
   @objc private func menuNewFolder() { NSApp.sendAction(#selector(AppController.newFolder(_:)), to: nil, from: self) }
   @objc private func menuNewTab() { delegate?.sidebarNewTab(self) }
 
-  /// The Library sheet (`LibrarySheetView`), slid up out of the footer over the list; nil when closed. Setting it
-  /// slides the new one up on the sidebar's spring; nil slides the shown one back down behind the footer.
+  /// The Library sheet (`LibrarySheetView`), slid up out of the footer over the list; nil when closed. Setting it slides
+  /// the new one up on the sidebar's spring; nil slides the shown one back down behind the footer.
   var librarySheet: LibrarySheetView? {
     didSet {
       guard oldValue !== librarySheet else { return }
@@ -1956,7 +1901,6 @@ final class SidebarView: NSView {
   private lazy var librarySpring = Spring(value: 0, response: Spring.response, dampingRatio: 0.9) { [weak self] _ in
     self?.layoutLibrary()
   }
-  /// How far out the sheet is (0 behind the footer, 1 up), for the state log.
   var libraryProgress: CGFloat { librarySpring.value }
 
   /// On the spring, or at once when nothing would see it move (Reduce Motion, a window off screen).
@@ -1991,7 +1935,6 @@ final class SidebarView: NSView {
     }
   }
 
-  /// New Space's and Edit Space's form, over the list from under the address field to above the footer.
   var spaceForm: NSView? {
     didSet {
       oldValue?.removeFromSuperview()
@@ -2005,7 +1948,6 @@ final class SidebarView: NSView {
 
   // MARK: Spaces
 
-  /// The Space on screen, every Space (the footer's icons) and where it sits among them.
   private(set) var shownSpace: SidebarSpace?
   private(set) var spaces: [SidebarSpace] = []
   private(set) var spaceIndex = 0
@@ -2016,9 +1958,7 @@ final class SidebarView: NSView {
     [weak self] value in self?.slideMoved(value)
   }
   private var slideTarget: (from: Int, to: Int)?
-  /// A finished slide: what it does once it settles (a swipe's commit or its return).
   private var slideDone: ((Bool) -> Void)?
-  /// For the state log: slides started, swipes committed and cancelled, frames drawn part way.
   private(set) var slideCount = 0
   private(set) var swipeCommits = 0
   private(set) var swipeCancels = 0
@@ -2029,8 +1969,7 @@ final class SidebarView: NSView {
 
   private func currentShot() -> SpaceSlide.Shot? {
     layoutSubtreeIfNeeded()
-    // Rows made or changed for this list haven't drawn yet: a picture of their layers would be blank (the owner's
-    // recording: the new Space's pinned rows missing until the slide ended).
+    // Rows made or changed for this list haven't drawn yet: a picture of their layers would be blank.
     content.layoutSubtreeIfNeeded()
     content.displayIfNeeded()
     // AppKit draws a layer-backed view's layer at the next commit, not in displayIfNeeded: ask each layer now.
@@ -2040,8 +1979,7 @@ final class SidebarView: NSView {
       layer.sublayers?.forEach(draw)
     }
     content.layer.map(draw)
-    // The whole page: the favorites and the list's visible part, as they are on screen (the owner's recording: the
-    // favorites popped and the old list sat at the wrong height while only the list slid).
+    // The whole page: the favorites and the list's visible part, as they are on screen.
     let region = pageRegion
     var parts: [(view: NSView, at: NSPoint, visible: NSRect)] = []
     if !tilesView.isHidden, tilesView.frame.height > 0 {
@@ -2054,10 +1992,8 @@ final class SidebarView: NSView {
     return shot
   }
 
-  /// For the state log: rows the last picture of a list had nothing drawn in (should be none).
   private(set) var lastBlankBands = 0
 
-  /// Slides from a picture of the list that left to the list now laid out (a click on a Space's icon, ⌃1–9).
   private func slide(from old: SpaceSlide.Shot, forward: Bool) {
     if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return }
     startSlide(old, incoming: true, direction: forward ? 1 : -1)
@@ -2069,9 +2005,9 @@ final class SidebarView: NSView {
 
   private var slideRunning = false
 
-  /// `incoming`: the list now laid out comes in as itself, each row's frame moved per frame (AppKit's own geometry,
-  /// which it keeps: a picture of rows made for the switch came out blank, the owner's recording, 2026-11-25, and
-  /// AppKit undoes layer transforms on a view's layer). A rubber band has none: the picture alone moves.
+  /// `incoming`: the list now laid out comes in as itself, each row's frame moved per frame (AppKit's own geometry; a
+  /// picture of rows made for the switch came out blank, and AppKit undoes layer transforms on a view's layer). A rubber
+  /// band has none: the picture alone moves.
   private func startSlide(_ old: SpaceSlide.Shot, incoming: Bool, direction: CGFloat) {
     restoreIncoming()
     slideCount += 1
@@ -2099,10 +2035,8 @@ final class SidebarView: NSView {
   /// The incoming list's rows while a slide runs: each with where it lands, its place below the name, and the name.
   private var incomingRows: [(view: NSView, home: NSPoint, index: Int, header: Bool)] = []
 
-  /// Where the incoming favorites land, while a slide moves them with the rows (nil: not sliding).
   private var incomingTiles: NSPoint?
 
-  /// The page a Space switch slides: from the favorites' top to the list's bottom, the sidebar's width.
   private var pageRegion: NSRect {
     NSRect(x: 0, y: contentTop, width: bounds.width, height: max(0, scrollView.frame.maxY - contentTop))
   }
@@ -2149,7 +2083,6 @@ final class SidebarView: NSView {
     layoutSubtreeIfNeeded()
   }
 
-  /// For the state log: slides cut short by the next switch.
   private(set) var settledEarly = 0
 
   private func endSlide(landed: Bool) {
@@ -2165,11 +2098,11 @@ final class SidebarView: NSView {
     done?(landed)
   }
 
-  // Two fingers across the sidebar change Space (Arc's): the list follows them 1:1, then springs onto a Space with the
-  // speed they let go at. A gesture stays the list's until it has moved 6 pt and clearly sideways (1.3 times its
-  // vertical travel, Circa's probation); until then its events scroll the list as usual, and vertical travel keeps it
-  // the list's. Past the first or last Space the list stretches and comes back (rubber band, Circa's, Phi's and Open Arc's). It
-  // lands past half way, or on a flick (500 pt/s over the last 0.1 s, 12 pt moved); a flick back cancels.
+  // Two fingers across the sidebar change Space: the list follows them 1:1, then springs onto a Space with the speed they
+  // let go at. A gesture stays the list's until it has moved 6 pt and clearly sideways (1.3 times its vertical travel,
+  // after Circa's probation); until then its events scroll the list as usual. Past the first or last Space the list
+  // stretches and comes back (rubber band). It lands past half way, or on a flick (500 pt/s over the last 0.1 s, 12 pt
+  // moved); a flick back cancels.
   private struct Swipe {
     let from: Int
     var to: Int?
@@ -2177,11 +2110,9 @@ final class SidebarView: NSView {
     var samples: [(time: TimeInterval, travel: CGFloat)] = []
     var old: SpaceSlide.Shot?
     let saved: (favorites: [SidebarEntry], pinned: [SidebarEntry], today: [SidebarEntry], active: SidebarEntry?)
-    /// No Space that way: the list only stretches.
     var edge = false
   }
   private var swipe: Swipe?
-  /// A gesture not decided yet: its travel so far (absolute sideways and vertical, and signed sideways).
   private var probe: (dx: CGFloat, dy: CGFloat, fingers: CGFloat)?
   /// The gesture has momentum events coming that belong to a swipe (they're swallowed, never a second swipe).
   private var swipeOwnsMomentum = false
@@ -2194,7 +2125,6 @@ final class SidebarView: NSView {
     super.scrollWheel(with: event)
   }
 
-  /// Takes a scroll event if it belongs to a sideways swipe; false hands it to the list.
   func spaceSwipe(_ event: NSEvent) -> Bool {
     guard !isPrivate, spaces.count > 1, event.hasPreciseScrollingDeltas else { return false }
     if !event.momentumPhase.isEmpty { return swipeOwnsMomentum }
@@ -2238,7 +2168,6 @@ final class SidebarView: NSView {
     swipe = Swipe(from: spaceIndex, saved: (favorites, pinned, today, active))
   }
 
-  /// Sideways speed now, in points per second towards `sign` (the last 0.1 s of samples).
   private func swipeSpeed(_ swipe: Swipe) -> CGFloat {
     guard let first = swipe.samples.first, let last = swipe.samples.last, last.time - first.time > 0.005 else { return 0 }
     return (last.travel - first.travel) / CGFloat(last.time - first.time)
@@ -2324,7 +2253,6 @@ final class SidebarView: NSView {
     if !slideSpring.isMoving { endSlide(landed: lands) }
   }
 
-  /// For tests: a swipe of this many points (negative: fingers to the left), in steps a display frame apart, then let go.
   func debugSwipe(by distance: CGFloat, steps: Int, release: Bool) {
     var time = debugSwipeTime ?? ProcessInfo.processInfo.systemUptime
     if swipe == nil { beginSwipe() }
@@ -2470,8 +2398,8 @@ final class WindowLightButton: NSView {
   }
 }
 
-/// An icon button of Ray's chrome (the sidebar, the page's toolbar, the find bar, downloads): a grey SF Symbol, a fill
-/// under the pointer, and its name for VoiceOver and as its tooltip.
+/// An icon button of Ray's chrome (the sidebar, the page's toolbar, the find bar, downloads): a grey SF Symbol, a fill under
+/// the pointer, and its name for VoiceOver and as its tooltip.
 class HoverIconButton: NSButton {
   static func make(_ symbol: String, label: String, size: CGFloat, weight: NSFont.Weight = .medium,
                    history: Bool = false) -> HoverIconButton {
@@ -2519,15 +2447,14 @@ class HoverIconButton: NSButton {
   }
 }
 
-/// Back and forward (page bar and sidebar): a right-click, ⌃-click, a press held 0.5 s (Chrome's
-/// `toolbar_button.cc`) or a drag down past 5 pt opens their history list (`HistoryList.swift`) instead of going; a
-/// quick click still goes. Its own class: overriding `mouseDown` changes how AppKit tracks every button's press.
+/// Back and forward (page bar and sidebar): a right-click, ⌃-click, a press held 0.5 s (Chrome's `toolbar_button.cc`) or a
+/// drag down past 5 pt opens their history list instead of going; a quick click still goes. Its own class: overriding
+/// `mouseDown` changes how AppKit tracks every button's press.
 final class HistoryButton: HoverIconButton {
   var onHistory: (() -> Void)?
-  /// ⌘-click or a middle click: the page back (or forward) in a new tab, as Arc and Chrome do.
+  /// ⌘-click or a middle click: the page back (or forward) in a new tab.
   var onNewTab: (() -> Void)?
   static let holdDelay: TimeInterval = 0.5
-  /// How the last press on a history button ended, for the state log: click, hold, drag, right or control.
   static var lastPress = ""
 
   override func mouseDown(with event: NSEvent) {
@@ -2583,8 +2510,8 @@ final class HistoryButton: HoverIconButton {
     return true
   }
 
-  /// For tests: a press as the pointer would make it, at the button's middle: `click` (released at once), `hold`
-  /// (never released), `drag` (moved down 20 pt), `right` or `control`.
+  /// A press as the pointer would make it, at the button's middle: `click`, `hold` (never released), `drag` (moved down
+  /// 20 pt), `right` or `control`.
   func simulatePress(_ how: String) -> Bool {
     guard let window else { return false }
     let point = convert(NSPoint(x: bounds.midX, y: bounds.midY), to: nil)
@@ -2640,8 +2567,7 @@ final class AddressPill: NSView {
   private let label = NSTextField(labelWithString: "")
   private let securityIcon = NSImageView()
   private let searchIcon = NSImageView()
-  /// Site controls (extensions, permissions, the site's actions) at the end of the address field, as Dia's address
-  /// bar has them; shown while there's a page.
+  /// Site controls (extensions, permissions, the site's actions) at the end of the address field; shown while there's a page.
   let siteButton = HoverIconButton.make("slider.horizontal.3", label: "Site Controls", size: 13)
   var onSiteControls: (() -> Void)?
   private(set) var text = ""
@@ -2738,7 +2664,6 @@ final class FavoriteTileView: NSView, Liftable {
   }
   var onClick: (() -> Void)?
   var onPointer: ((NSEvent) -> Void)?
-  /// Its context menu, made at the right-click.
   var menuProvider: (() -> NSMenu?)?
   private let icon = NSImageView()
   var iconView: NSView { icon }
@@ -2749,18 +2674,17 @@ final class FavoriteTileView: NSView, Liftable {
   /// The hover brightening: a layer over the tile's fill whose opacity fades (0.12 s) with the pointer.
   private let hoverFill = CALayer()
   static let hoverFade: CFTimeInterval = 0.12
-  /// Fades begun, for tests (a fade is too short to catch mid-way).
   static var fadesStarted = 0
-  /// Selected, Arc's ring and wash from the tile's own favicon (none for the globe).
+  /// Selected: a ring and wash from the tile's own favicon (none for the globe).
   private let selection = TileSelectionLayer()
   private var favicon: NSImage?
   var ringShown: Bool { !selection.isHidden }
-  /// Ardia's sound mark on a favorite: an 8 pt filled speaker in the tile's bottom right (3 pt up, 4 pt in). The row
-  /// menu mutes; the mark takes no click.
+  /// A sound mark on a favorite: an 8 pt filled speaker in the tile's bottom right (3 pt up, 4 pt in). The row menu mutes;
+  /// the mark takes no click.
   private let soundBadge = NSImageView()
   private(set) var soundShown: SidebarView.Sound?
-  /// The share mark on a favorite: an 8 pt filled screen (shared, in the profile's colour) or a red dot (sharing) in
-  /// the tile's bottom left. The row menu has nothing for it; it takes no click.
+  /// The share mark on a favorite: an 8 pt filled screen (shared, in the profile's colour) or a red dot (sharing) in the
+  /// tile's bottom left. The row menu has nothing for it; it takes no click.
   private let shareBadge = NSImageView()
   private(set) var shareShown: ShareMark?
 
@@ -2811,14 +2735,13 @@ final class FavoriteTileView: NSView, Liftable {
     selection.frame = bounds
     CATransaction.commit()
     updateSelection()
-    // Arc's 16 pt favicon.
+    // 16 pt favicon.
     icon.frame = PixelGrid.align(NSRect(x: (bounds.width - 16) / 2, y: (bounds.height - 16) / 2, width: 16, height: 16), in: self)
     soundBadge.frame = NSRect(x: bounds.width - 4 - 12, y: 3, width: 12, height: 10)
     shareBadge.frame = NSRect(x: 4, y: 3, width: 12, height: 10)
     residency.placeDot(at: CGPoint(x: bounds.midX, y: 6))
   }
 
-  /// Shows or hides the selected face; true when it shows.
   @discardableResult private func updateSelection() -> Bool {
     let blurred = selected && !lifted ? favicon.flatMap(BlurredIcon.of) : nil
     let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
@@ -2826,7 +2749,6 @@ final class FavoriteTileView: NSView, Liftable {
     return blurred != nil
   }
 
-  /// Whether the brightening is (fading) in: only for a tile that is neither selected nor being dragged.
   var hoverShown: Bool { hoverFill.opacity > 0.5 }
 
   func setHovered(_ on: Bool) {
@@ -2902,12 +2824,11 @@ final class FavoriteTileView: NSView, Liftable {
   }
 }
 
-/// The symbols rows and tiles show again on every refresh of the sidebar (each tab switch is one): one image per
-/// symbol, and an image view takes an image only when it isn't the one it has. A new `NSImage` each time made
-/// AppKit draw every row's symbols again on every switch (3–4 ms of the main thread with 8 tabs).
+/// The symbols rows and tiles show again on every refresh of the sidebar (each tab switch is one): one image per symbol,
+/// and an image view takes an image only when it isn't the one it has. A new `NSImage` each time made AppKit draw every
+/// row's symbols again on every switch (3–4 ms of the main thread with 8 tabs).
 enum RowSymbols {
   private static var images: [String: NSImage] = [:]
-  /// For the state log: images handed to rows' and tiles' image views since launch (`sidebar.iconSets`).
   static var sets = 0
 
   static func named(_ symbol: String, label: String? = nil) -> NSImage? {
@@ -2920,7 +2841,6 @@ enum RowSymbols {
 }
 
 extension NSImageView {
-  /// Sets the image unless it's the one shown.
   func setImage(_ new: NSImage?) {
     guard image !== new else { return }
     RowSymbols.sets += 1
@@ -2941,7 +2861,6 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
   /// A double click on the title (not the icon); nil for rows that don't take one.
   var onDoubleClick: (() -> Void)?
   var onPointer: ((NSEvent) -> Void)?
-  /// Its context menu, made at the right-click.
   var menuProvider: (() -> NSMenu?)?
   private var lifted = false
   private let chevron = NSImageView()
@@ -2955,7 +2874,6 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
   var animatesFold = false
   private var shownFolder: UUID?
   private var chevronOpen: Bool?
-  /// The "Done" button at the end of the field while renaming.
   private let doneButton = PointingButton()
   private var onRenamed: ((String?) -> Void)?
   /// Lit while a dragged tab would drop into this folder.
@@ -2966,25 +2884,21 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
       updateFolderIcon(animated: true)
     }
   }
-  /// A folder's own icon (layers, its flap opens), in place of `icon` on folder rows.
   let folderIcon = FolderIconView()
-  /// How many tabs a folder row's folder holds (set by the sidebar before `show`): a closed one shows it.
   var folderCount = 0
   private let countLabel = NSTextField(labelWithString: "")
   private var showsCount = false
   private var folderIsOpen = true
   var onClose: (() -> Void)?
-  /// The sound mark's click: mute or unmute the tab.
   var onSound: (() -> Void)?
   private let icon = NSImageView()
   var iconFaded: Bool { icon.alphaValue < 1 }
-  /// Ardia's: right after the favicon, an 18 × 16 pt button with a 12 pt speaker, shown while the tab plays or is
-  /// muted (owner's pick, `docs/mocks/tab-details.html`), never hidden by the hover's close button.
+  /// Right after the favicon, an 18 × 16 pt button with a 12 pt speaker, shown while the tab plays or is muted, never hidden
+  /// by the hover's close button.
   private let soundButton = NSButton()
   private(set) var soundShown: SidebarView.Sound?
-  /// The share mark, in the sound mark's slot (the sound mark moves after it): the shared tab's filled screen in the
-  /// profile's colour, the sharing tab's red dot (owner's pick A, `docs/mocks/screen-share.html`). Its click stops
-  /// the share.
+  /// The share mark, in the sound mark's slot (the sound mark moves after it): the shared tab's filled screen in the profile's
+  /// colour, the sharing tab's red dot. Its click stops the share.
   var onShare: (() -> Void)?
   private let shareButton = NSButton()
   private(set) var shareShown: ShareMark?
@@ -2999,7 +2913,6 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
   private var closable = false
   private let fill = CALayer()
   static let fillInset: CGFloat = 3
-  /// Arc's row corners (Ardia's `radius.card`).
   static let fillRadius: CGFloat = 10
 
   override init(frame: NSRect) {
@@ -3011,7 +2924,7 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     icon.imageScaling = .scaleProportionallyUpOrDown
     slash.font = .systemFont(ofSize: 16, weight: .light)
     slash.textColor = .tertiaryLabelColor
-    // Measured against Arc (2026-10-27): titles 14 pt regular, the host under them 11 pt.
+    // Titles 14 pt regular, the host under them 11 pt.
     title.font = .systemFont(ofSize: 14)
     title.lineBreakMode = .byTruncatingTail
     subtitle.font = .systemFont(ofSize: 11)
@@ -3105,7 +3018,6 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
   override func mouseEntered(with event: NSEvent) { setHovered(isTopmost(at: event)) }
   override func mouseExited(with event: NSEvent) { setHovered(false) }
 
-  /// The pointer over the row (tests hover through here too).
   func setHovered(_ on: Bool) {
     guard hovered != on else { return }
     hovered = on
@@ -3114,7 +3026,6 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     needsDisplay = true
   }
 
-  /// For tests: the title the row shows.
   var debugTitle: String { title.stringValue }
 
   private func updateFolderIcon(animated: Bool) {
@@ -3142,14 +3053,12 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
 
   override func menu(for event: NSEvent) -> NSMenu? { menuProvider?() ?? super.menu(for: event) }
 
-  /// The folder's icon or the tab's: where Change Icon's panel points.
   var iconView: NSView { isFolderRow ? folderIcon : icon }
 
   @objc private func close() { onClose?() }
   @objc private func toggleSound() { onSound?() }
   @objc private func stopSharing() { onShare?() }
 
-  /// For tests: the share mark's own click.
   func pressShare() -> Bool {
     guard shareShown != nil, !shareButton.isHidden else { return false }
     shareButton.performClick(nil)
@@ -3181,7 +3090,6 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     }
   }
 
-  /// For tests: the sound mark's own click.
   func pressSound() -> Bool {
     guard soundShown != nil, !soundButton.isHidden else { return false }
     soundButton.performClick(nil)
@@ -3254,7 +3162,7 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     title.stringValue = entry.displayTitle
     title.textColor = .labelColor
     subtitle.stringValue = entry.host
-    // Arc shows a closed tab by its title alone; the host only tells you a pinned tab has wandered off its page.
+    // A closed tab shows its title alone; the host only tells you a pinned tab has wandered off its page.
     let showsHost = entry.isLive && entry.isAwayFromPinned
     subtitle.isHidden = !showsHost || entry.host.isEmpty || entry.host == entry.displayTitle
     let close = RowSymbols.named(entry.kind == .today ? "xmark" : "minus", label: "Close")
@@ -3265,7 +3173,6 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     needsDisplay = true
   }
 
-  /// A pinned folder: folder icon, its name, and a chevron that points down while it's open.
   private func showFolder(_ entry: SidebarEntry) {
     isFolderRow = true
     selected = false
@@ -3299,7 +3206,6 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     needsDisplay = true
   }
 
-  /// The chevron always points right and turns a quarter (clockwise, to point down) as the folder opens.
   private func setChevron(open: Bool, animated: Bool) {
     guard let layer = chevron.layer else { return }
     chevron.setImage(RowSymbols.named("chevron.right"))
@@ -3326,7 +3232,6 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     layer.add(turn, forKey: "fold.chevron")
   }
 
-  /// For tests: where the chevron's tip and middle are in the row, as "tipDx,tipDy,midX,midY" with y down.
   var chevronTip: String {
     guard let own = chevron.layer, let rowLayer = layer else { return "" }
     let middle = own.convert(CGPoint(x: own.bounds.midX, y: own.bounds.midY), to: rowLayer)
@@ -3336,7 +3241,6 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     return String(format: "%.1f,%.1f,%.1f,%.1f", tip.x - middle.x, down * (tip.y - middle.y), middle.x, middleY)
   }
 
-  /// Fades the row to `alpha` from where it is drawn now (the layer's presentation while a fade runs).
   func fade(to alpha: CGFloat, from start: Float? = nil, delay: CFTimeInterval = 0, duration: CFTimeInterval = 0.16) {
     guard let layer else { return }
     let from = start ?? (layer.animation(forKey: "fold.opacity") != nil ? layer.presentation()?.opacity : nil) ?? layer.opacity
@@ -3384,18 +3288,14 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
 
   var isRenaming: Bool { editor != nil }
 
-  /// The Done button's frame in window coordinates (top-left origin is the caller's job), nil when not renaming.
   var doneButtonFrame: NSRect? { editor == nil ? nil : doneButton.convert(doneButton.bounds, to: nil) }
 
-  /// For tests: "close,dx,dy" while renaming: whether the close button or a folder's count shows, and the field's
-  /// offset from the label.
   var renameLook: String? {
     guard let editor else { return nil }
     return String(format: "%d,%.1f,%.1f", closeButton.isHidden && countLabel.isHidden ? 0 : 1, editor.frame.minX - title.frame.minX,
                   editor.frame.minY - title.frame.minY)
   }
 
-  /// What a click on Done does: keeps the typed name. For tests too.
   @objc func pressDone() {
     guard editor != nil else { return }
     endRename(editor?.stringValue)
@@ -3442,7 +3342,6 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     needsLayout = true
   }
 
-  /// For tests: the close button shows over the title's end.
   var closeOverlapsTitle: Bool { !closeButton.isHidden && title.frame.maxX > closeButton.frame.minX }
 
   /// A closed folder's tab count, hidden under the rename field's Done button (it showed through).
@@ -3462,8 +3361,7 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     // To the half point: rows are 41 pt, so a whole-point frame put the icon 0.5 pt off their middle.
     folderIcon.frame = PixelGrid.align(NSRect(x: 7, y: ((mid - 9) * 2).rounded() / 2, width: 20, height: 18), in: self)
     residency.placeDot(at: CGPoint(x: 3.5, y: mid))
-    // The share and sound marks between the favicon and the title (or the pinned tab's slash), which move over for
-    // them.
+    // The share and sound marks between the favicon and the title (or the pinned tab's slash), which move over for them.
     let shareShift: CGFloat = shareShown == nil ? 0 : 18
     let soundShift: CGFloat = shareShift + (soundShown == nil ? 0 : 18)
     shareButton.frame = NSRect(x: 29, y: mid - 8, width: 18, height: 16)
@@ -3503,12 +3401,9 @@ private enum Lift {
   }
 }
 
-/// Where a drag would land in favorites, lit Arc's way (accent tint and border): all of them, or the one tile that
-/// opens when there are none.
-/// Icons on whole device pixels: a 16 pt favicon at a half point (a 41 pt row's middle) is a whole pixel on a Retina
-/// display but straddles two on a 1x monitor, where it drew smeared.
+/// Icons on whole device pixels: a 16 pt favicon at a half point (a 41 pt row's middle) is a whole pixel on a Retina display but straddles
+/// two on a 1x monitor, where it drew smeared.
 enum PixelGrid {
-  /// Tests (`pixelscale`): lay out as on a display of this scale.
   static var scaleOverride: CGFloat?
 
   static func scale(of view: NSView) -> CGFloat {
@@ -3526,7 +3421,6 @@ enum PixelGrid {
     return NSRect(origin: origin, size: rect.size)
   }
 
-  /// For tests: how far `view`'s frame sits off the pixel grid, in pixels.
   static func offGrid(_ view: NSView) -> CGFloat {
     let scale = scale(of: view)
     let frame = view.convert(view.bounds, to: nil)
@@ -3603,9 +3497,9 @@ final class DropHintView: NSView {
   }
 }
 
-/// Whether a pinned tab or favorite is open: a tiny grey dot, like the Dock's running-app dot, that fades in when the
-/// tab opens and out when it closes. Kept quiet on purpose (an accent dot with a glow and a pulse read as too loud).
-/// Today's tabs are open by nature and get no dot.
+/// Whether a pinned tab or favorite is open: a tiny grey dot, like the Dock's running-app dot, that fades in when the tab
+/// opens and out when it closes. Kept quiet on purpose (an accent dot with a glow and a pulse read as too loud). Today's
+/// tabs are open by nature and get no dot.
 final class TabResidency {
   private var entryID: UUID?
   private var live = false
@@ -3668,7 +3562,6 @@ final class TabResidency {
   }
 }
 
-/// "Private", with glasses, in a small capsule in a private window's top row.
 final class PrivateBadge: NSView {
   private let icon = NSImageView()
   private let label = NSTextField(labelWithString: "Private")
@@ -3708,9 +3601,8 @@ final class PointingButton: NSButton {
 
 // MARK: Drop edge
 
-/// The hidden sidebar's edge as a drop target: a link, file or text dragged to the window's left edge brings the
-/// sidebar out (no pointer moves reach Ray during a drag, so the peek's own watch never sees it), and the drop lands
-/// in it (Arc's).
+/// The hidden sidebar's edge as a drop target: a link, file or text dragged to the window's left edge brings the sidebar
+/// out (no pointer moves reach Ray during a drag, so the peek's own watch never sees it), and the drop lands in it.
 final class SidebarDropEdge: NSView {
   var onEnter: (() -> Void)?
 
@@ -3731,8 +3623,8 @@ final class SidebarDropEdge: NSView {
 }
 
 
-/// The sidebar's list: a sideways two-finger swipe that starts on it changes Space (`SidebarView.spaceSwipe`) instead
-/// of reaching the scroll view.
+/// The sidebar's list: a sideways two-finger swipe that starts on it changes Space (`SidebarView.spaceSwipe`) instead of
+/// reaching the scroll view.
 final class SpaceSwipeScrollView: NSScrollView {
   var onSwipe: ((NSEvent) -> Bool)?
 
@@ -3743,8 +3635,8 @@ final class SpaceSwipeScrollView: NSScrollView {
 }
 
 extension NSView {
-  /// Whether this view is what the pointer is over, not covered by something on top of it (the Library sheet over
-  /// the tab list: a tracking area fires by geometry alone, so rows under the sheet lit up, the owner 2026-12-01).
+  /// Whether this view is what the pointer is over, not covered by something on top of it (the Library sheet over the tab
+  /// list: a tracking area fires by geometry alone, so rows under the sheet lit up).
   func isTopmost(at event: NSEvent) -> Bool {
     guard let window, event.window === window, let root = window.contentView,
           let hit = root.hitTest(root.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow)

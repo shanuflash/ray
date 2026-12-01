@@ -1,8 +1,6 @@
 import AppKit
 
-/// Settings › About Ray: the version (with Check Now beside it while there is an updater, General's same button and
-/// call) and the engine, in the window's own row style. The example of a pane with content of its own: this file plus
-/// one line in `SettingsPanes.make(_:)`.
+/// Settings › About Ray: the version (with Check Now beside it while there is an updater) and the engine.
 final class AboutPaneContent: SettingsPaneContent {
   var hasContent: Bool { true }
   private let checkNow = SettingsButton("Check Now")
@@ -55,10 +53,8 @@ final class AboutPaneContent: SettingsPaneContent {
 
   // MARK: Tests
 
-  /// Whether Check Now shows.
   var checkNowShown: Bool { !checkNow.isHidden }
 
-  /// `settings press aboutCheckNow`: Check Now pressed as a click would.
   func pressCheckNow() -> Bool {
     guard !checkNow.isHidden else { return false }
     checkNow.onClick?()
@@ -66,7 +62,7 @@ final class AboutPaneContent: SettingsPaneContent {
   }
 }
 
-/// Several controls side by side on a row's right (a value and a button), 12 pt apart; hidden ones take no room.
+/// Several controls side by side on a row's right, 12 pt apart; hidden ones take no room.
 final class SettingsTrailingControls: NSView {
   private let views: [NSView]
   private static let gap: CGFloat = 12

@@ -1,36 +1,28 @@
 import AppKit
 
-// Ray's app icon: the Neon CRT mark (owner's pick, docs/mocks/logo-scanline.html) and the alternates the user can
-// choose in Settings › Appearance › App icon (layout B of docs/mocks/app-icons.html: the styles and themes as cards,
-// then a colour row when Colour is chosen). The default is the bundle's own icon (Branding/Ray.icon, built by actool,
-// so macOS 26's Dark, Clear and Tinted looks work); an alternate is a PNG that scripts/build-app.sh exports from
-// Branding/alternates/<name>.icon into Contents/Resources/AppIcons.
-//
-// How the choice sticks (Ardia's, Circa's and Crest's way): while Ray runs, `NSApp.applicationIconImage`; the choice is
-// also the app's own preference `appIcon` (an icon's name), and the Dock tile plug-in (DockTile/, built into
-// Contents/PlugIns) draws it while Ray isn't running. The signed bundle is never written, so Finder and Launchpad keep
-// the default icon (docs/MISSING.md). Reapplied at every launch (Sparkle replaces the app), and a notice named after
-// the bundle id tells a running plug-in about a change.
+// Ray's app icon and the alternates chosen in Settings › Appearance › App icon. The default is the bundle's own icon
+// (Branding/Ray.icon, built by actool, so macOS 26's Dark, Clear and Tinted looks work); an alternate is a PNG that
+// scripts/build-app.sh exports from Branding/alternates/<name>.icon. While Ray runs the choice is
+// `NSApp.applicationIconImage`; it is also the app's own preference `appIcon`, which the Dock tile plug-in
+// (DockTile/) draws while Ray isn't running. The signed bundle is never written, so Finder and Launchpad keep the
+// default. Reapplied at every launch (Sparkle replaces the app); a notice named after the bundle id tells a running
+// plug-in about a change.
 
 enum AppIconSet {
-  /// The icon cards of Settings, in order: the styles, then the themes; `colour` follows.
   static let styles: [(name: String, title: String)] = [
     ("crt", "Neon CRT"), ("phosphor", "Phosphor"), ("amber", "Amber"), ("ice", "Ice"), ("vapor", "Vaporwave"),
     ("paper", "Paper"), ("mono", "Mono"), ("glass", "Clear"), ("classic", "Classic"),
     ("vice", "Vice Nights"), ("blocks", "Blocks"), ("beach", "Beach"), ("christmas", "Christmas"),
     ("halloween", "Halloween"), ("space", "Deep Space"), ("sakura", "Sakura"),
   ]
-  /// The colour row: the profile colours Settings › Theme offers, lavender first (`space-<name>` icons).
   static let colours: [(name: String, title: String, hex: String)] = [
     ("lavender", "Lavender", "#8257E5"), ("blue", "Blue", "#2F6BEA"), ("teal", "Teal", "#12A594"),
     ("green", "Green", "#3EA64A"), ("amber", "Amber", "#F2B01E"), ("coral", "Coral", "#F0654A"),
     ("pink", "Pink", "#E5589D"), ("graphite", "Graphite", "#6B7280"),
   ]
-  /// The setting's value for "the colour icon that matches the theme colour".
   static let matching = "colour"
   static let fallback = "crt"
 
-  /// Every icon file's name: what scripts/build-app.sh exports and the check looks for.
   static var allNames: [String] { styles.map(\.name) + colours.map { "space-\($0.name)" } }
 
   /// The setting's validation: an icon's name or `colour`; the old unbuilt row's `default` is the Neon CRT.
@@ -56,7 +48,6 @@ enum AppIconSet {
     (a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1) + (a.2 - b.2) * (a.2 - b.2)
   }
 
-  /// An icon's artwork (the exported PNG), nil when the build left it out.
   static func artwork(_ name: String) -> NSImage? {
     guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "AppIcons") else { return nil }
     return NSImage(contentsOf: url)
@@ -72,7 +63,6 @@ enum AppIconSet {
 
   private static var domain: String { Bundle.main.bundleIdentifier ?? "dev.shanus.ray" }
 
-  /// At launch and on every change of the setting (and of the theme colour while it's `colour`).
   static func start() {
     apply()
     observation = RaySettings.shared.observe(.appIcon) { _ in apply() }
@@ -104,7 +94,6 @@ enum AppIconSet {
     }
   }
 
-  /// For the state log (`looks.appIcon`): what's chosen, what shows, and what the plug-in would read.
   static var debug: [String: Any] {
     let chosen = RaySettings.shared[.appIcon]
     let plugIn = Bundle.main.builtInPlugInsURL?.appendingPathComponent("RayDockTile.docktileplugin")
@@ -120,7 +109,6 @@ enum AppIconSet {
 
   // MARK: Test
 
-  /// `appicon state|press <value>|colour <name|match>` (the pane's own controls: `settings open appearance` first).
   static func test(_ argument: String) -> String {
     let words = argument.split(separator: " ").map(String.init)
     var state = debug
@@ -143,14 +131,12 @@ enum AppIconSet {
 
 // MARK: Settings control
 
-/// Settings › Appearance › App icon, layout B: the styles and themes as picture cards, four to a row, then Colour; when
-/// Colour is chosen, one more line, "Icon colour", with a swatch for each profile colour and the first for the one that
-/// follows the theme colour. Pictures are the icon at 56 pt on the card band (`PictureCard`, as every picture choice).
+/// The styles and themes as picture cards, four to a row, then Colour; when Colour is chosen, one more line, "Icon
+/// colour", with a swatch for each profile colour and the first for the one that follows the theme colour.
 final class AppIconControl: NSView, SettingsWideControl {
   static weak var current: AppIconControl?
   private static let columns = 4
   private static let rowGap: CGFloat = 8
-  /// The colour line: a hairline, 14 pt, the swatches' 28 pt.
   private static let colourBlock: CGFloat = 1 + 14 + 28 + 2
 
   private var cards: [PictureCard] = []
@@ -200,7 +186,6 @@ final class AppIconControl: NSView, SettingsWideControl {
 
   override var isFlipped: Bool { true }
 
-  /// The card a setting value belongs to: every colour's is Colour.
   private func card(for value: String) -> String {
     value == AppIconSet.matching || value.hasPrefix("space-") ? AppIconSet.matching : value
   }
@@ -250,7 +235,6 @@ final class AppIconControl: NSView, SettingsWideControl {
     line.frame = NSRect(x: 0, y: top, width: bounds.width, height: 1)
     let label = colourLabel.intrinsicContentSize
     colourLabel.frame = NSRect(x: 0, y: top + 15 + ((28 - label.height) / 2).rounded(), width: label.width, height: label.height)
-    // Right-aligned, 24 pt swatches 5 pt apart, as Theme's row has them.
     let size: CGFloat = 24, gap: CGFloat = 5
     var x = bounds.width - CGFloat(swatches.count) * (size + gap) + gap
     for swatch in swatches {
@@ -285,7 +269,6 @@ final class AppIconControl: NSView, SettingsWideControl {
   }
 }
 
-/// A card's picture: the icon at 56 pt, centred on the card band.
 private final class IconPicture: NSView {
   private let imageView = NSImageView()
   var image: NSImage? {
@@ -315,8 +298,6 @@ private final class IconPicture: NSView {
   }
 }
 
-/// A colour in the icon colour line: a 24 pt dot, ringed in the profile colour when chosen. The first, with no colour
-/// of its own, is the theme colour with an inner ring.
 private final class IconSwatch: NSControl {
   let value: String
   let hex: String?

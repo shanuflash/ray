@@ -10,7 +10,7 @@ enum AddressInput {
 
   private static let passThroughSchemes: Set<String> = ["http", "https", "file", "chrome", "about", "data", "view-source"]
 
-  /// Ray's name for the engine's own pages, as Arc has arc://: ray://settings is chrome://settings.
+  /// Ray's name for the engine's own pages: ray://settings is chrome://settings.
   static let internalScheme = "ray"
 
   static func url(for input: String) -> String? {
@@ -20,7 +20,6 @@ enum AddressInput {
       text = "chrome://" + text.dropFirst(internalScheme.count + 3)
       if let alias = settingsPath(of: text).flatMap({ raySettingsAliases[$0] }) { text = "chrome://settings/" + alias }
     } else if text.lowercased().hasPrefix(viewSource + internalScheme + "://") {
-      // The source of one of the engine's own pages, written as the address shows it (`display(for:)`).
       text = viewSource + "chrome://" + text.dropFirst(viewSource.count + internalScheme.count + 3)
     }
     if let colon = text.firstIndex(of: ":") {
@@ -34,14 +33,11 @@ enum AddressInput {
     return searchURL(searchTemplate, query: text)
   }
 
-  /// Chrome settings pages Ray's own Settings window stands in for, and the pane each opens (`SettingPane`'s raw
-  /// values): Appearance and behavior (`/appearance`, its `/fonts` page), and Profiles (`/people` and the pages under
-  /// it), whose colour is in Appearance. The engine's page has neither any more (tools/trim-settings-pak.py), so a
-  /// typed or in-page address to one of them goes to the window, never to a page that would only show something else.
-  /// Then `ray://settings/<pane>` for each pane with content of Ray's own and no Chrome page by that name. Privacy
-  /// (Chrome's Site settings), Passwords, Autofill and Extensions are Ray's panes too. Search engine (`/search`,
-  /// `/searchEngines`) is gone from the engine's page too, and is Ray's Search pane.
-  /// One line per pane, a blank line between, so panes added in parallel merge cleanly.
+  /// Chrome settings pages Ray's own Settings window stands in for, and the pane each opens: Appearance and behavior
+  /// (`/appearance`, `/fonts`) and Profiles (`/people` and below), neither of which the engine's page has any more, so
+  /// an address to one of them goes to the window, never to a page that would show something else. Then
+  /// `ray://settings/<pane>` for each pane with content of Ray's own and no Chrome page by that name. One line per pane,
+  /// a blank line between, so panes added in parallel merge cleanly.
   private static let nativeSettingsPaths: [String: String] = [
     "appearance": "appearance", "fonts": "appearance",
     "people": "spaces", "profiles": "spaces", "manageprofile": "spaces", "account": "appearance",
@@ -69,8 +65,8 @@ enum AddressInput {
   ]
 
   /// `ray://settings/<name>` addresses whose Chrome namesake is another page: `ray://settings/privacy` is Ray's Privacy
-  /// pane (Chrome's Site settings), while `chrome://settings/privacy` stays Chrome's Privacy and security page (Safe
-  /// Browsing, secure DNS…), which the pane doesn't cover. One line per pane.
+  /// pane (Chrome's Site settings), while `chrome://settings/privacy` stays Chrome's Privacy and security page. One line
+  /// per pane.
   private static let raySettingsAliases: [String: String] = [
     "privacy": "content",
   ]
@@ -107,13 +103,12 @@ enum AddressInput {
     return nativePages[host]
   }
 
-  /// Whether `url` is a results page of the default search engine (Chromium's `IsSearchURL` on its default provider):
-  /// what you typed became a search, and history's old searches never lead the command bar.
+  /// Whether `url` is a results page of the default search engine (Chromium's `IsSearchURL`): what you typed became a
+  /// search, and history's old searches never lead the command bar.
   static func isSearch(_ url: String) -> Bool {
     url.hasPrefix(searchTemplate.replacingOccurrences(of: "%s", with: ""))
   }
 
-  /// A host as it goes in an origin: an IPv6 address in brackets.
   static func bracketed(host: String) -> String {
     host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
   }
@@ -137,17 +132,14 @@ enum AddressInput {
       lowercasedQuery: query.lowercased(), trusted: trusted)
   }
 
-  /// The same, for a caller that already has the host's registrable domain and the query lowercased (the command bar
-  /// asks about every matching page on every key).
   static func autocompletes(
     candidateHost: String, domain: String, typedHost: String?, lowercasedQuery query: String, trusted: Bool
   ) -> Bool {
     guard !candidateHost.isEmpty else { return false }
     if let typedHost { return candidateHost == typedHost }
     if domain.hasPrefix(query) { return true }
-    // A site you use (an open tab, or one you go to) completes on its whole host too, as in Chrome and Arc
-    // ("shanu" → shanu.surveysparrow.com, "mail" → mail.google.com). A one-off visit doesn't, so a lookalike
-    // ("google" → google.com.evil.tld) never completes from a single click.
+    // A site you use (an open tab, or one you go to) completes on its whole host too ("shanu" → shanu.surveysparrow.com).
+    // A one-off visit doesn't, so a lookalike ("google" → google.com.evil.tld) never completes from a single click.
     return trusted && candidateHost.hasPrefix(query)
   }
 
@@ -193,9 +185,8 @@ enum AddressInput {
 
   static let viewSource = "view-source:"
 
-  /// Schemes whose address is another URL: Chrome shows the scheme, then the inner URL formatted as any other, with
-  /// its host as the emphasized part (`AutocompleteInput::ParseForEmphasizeComponents`, `url_formatter`'s
-  /// view-source case).
+  /// Schemes whose address is another URL: Chrome shows the scheme, then the inner URL formatted as any other, with its
+  /// host as the emphasized part (`AutocompleteInput::ParseForEmphasizeComponents`).
   private static let wrapperSchemes = [viewSource, "blob:", "filesystem:"]
 
   /// A `view-source:`, `blob:` or `filesystem:` address split into its wrapper (lowercased) and the URL inside; nil
@@ -213,9 +204,8 @@ enum AddressInput {
   /// The address is the engine's (the tab's URL), never anything a page said about itself.
   static func innerURL(of url: String) -> String { unwrapped(url)?.inner ?? url }
 
-  /// The page address bar's text: a grey lead (the wrapper of a `view-source:` or `blob:` address), the host (no
-  /// scheme or www., port kept; medium weight), then the rest: path, query and fragment, percent-encoded as the URL
-  /// has them, grey. `user:pass@` never shows. A built-in page is all host, as ray://.
+  /// The page address bar's text: a grey lead (the wrapper of a `view-source:` or `blob:` address), the host (no scheme
+  /// or www., port kept; medium weight), then the rest, percent-encoded as the URL has it, grey. `user:pass@` never shows.
   struct AddressParts: Equatable {
     var lead = ""
     var host = ""
@@ -250,7 +240,7 @@ enum AddressInput {
 
   // MARK: Search templates
 
-  /// The longest search address a site search may have (Crest's limit).
+  /// The longest search address a site search may have.
   static let longestSearchTemplate = 2048
   private static let searchTermsProbe = "ray-search-terms"
 
@@ -287,9 +277,8 @@ enum AddressInput {
 
   // MARK: Opens from other apps
 
-  /// The document types Ray opens from Finder, as Info.plist declares them (scripts/build-app.sh), Arc's set: HTML
-  /// and XHTML (what macOS needs to list Ray as a web browser) and PDF (the engine's PDF viewer; an alternate, so
-  /// Preview stays the default).
+  /// The document types Ray opens from Finder, as Info.plist declares them: HTML and XHTML (what macOS needs to list Ray
+  /// as a web browser) and PDF (an alternate, so Preview stays the default).
   static let documentTypes = ["public.html", "public.xhtml", "com.adobe.pdf"]
 
   /// Chrome's longest URL (url::kMaxURLChars); anything longer from another app is refused.
@@ -350,16 +339,14 @@ enum AddressInput {
   }
 }
 
-/// How the address shows a page's connection. Chrome counts loopback hosts as trustworthy and never warns on them;
-/// Ray also stays quiet on `*.localhost` and `*.test`, names that only ever point at the user's own dev servers.
-/// Plain http elsewhere gets a grey open lock, like Chrome's grey "Not secure"; red is kept for a certificate error
-/// on a real site, the one case worth stopping for.
+/// How the address shows a page's connection. Chrome counts loopback hosts as trustworthy and never warns on them; Ray
+/// also stays quiet on `*.localhost` and `*.test`, names that only ever point at the user's own dev servers. Plain http
+/// elsewhere gets a grey open lock; red is kept for a certificate error on a real site.
 enum ConnectionLook: Equatable {
   case quiet, local, open, partly, broken
 
   /// A tab's level from the engine's `securityInfo`, read as Chrome reads it: an https page with no certificate yet (a
-  /// navigation still on its way) has none. The engine says `certificateError` with no errors there, which drew the
-  /// broken lock on every new tab until its page committed.
+  /// navigation still on its way) has none. The engine says `certificateError` with no errors there.
   static func level(_ info: [String: Any]) -> String? {
     guard let level = info["level"] as? String else { return nil }
     if level == "certificateError", (info["certificateErrors"] as? [Any])?.isEmpty ?? true { return "none" }
@@ -388,7 +375,6 @@ enum ConnectionLook: Equatable {
     return parts.count == 4 && parts.allSatisfy { UInt8($0) != nil } && parts[0] == "127"
   }
 
-  /// The icon beside the address, if any.
   var symbol: String? {
     switch self {
     case .quiet, .local: return nil

@@ -1,11 +1,11 @@
 import AppKit
 
-// ImportSession's work: where browsers are read from (and the test hooks), the counts for the "what to bring" step,
-// and the run itself, which reads with the importer (Importer/Sources/RayImport) off the main thread and writes into
-// Ray: the window's sidebar, and the engine's history, bookmarks, passwords, cookies and autofill.
-//
-// Secrets (cookie values, passwords, card numbers) go to the engine through `EngineCalls.callWithSecret`, written
-// into `SecretBytes` and wiped as soon as the engine has parsed them. Nothing here logs a URL, a title or a secret.
+// ImportSession's work: where browsers are read from, the counts for the "what to bring" step, and the run itself,
+// which reads with the importer off the main thread and writes into Ray: the sidebar, and the engine's history,
+// bookmarks, passwords, cookies and autofill.
+// 
+// Secrets (cookie values, passwords, card numbers) go to the engine through `EngineCalls.callWithSecret`, written into
+// `SecretBytes` and wiped as soon as the engine has parsed them. Nothing here logs a URL, a title or a secret.
 
 // MARK: Places
 
@@ -23,7 +23,7 @@ enum ImportPlaces {
   }
 
   /// Safari reads from a home folder: the user's, or in a test build two levels above the fake Application Support
-  /// (Ardia's rule: `<home>/Library/Application Support`).
+  /// (`<home>/Library/Application Support`).
   static var home: URL? {
     guard TestEnvironment.isTestBuild else { return FileManager.default.homeDirectoryForCurrentUser }
     return applicationSupport?.deletingLastPathComponent().deletingLastPathComponent()
@@ -33,7 +33,6 @@ enum ImportPlaces {
     applicationSupport.map { BrowserDiscovery(applicationSupport: $0, locateApp: AppIcons.locate) }
   }
 
-  /// A browser's Safe Storage secret: the Keychain (one macOS prompt), or in a test build RAY_IMPORT_SECRET only.
   static func secret(service: String, account: String) throws -> Data {
     guard TestEnvironment.isTestBuild else { return try SafeStorageKeychain.secret(service: service, account: account) }
     guard let secret = TestEnvironment["RAY_IMPORT_SECRET"], !secret.isEmpty else {
@@ -44,7 +43,6 @@ enum ImportPlaces {
 }
 
 extension ImportItem {
-  /// What a browser family can give at all.
   static func supported(by def: BrowserDefinition) -> Set<ImportItem> {
     switch def.family {
     case .arc:
@@ -63,7 +61,6 @@ extension ImportItem {
 // MARK: Sources
 
 enum ImportSources {
-  /// Safari has no profiles on disk: one stands for all of it.
   static let safariProfile = ImportProfile(id: "Default", name: "Default")
   static let fullDiskAccess = "Needs Full Disk Access"
 
@@ -76,7 +73,6 @@ enum ImportSources {
       if def.family == .safari {
         guard let home = ImportPlaces.home else { return nil }
         if !SafariDirect.hasAccess(home: home) {
-          // Safari's folder unreadable: Full Disk Access. Nothing there at all: Safari was never used.
           guard BrowserDiscovery.isAccessDenied(SafariDirect.directory(home: home)) else { return nil }
           note = fullDiskAccess
         }
@@ -95,13 +91,11 @@ enum ImportSources {
 // MARK: Shared helpers
 
 enum ImportShape {
-  /// Only web pages come across into the sidebar and bookmarks: never javascript:, data:, file: or anything else.
   static func isWeb(_ url: String) -> Bool {
     guard url.utf8.count <= 8192, let scheme = URLComponents(string: url)?.scheme?.lowercased() else { return false }
     return scheme == "https" || scheme == "http"
   }
 
-  /// One line, at most 200 characters: a title as the sidebar shows it.
   static func plain(_ text: String) -> String {
     String(text.components(separatedBy: .newlines).joined(separator: " ").prefix(200))
   }
@@ -116,7 +110,7 @@ enum ImportShape {
       switch node.type {
       case .url:
         guard let url = node.url, isWeb(url) else { return nil }
-        // A renamed tab (Arc's, Zen's): the link's title is its name, `pageTitle` the page's own.
+        // A renamed tab: the link's title is its name, `pageTitle` the page's own.
         return .tab(url: url, title: plain(node.pageTitle ?? node.title), name: node.pageTitle == nil ? nil : plain(node.title))
       case .folder:
         let children = nodes(node.children ?? [], depth: depth + 1)
@@ -133,7 +127,6 @@ enum ImportShape {
     }
   }
 
-  /// The origin a saved password belongs to (scheme, host and port), from its realm or its page; http(s) only.
   static func origin(of credential: Credential) -> String? {
     let realm = credential.realm ?? ""
     let source = realm.lowercased().hasPrefix("http") ? realm : credential.url
@@ -152,8 +145,8 @@ enum ImportShape {
 enum ImportCounter {
   static let maxSidebarBytes = 64 * 1024 * 1024
 
-  /// Counts read without the browser's key, so without any Keychain prompt. Secret items get a count only where the
-  /// rows can be counted without decrypting them (passwords and cookies of Chromium browsers, Firefox's cookies).
+  /// Counts read without the browser's key, so without any Keychain prompt. Secret items get a count only where the rows
+  /// can be counted without decrypting them (passwords and cookies of Chromium browsers, Firefox's cookies).
   static func preview(_ source: ImportSource, profile: ImportProfile) -> ImportPreview {
     guard let discovery = ImportPlaces.discovery(), let def = BrowserDefinition.find(source.id) else {
       return ImportPreview()
@@ -178,7 +171,7 @@ enum ImportCounter {
     guard let dir = try? discovery.profileDirectory(def, profile.id) else { return ImportPreview() }
     let firefox = def.family == .firefox
 
-    // Tabs: Arc's and Zen's spaces, else the last session (without the key: an encrypted one isn't counted).
+    // Tabs: a browser with spaces, else the last session (without the key: an encrypted one isn't counted).
     var sidebarSpaces: [SpaceSuggestion]?
     var favorites: [ImportedTab]?
     if def.sidebar == .arc {
@@ -231,10 +224,10 @@ enum ImportCounter {
     return ImportPreview(counts: shown, summary: summary(shown, spaces: spaces, profiles: source.profiles.count))
   }
 
-  /// The two most telling counts, then the profiles: "3 spaces, 42 pinned tabs · 2 profiles"; "12 open tabs, 340
-  /// bookmarks". One line in the source list, so never more.
+  /// The two most telling counts, then the profiles: "3 spaces, 42 pinned tabs · 2 profiles"; "12 open tabs, 340 bookmarks".
+  /// One line in the source list, so never more.
   static func summary(_ counts: [ImportItem: Int], spaces: Int?, profiles: Int) -> String {
-    // A browser with spaces (Arc, Zen): its spaces and pinned tabs first; any other: its tabs and bookmarks.
+    // A browser with spaces: its spaces and pinned tabs first; any other: its tabs and bookmarks.
     var candidates: [(Int?, String, String?)] = spaces != nil
       ? [(spaces, "space", nil), (counts[.pinnedTabs], "pinned tab", nil), (counts[.openTabs], "open tab", nil),
          (counts[.bookmarks], "bookmark", nil)]
@@ -247,7 +240,6 @@ enum ImportCounter {
     return lead.isEmpty ? more : "\(lead) · \(more)"
   }
 
-  /// One number from a copy of a SQLite file (never the browser's own file, which it may hold open).
   static func rows(_ file: URL, _ sql: String) -> Int? {
     guard FileManager.default.fileExists(atPath: file.path), let db = try? SQLiteSnapshot(copying: file),
           let count = try? db.scalar(sql) else { return nil }
@@ -258,14 +250,13 @@ enum ImportCounter {
 // MARK: Run
 
 /// One import, from `ImportSession.run`. Reads on its own thread, writes on the main thread (the sidebar and every
-/// engine call), one item after another, and waits for each write so a big history goes in steadily, in batches,
-/// without holding the main thread.
+/// engine call), one item after another, and waits for each write so a big history goes in steadily, in batches, without
+/// holding the main thread.
 final class ImportRun: @unchecked Sendable {
   static let historyBatch = 1000
   static let bookmarkBatch = 500
   static let cookieBatch = 500
   static let autofillBatch = 500
-  /// The longest one engine call may take before the item counts as failed.
   static let engineDeadline: TimeInterval = 60
 
   private let source: ImportSource
@@ -274,11 +265,9 @@ final class ImportRun: @unchecked Sendable {
   private let importer: Importer
   private let controller: BrowserWindowController
   private let profile: RayCoreProfile
-  /// The Ray profile it goes into (nil: Default): its Spaces and favorites are that profile's.
   private let profileDirectory: String?
   private let isPrivate: Bool
   private let onEvent: (ImportEvent) -> Void
-  /// Only touched on the run's own thread; handed to the main thread at the end.
   private var summary = ImportSummary()
   private var started = Set<ImportItem>()
 
@@ -310,7 +299,6 @@ final class ImportRun: @unchecked Sendable {
 
   // MARK: Run: events
 
-  /// An item's work begins: `.started`, once per item.
   private func begin(_ items: [ImportItem]) {
     for item in items where started.insert(item).inserted { emit(.started(item)) }
   }
@@ -354,8 +342,8 @@ final class ImportRun: @unchecked Sendable {
     let wanted = chosen.filter(supported.contains)
     if def.family == .safari { return safari(wanted) }
 
-    // One unlock for the run, before anything is read: the macOS prompt comes first, then the import runs alone.
-    // Denied, only passwords and cookies fail (addresses still come, cards don't).
+    // One unlock for the run, before anything is read: the macOS prompt comes first, then the import runs alone. Denied,
+    // only passwords and cookies fail (addresses still come, cards don't).
     var locked: String?
     if wanted.contains(where: \.needsUnlock) {
       do {
@@ -375,8 +363,8 @@ final class ImportRun: @unchecked Sendable {
       case .passwords: if let locked { fail([item], locked) } else { passwords() }
       case .cookies: if let locked { fail([item], locked) } else { cookies() }
       case .autofill: autofill()
-      // Listed only (the preview counts them): the engine installs unpacked folders and .crx files, not Web Store
-      // ids, so none come in yet.
+      // Listed only (the preview counts them): the engine installs unpacked folders and .crx files, not Web Store ids, so
+      // none come in yet.
       case .extensions: emit(.finished(.extensions, count: 0))
       case .pinnedTabs, .favorites, .openTabs: break
       }
@@ -391,15 +379,13 @@ final class ImportRun: @unchecked Sendable {
     }
   }
 
-  /// Why the importer couldn't read a kind it was asked for; nil when it read it (an empty one included).
   private static func failure(_ kind: ImportKind, in result: ImportResult) -> String? {
     guard result.failed.contains(kind) else { return nil }
     return result.warnings.first { $0.kind == kind && $0.code != "empty" }?.message ?? "Couldn't read it"
   }
 
-  /// Pinned tabs, favorites and open tabs: read once, then added to the sidebar in one go. Arc's and Zen's spaces
-  /// each become a Space of Ray's (name, icon, colour, pinned tabs and folders, open tabs), or join the one of that
-  /// name.
+  /// Pinned tabs, favorites and open tabs: read once, then added to the sidebar in one go. Each Space of the source
+  /// becomes a Space of Ray's, or joins the one of that name.
   private func sidebar(_ wanted: [ImportItem], _ def: BrowserDefinition) {
     begin(wanted)
     let spacesFamily = def.sidebar != nil
@@ -434,7 +420,6 @@ final class ImportRun: @unchecked Sendable {
                       pinned: takesPinned ? ImportShape.nodes(space.pinned) : [],
                       today: takesTabs ? space.tabs.compactMap(ImportShape.node) : [])
       }.filter { !$0.pinned.isEmpty || !$0.today.isEmpty }
-      // Open tabs no space holds (a browser that keeps them apart) land in the Space you're on.
       if takesTabs {
         let inSpaces = Set(result.spaces.flatMap { $0.tabs.map(\.url) })
         today = result.tabs.filter { !inSpaces.contains($0.url) }.compactMap(ImportShape.node)
@@ -468,7 +453,6 @@ final class ImportRun: @unchecked Sendable {
     var error: String?
   }
 
-  /// Streams the history in batches: each is written (and answered) before the importer reads the next.
   private func history() {
     let tally = Tally()
     let cancellation = Cancellation()
@@ -530,7 +514,6 @@ final class ImportRun: @unchecked Sendable {
     }
   }
 
-  /// Safari, read directly from ~/Library/Safari (Full Disk Access): open tabs, history, bookmarks and cookies.
   private func safari(_ wanted: [ImportItem]) {
     guard let home = ImportPlaces.home, SafariDirect.hasAccess(home: home) else {
       return fail(wanted, "Ray needs Full Disk Access to read Safari's data")
@@ -602,8 +585,8 @@ final class ImportRun: @unchecked Sendable {
     }
   }
 
-  /// One engine call on the main thread, waited for here (with a deadline). A missing call or no answer comes back
-  /// as `["error": …]`.
+  /// One engine call on the main thread, waited for here (with a deadline). A missing call or no answer comes back as
+  /// `["error": …]`.
   private func engine(_ call: @escaping (RayCoreProfile, @escaping ([String: Any]?) -> Void) -> Void) -> [String: Any] {
     let reply = Reply()
     DispatchQueue.main.async { [profile] in
@@ -614,7 +597,6 @@ final class ImportRun: @unchecked Sendable {
 
   private static func number(_ reply: [String: Any], _ key: String) -> Int { (reply[key] as? NSNumber)?.intValue ?? 0 }
 
-  /// `ac_history_import`: url, title, visit count and last visit (ms since 1970) per row, serialised here.
   private func writeHistory(_ entries: [HistoryEntry]) -> Result<Int, WriteError> {
     let rows: [[String: Any]] = entries.compactMap { entry in
       guard entry.lastVisit > 0, ImportShape.isWeb(entry.url) else { return nil }
@@ -629,9 +611,9 @@ final class ImportRun: @unchecked Sendable {
     return .success(rows.count)
   }
 
-  /// Into Chrome's bookmark model (`ac_bookmarks_apply`), all under one "Imported from <Browser>" folder on the
-  /// bookmarks bar, as Chrome's own importer does: the bar's items directly inside it, every other root as a folder.
-  /// Web links only (no bookmarklets); folders with none are left out.
+  /// Into Chrome's bookmark model (`ac_bookmarks_apply`), all under one "Imported from <Browser>" folder on the bookmarks
+  /// bar, as Chrome's own importer does: the bar's items directly inside it, every other root as a folder. Web links only;
+  /// folders with none are left out.
   private func writeBookmarks(_ root: BookmarkNode?) -> Result<Int, WriteError> {
     guard let root, ImportShape.webLinks(root) > 0 else { return .success(0) }
     var ops: [[String: Any]] = []
@@ -680,7 +662,6 @@ final class ImportRun: @unchecked Sendable {
       if Self.number(reply, "skipped") == 0 {
         applied += links - invalid
       } else {
-        // The engine stops at the first op it can't apply: count what went in, and stop too.
         applied += max(0, Self.number(reply, "applied") - folders)
         break
       }
@@ -688,8 +669,8 @@ final class ImportRun: @unchecked Sendable {
     return .success(min(applied, links))
   }
 
-  /// `ac_passwords_add`, one login per call (the engine waits until each has landed). A login already saved counts as
-  /// there; a password never sits in a String this side longer than the importer left it.
+  /// One login per call (the engine waits until each has landed). A login already saved counts as there; a password never
+  /// sits in a String this side longer than the importer left it.
   private func writePasswords(_ credentials: [Credential]) -> Result<Int, WriteError> {
     var saved = 0
     var present = 0
@@ -718,8 +699,7 @@ final class ImportRun: @unchecked Sendable {
     return .success(saved + present)
   }
 
-  /// `ac_cookies_import` in batches of 500, written by `CookieWire` straight into wiped buffers. Cookies Ray already
-  /// has count as there.
+  /// In batches of 500, written by `CookieWire` straight into wiped buffers. Cookies Ray already has count as there.
   private func writeCookies(_ cookies: [Cookie]) -> Result<Int, WriteError> {
     guard !cookies.isEmpty else { return .success(0) }
     let wire = CookieWire.batches(cookies, size: Self.cookieBatch)
@@ -733,7 +713,6 @@ final class ImportRun: @unchecked Sendable {
     return .success(count)
   }
 
-  /// `ac_autofill_import`: addresses and cards, up to 500 of each per call.
   private func writeAutofill(addresses: [ImportedAddress], cards: [ImportedCard]) -> Result<Int, WriteError> {
     var count = 0
     var start = 0

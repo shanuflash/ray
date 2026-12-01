@@ -1,65 +1,53 @@
 import AppKit
 import QuartzCore
 
-// Ray's panels: anything that opens from a button over the page (site controls today; prompts and pickers next).
-// The notes' look (`SurfaceBackdrop`: glass or solid) and spring (the sidebar's: response 0.26 s, damping 0.86). One
-// panel per window: opening another closes the open one. It grows out of its button (8 pt and 97 % scale, held at
-// the button's corner), reshapes on the spring when its content changes (old content fades out, new fades in), and
-// closes in 140 ms toward the button. A click outside, Escape, a tab switch, the window going to the background or
-// (per panel) another site closes it; a panel that asks never closes on an outside click. Reduce Motion: fades only.
+// Ray's panels: anything that opens from a button over the page. One panel per window: opening another closes the
+// open one. It grows out of its button (8 pt and 97 % scale, held at the button's corner), reshapes on the spring when
+// its content changes, and closes in 140 ms toward the button. A click outside, Escape, a tab switch, the window going
+// to the background or (per panel) another site closes it; a panel that asks never closes on an outside click. Reduce
+// Motion: fades only.
 
 enum PanelClose: Hashable {
   case outsideClick, escape, tabSwitch, windowInactive
-  /// A navigation of the active tab to a different origin than `PanelSpec.origin`.
   case otherSite
 }
 
 enum PanelAlign: String { case leading, center, trailing }
 
-/// What a panel hangs from.
 struct PanelAnchor {
-  /// The button's frame in the host's coordinates, asked again on every layout (the toolbar moves, the sidebar
-  /// slides).
+  /// The button's frame in the host's coordinates, asked again on every layout (the toolbar moves, the sidebar slides).
   var rect: () -> NSRect
-  /// Below the button (it opens downward) or above it.
   var below = true
-  /// Its trailing edge on the button's, its leading edge on the button's, or centred on it (questions drop from the
-  /// page's top centre, as a sheet would).
+  /// Its trailing edge on the button's, its leading edge on the button's, or centred on it (questions drop from the page's
+  /// top centre, as a sheet would).
   var align = PanelAlign.trailing
   /// The button: a click on it isn't an outside click (it toggles the panel), and it's held while the panel is open.
   weak var button: NSView?
   var hold: ((Bool) -> Void)?
 }
 
-/// Any feature's panel. The content view sizes itself (its frame's size); `PanelHandle.contentChanged()` after it
-/// grows or shrinks.
+/// Any feature's panel. The content view sizes itself; call `PanelHandle.contentChanged()` after it grows or shrinks.
 struct PanelSpec {
   var name: String
   var content: NSView
   var anchor: PanelAnchor
   var closesOn: Set<PanelClose> = [.outsideClick, .escape, .tabSwitch, .windowInactive]
-  /// The site it's about, for `.otherSite`.
   var origin: String?
-  /// A question: an outside click never closes it (Escape does, and closing is "no").
   var asks = false
-  /// Over the sidebar (its button is in it): above a peeking sidebar too, and the peek stays out while it's open.
   var overSidebar = false
-  /// What Return does (a question's default answer); nil leaves Return to the focused control. The rule: a prompt a
-  /// page brought (a permission, an extension install, a password save, a held download) has none; a question before
-  /// something destructive cancels; only the quit and close warnings confirm (⌘Q, Return, as macOS's alerts do).
+  /// What Return does (a question's default answer); nil leaves Return to the focused control. A prompt a page brought
+  /// (a permission, an extension install, a password save, a held download) has none; a question before something
+  /// destructive cancels; only the quit and close warnings confirm.
   var onReturn: (() -> Void)?
   var onClose: (() -> Void)?
 }
 
-/// The open panel, to change or close later (a no-op once it's closed).
 struct PanelHandle {
   fileprivate weak var panels: Panels?
   fileprivate let serial: Int
 
   var isOpen: Bool { panels?.view(serial: serial) != nil }
-  /// New content in the same panel: it reshapes on the spring while the old content fades out.
   func show(_ content: NSView) { panels?.view(serial: serial)?.show(content) }
-  /// The content's own size changed: reshape to it.
   func contentChanged() { panels?.view(serial: serial)?.contentChanged() }
   func close() { if panels?.view(serial: serial) != nil { panels?.close() } }
 }
@@ -71,21 +59,19 @@ final class Panels {
   static let gap: CGFloat = 6
 
   private weak var host: NSView?
-  /// The view panels go below (the floating sidebar): a peeking sidebar still covers them.
   private let below: () -> NSView?
   private var open: PanelView?
   private var spec: PanelSpec?
   private var serial = 0
   private var monitor: Any?
   private var resignObserver: NSObjectProtocol?
-  /// Animation steps, for the state log: opened, reshaped, closed.
   private(set) var steps: [String: Int] = ["opened": 0, "reshaped": 0, "closed": 0]
   private(set) var lastClosedBy: String?
   var onChange: (() -> Void)?
   /// A panel opened here (its frame in the host): notes under it get out of the way.
   var onOpen: ((NSRect) -> Void)?
-  /// The window switched tabs (before any panel closes for it): other things over the page that belong to one tab
-  /// (the link preview) go too.
+  /// The window switched tabs (before any panel closes for it): other things over the page that belong to one tab (the
+  /// link preview) go too.
   var onTabSwitch: (() -> Void)?
 
   init(host: NSView, below: @escaping () -> NSView?) {
@@ -97,9 +83,7 @@ final class Panels {
 
   var isOpen: Bool { open != nil }
   var name: String? { spec?.name }
-  /// What the open panel shows (tests).
   var content: NSView? { spec?.content }
-  /// A panel from the sidebar is open: a peeking sidebar stays out.
   var holdsSidebar: Bool { spec?.overSidebar == true }
 
   @discardableResult
@@ -145,7 +129,6 @@ final class Panels {
 
   fileprivate func view(serial: Int) -> PanelView? { open?.serial == serial ? open : nil }
 
-  /// The window's layout moved: the panel follows its button.
   func layout() {
     if let open { place(open) }
   }
@@ -155,14 +138,13 @@ final class Panels {
     if spec?.closesOn.contains(.tabSwitch) == true { close(by: "tabSwitch") }
   }
 
-  /// The active tab committed a page from `origin`.
   func navigated(to origin: String?) {
     guard let spec, spec.closesOn.contains(.otherSite), spec.origin != origin else { return }
     close(by: "otherSite")
   }
 
-  /// Its frame against the button: under (or over) it, a 6 pt gap, its trailing (or leading) edge on the button's,
-  /// kept inside the host by 8 pt.
+  /// Its frame against the button: under (or over) it, a 6 pt gap, its trailing (or leading) edge on the button's, kept
+  /// inside the host by 8 pt.
   fileprivate func place(_ view: PanelView) {
     guard let host else { return }
     let spec = view.spec
@@ -179,8 +161,8 @@ final class Panels {
     view.frame = NSRect(x: x.rounded(), y: y.rounded(), width: size.width.rounded(), height: size.height.rounded())
   }
 
-  /// A click elsewhere in the window or Escape closes it (app-local: only Ray's own events); so does the window
-  /// going to the background.
+  /// A click elsewhere in the window or Escape closes it (app-local: only Ray's own events); so does the window going to
+  /// the background.
   private func watch(_ view: PanelView) {
     monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) {
       [weak self, weak view] event in
@@ -233,13 +215,12 @@ final class Panels {
 
 // MARK: Panel view
 
-/// One open panel: the shadow, the glass or solid backdrop, and its content held at the button's corner while the
-/// box reshapes on the spring.
+/// One open panel: the shadow, the glass or solid backdrop, and its content held at the button's corner while the box
+/// reshapes on the spring.
 final class PanelView: NSView {
   fileprivate let spec: PanelSpec
   fileprivate let serial: Int
   private weak var panels: Panels?
-  /// Clips the content to the corners; the backdrop is its bottom view.
   private let body = NSView()
   private let backdrop = SurfaceBackdrop(radius: Panels.radius)
   private var content: NSView
@@ -296,7 +277,6 @@ final class PanelView: NSView {
     }
   }
 
-  /// Content keeps to the button's corner: the top (opening down) or bottom, the trailing or leading edge.
   private func anchored(_ size: NSSize) -> NSPoint {
     let x: CGFloat
     switch spec.anchor.align {
@@ -329,7 +309,6 @@ final class PanelView: NSView {
     return CATransform3DConcat(transform, CATransform3DMakeTranslation(0, lift, 0))
   }
 
-  /// Grows out of the button: 8 pt and 97 % at its corner, on the spring; fading in over 140 ms.
   fileprivate func enter() {
     guard let layer else { return }
     layoutSubtreeIfNeeded()
@@ -347,7 +326,6 @@ final class PanelView: NSView {
     layer.add(fade, forKey: "fade")
   }
 
-  /// 140 ms toward the button (90 ms when another panel takes its place), then gone.
   fileprivate func leave(fast: Bool) {
     guard let layer else { return removeFromSuperview() }
     let fade = CABasicAnimation(keyPath: "opacity")
@@ -374,7 +352,6 @@ final class PanelView: NSView {
     CATransaction.commit()
   }
 
-  /// New content: the old fades out in 110 ms, the new fades in over 170 ms, the box reshapes on the spring.
   fileprivate func show(_ new: NSView) {
     let old = content
     content = new
@@ -427,11 +404,10 @@ final class PanelView: NSView {
 
 // MARK: Panel kit
 
-/// The pieces panels are made of, laid out top down in a flipped column, so a new prompt is a few lines.
+/// The pieces panels are made of, laid out top down in a flipped column.
 enum PanelKit {
   static let padding: CGFloat = 12
 
-  /// A column of views (each its own height), `width` wide plus padding; returns a view sized to fit.
   static func stack(_ views: [NSView], width: CGFloat, spacing: CGFloat = 0, padding: CGFloat = PanelKit.padding) -> NSView {
     let column = PanelColumn()
     var y = padding
@@ -445,7 +421,6 @@ enum PanelKit {
     return column
   }
 
-  /// A section's grey title.
   static func header(_ text: String) -> NSView {
     let label = NSTextField(labelWithString: text)
     label.font = .systemFont(ofSize: 12, weight: .semibold)
@@ -457,7 +432,6 @@ enum PanelKit {
     return holder
   }
 
-  /// A 44 pt row: an icon in a circle, a title and a grey value under it.
   static func row(symbol: String, title: String, value: String = "", enabled: Bool = true,
                   action: @escaping () -> Void) -> NSView {
     let row = SettingRow(symbol: symbol, title: title, subtitle: value, on: false)
@@ -467,7 +441,6 @@ enum PanelKit {
     return row
   }
 
-  /// "‹ Title": back to the panel's first page.
   static func back(_ title: String, action: @escaping () -> Void) -> NSView {
     let button = PanelBackButton(title: title)
     button.onClick = action
@@ -475,7 +448,6 @@ enum PanelKit {
     return button
   }
 
-  /// A choice in a list: its title, and a tick when it's the current one.
   static func choice(_ title: String, chosen: Bool, action: @escaping () -> Void) -> NSView {
     let row = SettingRow(symbol: chosen ? "checkmark" : "", title: title, subtitle: "", on: false, plain: true)
     row.frame.size.height = 36
@@ -483,7 +455,6 @@ enum PanelKit {
     return row
   }
 
-  /// A hairline across the panel.
   static func separator() -> NSView {
     let holder = PanelColumn(frame: NSRect(x: 0, y: 0, width: 10, height: 17))
     let line = NSBox(frame: NSRect(x: 4, y: 8, width: 2, height: 1))
@@ -494,13 +465,11 @@ enum PanelKit {
   }
 }
 
-/// A flipped plain container.
 final class PanelColumn: NSView {
   override var isFlipped: Bool { true }
   override var mouseDownCanMoveWindow: Bool { false }
 }
 
-/// The back button of a panel's second page.
 final class PanelBackButton: NSView {
   var onClick: (() -> Void)?
   private let icon = NSImageView()
@@ -548,9 +517,9 @@ final class PanelBackButton: NSView {
   override func accessibilityPerformPress() -> Bool { onClick?(); return true }
 }
 
-/// The look every button of Ray's own shares (panels, notes, Settings, the welcome): 8 pt continuous corners; a grey
-/// wash that deepens under the pointer, or a fill in the profile's colour (red for a destructive answer) that darkens a
-/// little under the pointer and more while pressed, its text in the white or black that reads; 0.45 when disabled.
+/// The look every button of Ray's own shares (panels, notes, Settings, the welcome): 8 pt continuous corners; a grey wash
+/// that deepens under the pointer, or a fill in the profile's colour (red for a destructive answer) that darkens a little
+/// under the pointer and more while pressed, its text in the white or black that reads; 0.45 when disabled.
 enum ButtonLook {
   static let radius: CGFloat = 8
   static let disabledAlpha: CGFloat = 0.45
@@ -573,7 +542,6 @@ enum ButtonLook {
     }
   }
 
-  /// Resolved under the drawing appearance (call it from `updateLayer`).
   private static func lit(_ color: NSColor, hovered: Bool, pressed: Bool) -> NSColor {
     guard hovered || pressed else { return color }
     return color.usingColorSpace(.sRGB)?.blended(withFraction: pressed ? 0.16 : 0.08, of: .black) ?? color
@@ -586,7 +554,6 @@ enum ButtonLook {
 }
 
 /// A 28 pt button in a panel (`ButtonLook`): a grey wash, or the profile's colour for the answer a question leads with.
-/// Disabled, it's faded and takes no clicks.
 final class PanelButton: NSView {
   var onClick: (() -> Void)?
   var isEnabled = true {
@@ -598,7 +565,6 @@ final class PanelButton: NSView {
   private var hovered = false
   private var down = false
 
-  /// `destructive`: filled red, for an answer that deletes (Clear).
   init(title: String, primary: Bool = false, destructive: Bool = false) {
     self.primary = primary || destructive
     self.destructive = destructive
@@ -653,20 +619,17 @@ final class PanelButton: NSView {
     if isEnabled, bounds.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
   }
 
-  /// A click as the mouse would make it (tests, VoiceOver).
   func performClick(_ sender: Any?) { if isEnabled { onClick?() } }
   override func accessibilityPerformPress() -> Bool { performClick(nil); return isEnabled }
 }
 
-/// What a question can carry under its title and icon (a save prompt's well): it sizes itself to the width it's given.
 protocol PanelQuestionAccessory: NSView {
   func height(forWidth width: CGFloat) -> CGFloat
 }
 
-/// A question in a panel: a title, an optional site (its full origin, grey, wrapping anywhere), a grey message (both
-/// wrapping), an optional icon at the left (on a tile with `tile`), an optional accessory at full width under them and
-/// an optional "Don't ask again" box, then its buttons at the bottom right. `PanelKit.question` builds one; `buttons`
-/// are in order. With `wait`, the buttons take no clicks for that long each time it appears.
+/// A question in a panel: a title, an optional site (its full origin, grey, wrapping anywhere), a grey message, an
+/// optional icon at the left, an optional accessory at full width under them and an optional "Don't ask again" box, then
+/// its buttons at the bottom right. With `wait`, the buttons take no clicks for that long each time it appears.
 final class PanelQuestion: NSView {
   let buttons: [PanelButton]
   let check: NSButton?
@@ -679,10 +642,8 @@ final class PanelQuestion: NSView {
   private let width: CGFloat
   private let wait: TimeInterval
   private var shownCount = 0
-  /// Its buttons take clicks (the wait is over).
   private(set) var ready: Bool
 
-  /// `answers`: (title, primary, destructive); `wait`: their buttons take no clicks for that long after it appears.
   init(title: String, site: String? = nil, message: String, icon: NSImage? = nil, tile: Bool = false,
        accessory: PanelQuestionAccessory? = nil, check: String? = nil, width: CGFloat = 320,
        answers: [(title: String, primary: Bool, destructive: Bool)], wait: TimeInterval = 0, onAnswer: @escaping (Int) -> Void) {
@@ -826,8 +787,8 @@ final class PanelQuestion: NSView {
   }
 }
 
-/// A host for panels over a view that takes clicks itself (the Settings window): it passes every click it doesn't
-/// cover with a panel through to what's below.
+/// A host for panels over a view that takes clicks itself (the Settings window): it passes every click it doesn't cover
+/// with a panel through to what's below.
 final class PanelPassThroughView: NSView {
   override func hitTest(_ point: NSPoint) -> NSView? {
     let hit = super.hitTest(point)

@@ -1,21 +1,12 @@
 import AppKit
 
-// Little Ray, Ray's Little Arc: a quick look at a link from another app (Settings › General › Open links from other
-// apps in Little Ray, on by default as in Arc and Ardia), not a mini browser. The owner's picks of
-// docs/mocks/little-ray.html (2026-11-24): chrome A (the pop-up window's look: one 38 pt row in Ray's sidebar colour,
-// Ray's traffic lights, the engine's address centred and read only, Copy Link, then a labelled "Open in Ray ⌘O"; the
-// page a card 6 pt in), placement 1 (Ardia's: 900×640 the first time, then the last size you gave one, never past
-// 80 % of the screen, centred on the screen the pointer is on, each further one 24 pt down and right). No back or
-// forward buttons, address field, command bar, site controls or ⌥⌘N. Always the normal profile, never private.
-// It opens on the Space you're on, over another app's full screen too, as Arc's does: the page lives in a
-// non-activating `LittleRayPanel` (an ordinary window went to Ray's full-screen Space or the desktop, and macOS swiped
-// there); the engine's own window for the tab is never shown.
-// Open in Ray (⌘O) moves the live page (history kept) into Today in Ray's window, as `PopupWindow`'s Open as Tab does
-// (`adoptFromPopup`); ⌘W, Escape the page didn't use, or the close light close it and put it in Recently Closed, so
-// ⇧⌘T brings it back as a Today tab with its history. Tabs its page opens go to Ray's window; its pop-ups get windows.
+// A quick look at a link from another app, not a mini browser: no back/forward, address field, command bar or site
+// controls. Always the normal profile. The page lives in a non-activating `LittleRayPanel` so it opens on the Space
+// you're on, over another app's full screen too (an ordinary window made macOS swipe to Ray's Space or the desktop);
+// the engine's own window for the tab is never shown. Open in Ray (⌘O) moves the live page into Today in Ray's window;
+// ⌘W, Escape the page didn't use, or the close light put it in Recently Closed with its history.
 
 final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
-  /// The open ones, so they live until their window closes.
   private(set) static var all: [LittleRay] = []
   static let rowHeight: CGFloat = 38
   static let inset: CGFloat = 6
@@ -25,13 +16,11 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
   /// The largest share of the screen's visible frame it takes (Ardia's `kLargestShareOfScreen`).
   static let largestShare: CGFloat = 0.8
   static let cascade: CGFloat = 24
-  /// What happened, for the state log: "opened", "openedInRay", "closed", "pageClosed".
   private(set) static var steps: [String] = []
 
   let tab: RayCoreTab
-  /// The engine's window for the tab. Never shown: macOS keeps an ordinary window off another app's full-screen Space
-  /// (a link from full-screen Slack swiped to Ray's Space or to the desktop), so the page lives in `panel`, a
-  /// non-activating panel that opens on the Space you're on, as an extension popup's page lives in its own window.
+  /// The engine's window for the tab. Never shown: macOS keeps an ordinary window off another app's full-screen Space (a
+  /// link from full-screen Slack swiped to Ray's Space or to the desktop), so the page lives in `panel`.
   private let coreWindow: RayCoreWindow
   private let panel: LittleRayPanel
   private let profile: RayCoreProfile
@@ -40,27 +29,24 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
   private let address = PopupAddressView()
   private let copyButton = HoverIconButton.make("link", label: "Copy Link", size: 13)
   private let openButton = OpenInRayButton()
-  /// Open in ‹Space› (Arc's Little Arc): the Spaces to open the page in, when there's more than one.
+  /// The Spaces to open the page in, when there's more than one.
   private let spaceButton = HoverIconButton.make("chevron.down", label: "Open in Space", size: 11)
   private let card = NSView()
   private var closeObserver: NSObjectProtocol?
   private var resizeObserver: NSObjectProtocol?
   private var closed = false
-  /// Put in Recently Closed already (once).
   private var remembered = false
   private var copiedReset: DispatchWorkItem?
 
   var window: NSWindow { panel }
 
-  /// The Little Ray that's key, if one is (⌘W, ⇧⌘C and ⌘O act on it, not on a tab behind).
   static var key: LittleRay? { all.first { $0.window.isKeyWindow } }
 
-  /// Opens `url` (already through `AddressInput.link(fromOtherApp:)`) in a new Little Ray, in front.
   @discardableResult
   static func open(_ url: String) -> LittleRay? {
     guard let engine = RayCoreEngine.shared else { return nil }
     LinkActivationOrder.shared.linkArriving()
-    // The profile of the Space you're on (owner, 2026-11-25), so a link from Slack opens signed in as that Space is.
+    // The profile of the Space you're on, so a link from Slack opens signed in as that Space is.
     let normal = AppController.shared.windows.first { !$0.isPrivate }
     let little = LittleRay(url: url, profile: normal?.profile ?? engine.defaultProfile)
     all.append(little)
@@ -145,14 +131,13 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
 
   // MARK: Size and place
 
-  /// The screen the pointer is on (where the link was clicked), else the main one.
   private static func screenForNewWindow() -> NSScreen? {
     let mouse = NSEvent.mouseLocation
     return NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
   }
 
   /// The content size: the last one you gave a Little Ray, else 900×640; at least the minimum and at most 80 % of the
-  /// screen's visible frame (Ardia's `FitSide`).
+  /// screen's visible frame.
   static func size(on screen: NSScreen?) -> NSSize {
     let wanted = RaySettings.shared.littleRaySize.map(NSSizeFromString).flatMap { $0.width > 0 && $0.height > 0 ? $0 : nil }
       ?? defaultSize
@@ -165,7 +150,6 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
                   height: fit(wanted.height, minimumSize.height + rowHeight + inset, visible.height))
   }
 
-  /// Centred on the pointer's screen; each Little Ray already open moves the next one 24 pt down and right.
   private func place() {
     let screen = Self.screenForNewWindow()
     guard let visible = screen?.visibleFrame, !visible.isEmpty else { return window.center() }
@@ -181,7 +165,6 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
   private func layout() {
     let bounds = root.bounds
     let row = Self.rowHeight
-    // Flipped root: the row on top.
     lights.frame = NSRect(x: 14, y: (row - 16) / 2, width: WindowLights.width, height: 16)
     let openWidth = openButton.intrinsicContentSize.width
     let spaces = Self.spaceChoices
@@ -204,7 +187,6 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
 
   // MARK: Actions
 
-  /// Copy Link (and ⇧⌘C while it's key): the engine's address; the button shows a tick for a moment.
   @objc func copyLink() {
     let url = tab.url
     guard !url.isEmpty, !closed else { return }
@@ -222,7 +204,6 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
     log()
   }
 
-  /// The normal window's Spaces, for Open in ‹Space›.
   private static var spaceChoices: [Space] {
     AppController.shared.windows.first { !$0.isPrivate }?.state.spaces ?? []
   }
@@ -246,12 +227,10 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
     openInRay(space: id)
   }
 
-  /// For the state log: the Spaces Open in ‹Space› offers.
   var spaceTitles: [String] { spaceButton.isHidden ? [] : Self.spaceChoices.map { "Open in \($0.name)" } }
 
-  /// Open in Ray (⌘O): the live page moves into Today in Ray's normal window (opened again if it was closed), shown
-  /// and in front; this window goes. `space`: Open in ‹Space›, that Space's Today (on another profile the page
-  /// opens there afresh: a tab can't change profile).
+  /// Open in Ray (⌘O): the live page moves into Today in Ray's normal window (opened again if it was closed), shown and in
+  /// front; this window goes. `space`: that Space's Today.
   func openInRay(space: UUID? = nil) {
     guard !closed, !tab.closed, let owner = AppController.shared.openMainWindow() else { return }
     let target = space.flatMap { id in owner.state.space(id: id) }
@@ -289,14 +268,12 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
     owner.logState("littleRay")
   }
 
-  /// ⌘W, Escape or the close light: the page goes to Recently Closed (⇧⌘T brings it back as a Today tab, with its
-  /// history), then the window closes.
   func close() {
     guard !closed else { return }
     panel.close()
   }
 
-  /// Puts the page in Recently Closed, its back/forward list tagged for Chrome's tab restore (as a closed Today tab's).
+  /// Puts the page in Recently Closed, its back/forward list tagged for Chrome's tab restore.
   private func remember() {
     guard !remembered, !tab.closed else { return }
     remembered = true
@@ -309,8 +286,8 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
       customTitle: nil, favicon: tab.favicon, restoreKey: tag))
   }
 
-  /// The panel is closing: by ⌘W, Escape or the close light (the page goes to Recently Closed first), or after Open in
-  /// Ray or the page closing itself (already `closed`). The engine's window and its tab go with it.
+  /// The panel is closing: by ⌘W, Escape or the close light (the page goes to Recently Closed first), or after Open in Ray
+  /// or the page closing itself (already `closed`).
   private func windowWillClose() {
     if !closed {
       remember()
@@ -333,19 +310,15 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
 
   private func log() { AppController.shared.current?.logState("littleRay") }
 
-  /// For tests: a key the page didn't use, as the engine hands it over.
   func pageDidNotUse(_ event: NSEvent) -> Bool { window(coreWindow, handleKeyEvent: event) }
 
-  /// For tests: a live resize ending at that content size (remembered for the next one).
   func resize(to size: NSSize) {
     window.setContentSize(size)
     RaySettings.shared.rememberLittleRaySize(window.contentRect(forFrameRect: window.frame).size)
   }
 
-  /// For tests: the close light's click (macOS's performClose, which asks the engine first).
   func pressCloseLight() { window.performClose(nil) }
 
-  /// For tests: the window's own views (Chrome's page draws nothing into it) as a PNG.
   func snapshot(to path: String) -> Bool {
     window.contentView?.superview?.writePNG(to: path) ?? false
   }
@@ -416,7 +389,6 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
     AppController.shared.current?.tab(tab, externalAppRequest: request)
   }
 
-  /// For the state log.
   var debug: [String: Any] {
     ["url": tab.url, "address": address.text, "frame": NSStringFromRect(window.frame),
      "content": NSStringFromSize(window.contentRect(forFrameRect: window.frame).size),
@@ -435,7 +407,6 @@ final class LittleRayPanel: NSPanel {
   override var canBecomeMain: Bool { true }
 }
 
-/// Little Ray's root: flipped, the row free to drag the window by.
 private final class LittleRayRootView: NSView {
   var onLayout: (() -> Void)?
   override var isFlipped: Bool { true }
@@ -446,8 +417,6 @@ private final class LittleRayRootView: NSView {
   }
 }
 
-/// "Open in Ray ⌘O": Ray's plain button look (`ButtonLook`), the title then the key in grey; the key follows the
-/// menu item's when Settings › Shortcuts changes it.
 final class OpenInRayButton: NSView {
   var onClick: (() -> Void)?
   private let label = NSTextField(labelWithString: "")
@@ -475,7 +444,6 @@ final class OpenInRayButton: NSView {
     NSSize(width: ceil(label.attributedStringValue.size().width) + 4 + 22, height: 28)
   }
 
-  /// The title with the menu item's key as it is now.
   func refreshTitle() {
     let key = MainMenu.item(for: #selector(AppController.openLittleRayInRay(_:))).flatMap(KeyCombo.init(item:))?.display ?? ""
     let text = NSMutableAttributedString(string: "Open in Ray", attributes: [
@@ -525,18 +493,17 @@ final class OpenInRayButton: NSView {
 
 // MARK: Link activation
 
-/// macOS activates Ray for a link from another app, and activating an app raises all its windows: Ray's own window
-/// came up over Slack under the Little Ray. Ardia's `LinkActivationOrder`: as Ray becomes active, each of its windows on
-/// screen is noted with the other app's window just above it, and once the Little Ray is open they go back under those
-/// (now and on the next turn, as AppKit may raise them again), so only the Little Ray comes forward. When the link
-/// arrives before the activation, they're also hidden until then, so they don't flash.
+/// macOS activates Ray for a link from another app, which raises all its windows over the other app's. As Ray becomes
+/// active, each of its windows on screen is noted with the other app's window just above it, and once the Little Ray is
+/// open they go back under those (now and on the next turn, as AppKit may raise them again). When the link arrives
+/// before the activation they're also hidden until then, so they don't flash.
 final class LinkActivationOrder {
   static let shared = LinkActivationOrder()
   private struct Placement {
     weak var window: NSWindow?
     let below: Int
   }
-  /// A link and its activation are one event within this (Ardia's `pairing`).
+  /// A link and its activation are one event within this.
   private static let pairing: TimeInterval = 3
   private static let arrivalPairing: TimeInterval = 1
   private static let hiddenLimit: TimeInterval = 0.5
@@ -558,15 +525,12 @@ final class LinkActivationOrder {
     })
   }
 
-  /// A link for a Little Ray is in: with Ray in the background, its activation is coming.
   func linkArriving() {
     if !NSApp.isActive { linkAt = Date() }
   }
 
-  /// The Little Ray about to be shown (and activated): it stays in front.
   func opening(_ window: NSWindow) { opened = window }
 
-  /// It's shown: the rest go back where they were if this activation came with it.
   func shown() {
     guard opened != nil, let activatedAt, Date().timeIntervalSince(activatedAt) < Self.pairing else { return }
     keepOthersWhereTheyWere()

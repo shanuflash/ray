@@ -1,10 +1,8 @@
 import AppKit
 
-/// Which profile Settings' data panes (Passwords, Autofill, Extensions, Privacy) show and change (owner's pick 3B of
-/// `docs/mocks/profiles.html`, Ardia's per-pane picker): the profile of the Space on screen in the normal window, until a
-/// pane's pop-up picks another. Never a private window's.
+/// Which profile Settings' data panes (Passwords, Autofill, Extensions, Privacy) show and change: the profile of the
+/// Space on screen in the normal window, until a pane's pop-up picks another. Never a private window's.
 enum SettingsDataProfile {
-  /// Posted when the profile the panes show changed (a pick, or the Space on screen moving to another profile).
   static let didChange = Notification.Name("RaySettingsDataProfileDidChange")
 
   /// A profile picked in a pane's pop-up (`.some(nil)` is Default); nil follows the Space on screen.
@@ -14,7 +12,6 @@ enum SettingsDataProfile {
 
   static var window: BrowserWindowController? { AppController.shared.windows.first { !$0.isPrivate } }
 
-  /// The directory the panes show (nil: Default).
   static var directory: String? {
     if let picked, let window, window.state.profileInfo(picked) != nil { return picked }
     return window?.state.current.profile
@@ -26,7 +23,6 @@ enum SettingsDataProfile {
     return window.loadedProfile(directory) ?? window.mainProfile
   }
 
-  /// Every profile, for the pop-up.
   static var profiles: [ProfileInfo] { window?.state.profiles ?? [] }
 
   static func pick(_ directory: String?) {
@@ -59,13 +55,11 @@ enum SettingsDataProfile {
     NotificationCenter.default.post(name: didChange, object: nil)
   }
 
-  /// A pane's reaction to a change: `reload` runs on the main thread after each.
   static func observe(_ reload: @escaping () -> Void) -> NSObjectProtocol {
     start()
     return NotificationCenter.default.addObserver(forName: didChange, object: nil, queue: .main) { _ in reload() }
   }
 
-  /// The section each data pane puts at its top.
   static func section(_ pane: String) -> SettingsSection {
     start()
     return SettingsSection(id: "\(pane).profile", place: .top, view: ProfileChooserView(), card: false,
@@ -141,7 +135,6 @@ final class ProfileChooserView: NSView, SettingsSizing {
     label.frame = NSRect(x: 4, y: ((bounds.height - height) / 2).rounded(), width: 120, height: height)
   }
 
-  /// For tests: picks the nth profile as a click would.
   func pick(_ index: Int) -> Bool {
     guard SettingsDataProfile.profiles.indices.contains(index) else { return false }
     popUp.selectItem(at: index)

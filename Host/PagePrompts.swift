@@ -1,11 +1,10 @@
 import AppKit
 
-// What a page asks Ray through the engine, beside permissions and passwords (docs/mocks/page-prompts.html, look A):
-// - `PageQuestions`: "Open “App”?" for a link to another app (`externalAppRequest`; Chrome's own dialog showed before)
-//   and "Page not responding" (`tabBecameUnresponsive`), each a question from the page's top centre over its own tab.
-// - `BlockedPopups`: "Pop-up blocked" as a note with Open and Always Allow (`didBlockPopup`, `openBlockedPopup`).
-// Following the security checklist: only over their own tab, the full origin from the engine (never the page's words),
-// buttons dead for 0.5 s each time they appear, nothing allowed by default.
+// What a page asks Ray through the engine, beside permissions and passwords:
+// - `PageQuestions`: "Open “App”?" for a link to another app and "Page not responding", each a question from the page's
+//   top centre over its own tab.
+// - `BlockedPopups`: "Pop-up blocked" as a note with Open and Always Allow.
+// Only over their own tab, the full origin from the engine, buttons dead for 0.5 s each time, nothing allowed by default.
 
 final class PageQuestions {
   enum Kind: String {
@@ -14,16 +13,12 @@ final class PageQuestions {
 
   struct Question {
     let kind: Kind
-    /// The engine's request id (an app link); "" for a hang.
     let id: String
-    /// The page that asks, from the engine; nil for a page with no real origin (a file).
     let origin: String?
     let app: String
     let appPath: String?
     let scheme: String
-    /// The engine lets this one be remembered: an https (or localhost) page in a normal window.
     let canRemember: Bool
-    /// The tab's committed origin when it asked: another site cancels an app link.
     let site: String?
     weak var tab: RayCoreTab?
   }
@@ -31,9 +26,7 @@ final class PageQuestions {
   private weak var controller: BrowserWindowController?
   private var waiting: [Question] = []
   private var shown: (question: Question, view: PanelQuestion, handle: PanelHandle)?
-  /// A hang that ended by itself: its question closes without an answer.
   private var closingQuietly = false
-  /// For tests: the last question's kind and how it was answered.
   private(set) var last: [String: Any]?
   var onChange: (() -> Void)?
 
@@ -43,12 +36,10 @@ final class PageQuestions {
 
   // MARK: Asking
 
-  /// The engine's `externalAppRequest`: a link to another app, or to a kind of link no app on this Mac opens.
   func appLink(_ request: [String: Any], tab: RayCoreTab) {
     guard let id = request["id"] as? String, let reported = request["scheme"] as? String else { return }
     let scheme = String(reported.prefix(40))
     guard let app = request["app"] as? String, !app.isEmpty else {
-      // Nothing to ask: no app opens it (the engine keeps no request).
       if tab === controller?.activeTab {
         controller?.notes.show(Note("No app opens “\(scheme):” links", icon: .warning, key: "noApp"))
       }
@@ -73,7 +64,6 @@ final class PageQuestions {
     update()
   }
 
-  /// The engine's hang monitor fired for this tab (15 s without an answer from its page).
   func unresponsive(_ tab: RayCoreTab) {
     guard !waiting.contains(where: { $0.tab === tab && $0.kind == .hang }),
           !(shown?.question.tab === tab && shown?.question.kind == .hang) else { return }
@@ -82,7 +72,6 @@ final class PageQuestions {
     update()
   }
 
-  /// The page answers again: its question goes, unanswered.
   func responsive(_ tab: RayCoreTab) {
     waiting.removeAll { $0.tab === tab && $0.kind == .hang }
     if let shown, shown.question.tab === tab, shown.question.kind == .hang {
@@ -95,7 +84,6 @@ final class PageQuestions {
     update()
   }
 
-  /// Shows the active tab's question (a hang first) if no other panel is open; call when tabs switch.
   func update() {
     for question in waiting where question.kind == .app && (question.tab == nil || question.tab?.closed == true
       || question.tab?.committedOrigin != question.site) {
@@ -141,7 +129,7 @@ final class PageQuestions {
       name: question.kind == .app ? "appLink" : "notResponding", content: view, anchor: controller.questionAnchor,
       closesOn: question.kind == .app ? [.escape, .tabSwitch, .otherSite] : [.escape, .tabSwitch],
       origin: question.site, asks: true,
-      // Return answers neither (as permission and password prompts).
+      // Return answers neither, as for permission and password prompts.
       onClose: { [weak self, weak view] in
         guard let self, let view, self.shown?.view === view else { return }
         self.shown = nil
@@ -157,7 +145,6 @@ final class PageQuestions {
     onChange?()
   }
 
-  /// A button: Open or Cancel (an app link), Wait or Exit Page (a hang).
   private func answer(_ question: Question, open: Bool) {
     guard let shown, shown.question.tab === question.tab, shown.question.id == question.id,
           shown.question.kind == question.kind else { return }
@@ -185,7 +172,6 @@ final class PageQuestions {
 
   // MARK: Page question tests
 
-  /// For the state log: what's asked, never the page's address.
   var state: [String: Any] {
     var open: Any = NSNull()
     if let shown, let tab = shown.question.tab {
@@ -205,7 +191,6 @@ final class PageQuestions {
     return state
   }
 
-  /// `pagequestion press <n>|check|escape`: as a click, the tick box or Escape would.
   func test(_ argument: String) -> String {
     let words = argument.split(separator: " ").map(String.init)
     guard let shown else { return "no question" }
@@ -231,9 +216,8 @@ final class PageQuestions {
 
 // MARK: Blocked pop-ups
 
-/// Pop-ups a page opened without a click, which Chrome blocked: a note at the top right with Open (opens them all) and
-/// Always Allow (allows pop-ups for the site, which Settings › Privacy then lists, and opens them). One note per page;
-/// once it's gone (answered, timed out, closed) the page's later pop-ups stay blocked without another.
+/// Pop-ups a page opened without a click, which Chrome blocked: a note at the top right with Open (all of them) and Always
+/// Allow (saved for the site, then opens them). One note per page; once it's gone the page's later pop-ups stay blocked.
 final class BlockedPopups {
   private struct Page {
     weak var tab: RayCoreTab?
@@ -256,12 +240,11 @@ final class BlockedPopups {
     self.controller = controller
   }
 
-  /// The engine's `didBlockPopup`: `id` and the blocking page's origin.
   func blocked(_ popup: [String: String], tab: RayCoreTab) {
     guard let id = popup["id"], !id.isEmpty else { return }
     settle()
     if let at = pages.firstIndex(where: { $0.tab === tab }) {
-      // Chrome keeps 25 a page; so does Ray.
+      // Chrome keeps 25 a page.
       if !pages[at].ids.contains(id) { pages[at].ids = Array((pages[at].ids + [id]).suffix(25)) }
     } else {
       pages.append(Page(tab: tab, ids: [id], origin: popup["origin"] ?? tab.committedOrigin ?? ""))
@@ -269,13 +252,11 @@ final class BlockedPopups {
     show(tab)
   }
 
-  /// The tab's page changed (a new document): what it blocked is gone with it.
   func committed(_ tab: RayCoreTab) {
     pages.removeAll { $0.tab === tab || $0.tab == nil }
     if note?.tab === tab { dismiss() }
   }
 
-  /// Tabs switched: the note belongs to its own tab.
   func tabSwitched() {
     settle()
     if let note, note.handle.isShown, let at = pages.firstIndex(where: { $0.tab === note.tab }) {
@@ -286,7 +267,6 @@ final class BlockedPopups {
     if let tab = controller?.activeTab, let page = pages.first(where: { $0.tab === tab }), page.putAway { show(tab) }
   }
 
-  /// A note that went away by itself (timed out, closed) ends its page's notes.
   private func settle() {
     pages.removeAll { $0.tab == nil || $0.tab?.closed == true }
     guard let note, !note.handle.isShown else { return }

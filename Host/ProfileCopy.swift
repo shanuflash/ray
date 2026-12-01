@@ -1,12 +1,10 @@
 import AppKit
 
-/// Copy to Another Profile… (owner's pick A, 2026-11-25): a profile's ⋯ in Settings › Spaces asks, over the Settings
-/// window, which profile and what (passwords, history, addresses, extensions), then copies through the engine's own
-/// calls: passwords by Chrome's export (one Touch ID or login password, `ac_passwords_export`, to a private file read
-/// and deleted at once) and `ac_passwords_add` per login; history `ac_history_query` into `ac_history_import`;
-/// addresses `ac_autofill_addresses` into `ac_autofill_save_address`; extensions open their Web Store pages in a Space
-/// of the other profile (the engine can't install a store extension by itself). Cookies (sign-ins) and cards (their
-/// numbers need a re-auth each) aren't copied; bookmarks are every profile's already.
+/// Copy to Another Profile…: asks which profile and what (passwords, history, addresses, extensions), then copies
+/// through the engine's own calls. Passwords go by Chrome's export (one re-auth, a private file read and deleted at
+/// once) and `ac_passwords_add`; extensions open their Web Store pages in a Space of the other profile (the engine
+/// can't install one by itself). Cookies and cards (their numbers need a re-auth each) aren't copied; bookmarks are
+/// every profile's already.
 enum ProfileCopy {
   enum Kind: String, CaseIterable {
     case passwords, history, addresses, extensions
@@ -21,11 +19,9 @@ enum ProfileCopy {
     }
   }
 
-  /// What the last copy did, for the state log (counts only).
   private(set) static var last: [String: Any]?
   private(set) static var running = false
 
-  /// Asks, then copies. `from` is the profile's directory (nil: Default).
   static func ask(from source: String?) {
     guard let window = SettingsDataProfile.window, !running else { return }
     let targets = window.state.profiles.filter { $0.directory != source }
@@ -48,7 +44,6 @@ enum ProfileCopy {
     })
   }
 
-  /// The open question's form, for tests.
   private(set) static var pending: ProfileCopyForm?
   private(set) static weak var pendingQuestion: PanelQuestion?
 
@@ -198,7 +193,6 @@ enum ProfileCopy {
 
   // MARK: Extensions
 
-  /// The source's extensions the target hasn't, as Web Store pages in a Space on the target profile.
   private static func openExtensions(_ from: RayCoreProfile, _ to: RayCoreProfile, target: String?,
                                      in window: BrowserWindowController, _ done: @escaping (Any) -> Void) {
     EngineCalls.call("ac_extensions_list", profile: from) { reply in
@@ -221,7 +215,6 @@ enum ProfileCopy {
   }
 }
 
-/// The question's form: To (a pop-up of the other profiles) and a box per kind.
 final class ProfileCopyForm: NSView, PanelQuestionAccessory {
   private let targets: [ProfileInfo]
   private let label = settingsLabel("To", size: 13, color: .secondaryLabelColor)
@@ -277,7 +270,6 @@ final class ProfileCopyForm: NSView, PanelQuestionAccessory {
     note.frame = NSRect(x: 0, y: y + 2, width: bounds.width, height: note.intrinsicContentSize.height)
   }
 
-  // Tests.
   func set(_ kinds: Set<ProfileCopy.Kind>, target index: Int) {
     for (kind, box) in boxes { box.state = kinds.contains(kind) ? .on : .off }
     if targets.indices.contains(index) { popUp.selectItem(at: index) }

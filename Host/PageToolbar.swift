@@ -3,7 +3,6 @@ import AppKit
 protocol PageToolbarDelegate: AnyObject {
   func toolbarToggleSidebar(_ toolbar: PageToolbarView)
   func toolbarBack(_ toolbar: PageToolbarView)
-  /// ⌘-click or a middle click on Back or Forward: that page in a new tab.
   func toolbarHistoryInNewTab(_ toolbar: PageToolbarView, forward: Bool)
   func toolbarHistory(_ toolbar: PageToolbarView, forward: Bool, from button: HistoryButton)
   func toolbarForward(_ toolbar: PageToolbarView)
@@ -14,13 +13,11 @@ protocol PageToolbarDelegate: AnyObject {
   func toolbarSiteControls(_ toolbar: PageToolbarView)
 }
 
-/// The address bar above the page, as in Dia: the page's address (click to edit, like ⌘L), a copy-link button and
-/// the site controls (sliders) button. With the sidebar hidden, a sidebar button, back, forward and reload lead; a
-/// docked sidebar has its own, so they're not repeated here. The sidebar's own address field
-/// shows regardless; View › Show Address Bar on Page turns this one off.
+/// The address bar above the page: the page's address (click to edit, like ⌘L), a copy-link button and the site controls
+/// button. With the sidebar hidden, a sidebar button, back, forward and reload lead; a docked sidebar has its own.
 final class PageToolbarView: NSView {
-  /// Ardia's bar: 41 pt tall, 30 pt buttons centred 21.2 pt down at 21, 56, 92 and 127 pt, the address field
-  /// 30 pt tall from 145 pt (8 pt in when the docked sidebar has the buttons instead).
+  /// Geometry from Ardia's Toolbar.tsx: 41 pt tall, 30 pt buttons centred 21.2 pt down at 21, 56, 92 and 127 pt, the
+  /// address field 30 pt tall from 145 pt (8 pt in when the docked sidebar has the buttons instead).
   static let height: CGFloat = 41
   private static let buttonSize: CGFloat = 30
   private static let buttonTop: CGFloat = 6
@@ -31,16 +28,14 @@ final class PageToolbarView: NSView {
   private let backButton = HoverIconButton.make("arrow.left", label: "Back", size: 13, history: true) as! HistoryButton
   private let forwardButton = HoverIconButton.make("arrow.right", label: "Forward", size: 13, history: true) as! HistoryButton
   private let reloadButton = PageToolbarView.button("arrow.clockwise", "Reload")
-  /// While the page loads the reload button is a stop button (an ✕), as in Dia and Ardia.
+  /// While the page loads the reload button is a stop button (an ✕).
   private(set) var isStopping = false
   private let copyButton = PageToolbarView.button("link", "Copy Link")
-  /// Opens the site controls panel, which hangs below it.
   let siteButton = PageToolbarView.button("slider.horizontal.3", "Site Controls")
   private let address = ToolbarAddressView()
 
-  /// How far the sidebar button and back, forward and reload are in: 1 while the sidebar is hidden (peeking
-  /// included, so the bar stays still as the sidebar slides over), 0 while it's docked. The window sets it from the
-  /// sidebar's own spring every frame, so the buttons fade in and the address slides over as the sidebar goes.
+  /// How far the sidebar button and back, forward and reload are in: 1 while the sidebar is hidden (peeking included, so
+  /// the bar stays still as it slides over), 0 while docked. The window sets it from the sidebar's spring every frame.
   var navigation: CGFloat = 0 {
     didSet {
       navigation = min(1, max(0, navigation))
@@ -49,7 +44,7 @@ final class PageToolbarView: NSView {
   }
   var showsNavigation: Bool { navigation > 0.5 }
   /// Settings › Show the sidebar button: off, back, forward and reload take the first three places and the address
-  /// starts one place sooner, as Ardia's toolbar does without its sidebar button.
+  /// starts one place sooner.
   var showsSidebarButton = true {
     didSet { if oldValue != showsSidebarButton { needsLayout = true } }
   }
@@ -101,9 +96,8 @@ final class PageToolbarView: NSView {
     needsLayout = true
   }
 
-  /// The active tab's load: the reload button is a stop button while it loads, and its navigation's sweep
-  /// (`LoadSweeps`) is drawn in the address field. `tab` identifies the tab: another one shows its own state at
-  /// once, with no animation from the old tab's width.
+  /// The active tab's load: the reload button is a stop button while it loads, and its navigation's sweep (`LoadSweeps`) is
+  /// drawn in the address field. `tab` identifies the tab: another one shows its own state at once, with no animation.
   func showLoading(_ loading: Bool, sweep: LoadSweeps.Sweep, progress: Double, tab: Int) {
     address.showLoading(loading, sweep: sweep, progress: progress, tab: tab)
     guard loading != isStopping else { return }
@@ -114,32 +108,27 @@ final class PageToolbarView: NSView {
   }
 
   var addressText: String { address.text }
-  /// For tests: `ToolbarAddressView.fits`.
   func addressFits(_ url: String) -> Bool { address.fits(url) }
-  /// The back or forward button, for its history list.
   func historyButton(forward: Bool) -> HistoryButton { forward ? forwardButton : backButton }
   var showsFullAddress: Bool {
     get { address.showsFullAddress }
     set { address.showsFullAddress = newValue }
   }
-  /// Settings › Show loading progress in the address bar: off, the field draws no wash (the reload button still
-  /// turns into stop while the page loads).
+  /// Settings › Show loading progress in the address bar: off, the field draws no wash (reload still turns into stop).
   var showsLoadingWash: Bool {
     get { address.showsLoadingWash }
     set { address.showsLoadingWash = newValue }
   }
-  /// The profile's colour changed: the wash takes it up.
   func refreshAccent() { address.refreshAccent() }
   var addressDebug: [String: Any] {
     address.debug.merging(["stopButton": isStopping, "sidebarButton": !sidebarButton.isHidden, "backX": backButton.frame.midX,
                            "addressX": address.frame.minX]) { _, new in new }
   }
 
-  /// For tests: the reload/stop button's own action (the button hides while the sidebar is docked).
   func pressReload() { reload() }
 
-  /// For tests: the address field as it is on screen this moment (mid-animation too: it draws the layers'
-  /// presentation), at 2x, into a PNG.
+  /// The address field as it is on screen this moment (mid-animation too: it draws the layers' presentation), at 2x, into a
+  /// PNG.
   func snapshotAddress(to path: String) -> Bool {
     guard let layer = address.layer else { return false }
     let shown = layer.presentation() ?? layer
@@ -180,7 +169,6 @@ final class PageToolbarView: NSView {
     let buttons = showsSidebarButton ? [sidebarButton, backButton, forwardButton, reloadButton] : [backButton, forwardButton, reloadButton]
     sidebarButton.isHidden = !showsSidebarButton
     for (button, center) in zip(buttons, Self.centers) {
-      // They drift in from a little to the left as they fade, following the sidebar out.
       button.frame = NSRect(x: (center - size / 2 - 14 * (1 - progress)).rounded(), y: top, width: size, height: size)
       button.alphaValue = progress * progress
       button.isHidden = progress < 0.01
@@ -249,15 +237,14 @@ private final class ToolbarAddressView: NSView {
   private var parts = AddressInput.AddressParts() {
     didSet { hostWidth = Self.hostWidth(of: parts) }
   }
-  /// The wrapper and host at their full width: what `layout` compares the field to on every frame of ⌘S and of a
-  /// sidebar resize, so it's measured once per address, not once per frame (CoreText shaping, a share of every frame).
+  /// The wrapper and host at their full width: what `layout` compares the field to on every frame of ⌘S and a sidebar
+  /// resize, so it's measured once per address (CoreText shaping was a share of every frame).
   private var hostWidth: CGFloat = 0
-  /// Whether the host is too long for the field: it then loses its start, never its end (the part that names the
-  /// site), and the path doesn't show.
+  /// Whether the host is too long for the field: it then loses its start, never its end, and the path doesn't show.
   private var elidesHost = false
 
-  /// View › Show Full Address (on unless turned off): the path, query and fragment after the host, in grey. Off,
-  /// they show only while hovered, as in Dia (and Chrome's hide-path-in-steady-state experiment).
+  /// View › Show Full Address (on unless turned off): the path, query and fragment after the host, in grey. Off, they
+  /// show only while hovered.
   var showsFullAddress = true {
     didSet { if oldValue != showsFullAddress { render() } }
   }
@@ -265,9 +252,8 @@ private final class ToolbarAddressView: NSView {
   private static let font = NSFont.systemFont(ofSize: 13)
   private static let hostFont = NSFont.systemFont(ofSize: 13, weight: .medium)
 
-  /// The host in medium weight, as Ardia and Dia show it, then the rest of the address in grey; the wrapper of a
-  /// `view-source:` or `blob:` address goes before the host, grey too, as Chrome de-emphasizes it. A long address
-  /// loses its end, never the host; a host too long for the field loses its start.
+  /// The host in medium weight, then the rest of the address in grey; the wrapper of a `view-source:` or `blob:` address
+  /// goes before the host, grey too. A long address loses its end, never the host; a host too long loses its start.
   private func render() {
     let grey: [NSAttributedString.Key: Any] = [.font: Self.font, .foregroundColor: NSColor.secondaryLabelColor]
     let shown = NSMutableAttributedString(string: parts.lead, attributes: grey)
@@ -291,13 +277,11 @@ private final class ToolbarAddressView: NSView {
 
   override func mouseDown(with event: NSEvent) { onClick?() }
 
-  /// The label truncates its text (AppKit's own answer: a cell that fits has no expansion frame).
   private var clipped: Bool {
     guard let cell = label.cell, !elidesHost else { return false }
     return !cell.expansionFrame(withFrame: label.bounds, in: label).isEmpty
   }
 
-  /// For tests: whether `url` fits the field as it is now, shown and laid out.
   func fits(_ url: String) -> Bool {
     show(url: url, security: nil)
     layoutSubtreeIfNeeded()
@@ -363,17 +347,17 @@ private final class ToolbarAddressView: NSView {
     super.layout()
     wash.layout(in: bounds, scale: window?.backingScaleFactor ?? 2, appearance: effectiveAppearance)
     let mid = bounds.height / 2
-    // Ardia's lock: 7 pt in, 18 wide, the text 3 pt after it.
+    // Lock: 7 pt in, 18 wide, the text 3 pt after it (Ardia's).
     securityIcon.frame = NSRect(x: 7, y: (mid - 9).rounded(), width: 18, height: 18)
     let x: CGFloat = securityIcon.isHidden ? 8 : 28
     // One line tall, so the text sits on the middle (a label draws from its frame's top).
     let natural = label.intrinsicContentSize
     let line = ceil(natural.height)
-    // As wide as the text when it fits (the field is wider than that most of the time, and a label that changes
-    // width is drawn again: on every frame of ⌘S, 70 samples in 750), else as wide as the field, which truncates it.
+    // As wide as the text when it fits (a label that changes width is drawn again: on every frame of ⌘S), else as wide
+    // as the field, which truncates it.
     let available = max(0, bounds.width - x - 8)
-    // Its own size leaves the medium host's last glyph a hair short, so AppKit cut the address ("beam.shanu.d…") in a
-    // field with room for it: 4 pt more, as the sidebar's labels have.
+    // Its own size leaves the medium host's last glyph a hair short, so AppKit cut the address in a field with room for
+    // it: 4 pt more, as the sidebar's labels have.
     let width = natural.width > 0 ? min(available, ceil(natural.width) + 4) : available
     label.frame = NSRect(x: x, y: (mid - line / 2).rounded(), width: width, height: line)
     let elides = available > 0 && hostWidth > available
@@ -384,20 +368,16 @@ private final class ToolbarAddressView: NSView {
   }
 }
 
-/// The colours of the loading wash and its line, from the profile's colour (`ProfileColor`). The default profile
-/// gets Dia's, measured on white. Dia's isn't one colour: it ramps from a pale pink lilac at the
-/// trailing end to a deeper blue-violet lavender at the leading edge (line #F5D0FF → #9366C5, the wash's bottom
-/// #F1E4F9 → #D3C5E8), and the ramp travels with the leading edge. The wash is about a sixth as strong at the
-/// field's top as at its bottom.
+/// The colours of the loading wash and its line, from the profile's colour (`ProfileColor`). The default profile gets
+/// Dia's, measured on white: a ramp from a pale pink lilac at the trailing end to a blue-violet lavender at the leading
+/// edge (line #F5D0FF → #9366C5, the wash's bottom #F1E4F9 → #D3C5E8) that travels with the leading edge. The wash is
+/// about a sixth as strong at the field's top as at its bottom.
 struct LoadingTint {
-  /// Trailing end to leading edge, at the wash's full (bottom) strength.
   var wash: [NSColor]
-  /// Trailing end to leading edge.
   var line: [NSColor]
-  /// The wash's strength at the field's top, relative to its bottom.
   var topFade: Float
 
-  /// Dia's own ramp for the default profile; any other colour gets one built the same way from it.
+  /// Dia's ramp for the default profile; any other colour gets one built the same way from it.
   static var current: LoadingTint { ProfileColor.isDefault ? .dia : LoadingTint(accent: ProfileColor.accent) }
 
   static let dia = LoadingTint(
@@ -414,8 +394,8 @@ struct LoadingTint {
     ],
     topFade: 0.15)
 
-  /// A ramp shaped like Dia's around another colour: the leading edge is the colour a little deepened, the trailing
-  /// end paler and shifted toward pink (Dia's runs about 23° of hue from #5A2DA0 back to #E070FF).
+  /// A ramp shaped like Dia's around another colour: the leading edge the colour a little deepened, the trailing end
+  /// paler and shifted toward pink (Dia's runs about 23° of hue from #5A2DA0 back to #E070FF).
   init(accent: NSColor) {
     var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
     var light = accent
@@ -441,7 +421,6 @@ struct LoadingTint {
     self.topFade = topFade
   }
 
-  /// One colour at two strengths: a light field needs less of it than a dark one to read the same.
   static func rgba(_ r: Int, _ g: Int, _ b: Int, light: CGFloat, dark: CGFloat) -> NSColor {
     let base = NSColor(srgbRed: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1)
     return NSColor(name: nil) {
@@ -450,44 +429,33 @@ struct LoadingTint {
   }
 }
 
-/// The page-load look inside the address field, as Dia draws it (measured from a recording of Dia, dark, at 120 fps):
-/// a 1 pt line along the field's bottom edge with a crisp leading end, and a glow over it that is strongest just
-/// above the line and fades toward the top. Both are brightest at the leading end and fade out about one field
-/// width behind it, so at full width the left end has nearly gone; a faint halo runs a little ahead of the end.
-/// One sweep per navigation (`LoadSweeps`): it fades in at the left as it starts, moves right in eased steps as the
-/// load's progress rises (never backwards), runs out to the full width at the end, holds a moment and fades while
-/// drifting on. Switching tabs snaps to the new tab's state.
+/// The page-load look inside the address field, measured from a recording of Dia (dark, 120 fps): a 1 pt line along the
+/// field's bottom edge with a crisp leading end, and a glow over it strongest just above the line. Both are brightest at
+/// the leading end and fade out about one field width behind it; a faint halo runs a little ahead. One sweep per
+/// navigation (`LoadSweeps`): it fades in at the left, moves right in eased steps as progress rises (never backwards),
+/// runs out to the full width, holds a moment and fades while drifting on. Switching tabs snaps to the new tab's state.
 ///
-/// One Core Animation layer, `sweep`, whose contents are that look drawn once per size, scale and colour; a load
-/// only moves it (`position.x`) and fades it (`opacity`).
+/// One layer, `sweep`, whose contents are that look drawn once per size, scale and colour; a load only moves it
+/// (`position.x`) and fades it (`opacity`).
 private final class LoadingWash {
-  /// Clips to the field's rounded rect.
   let host = CALayer()
   private let sweep = CALayer()
 
-  /// The halo ahead of the leading end.
   static let halo: CGFloat = 48
   static let fadeInDuration: CFTimeInterval = 0.12
   static let stepDuration: CFTimeInterval = 0.3
-  /// The run out to the full width, then the drift on while it fades (Dia: full width, ~0.1 s, then a 0.15 s fade).
+  /// The run out to the full width, then the drift on while it fades (about 0.1 s, then a 0.15 s fade).
   static let runOutDuration: CFTimeInterval = 0.3
   static let fadeDelay: CFTimeInterval = 0.38
   static let fadeDuration: CFTimeInterval = 0.15
   static let drift = 0.12
 
-  /// The tab is loading (the state log's `loading`; the sweep can end before the tab stops).
   private(set) var loading = false
-  /// The tab's progress as the engine reports it, for the state log.
   private(set) var progress = 0.0
-  /// A sweep is showing: from its start until it ends.
   private(set) var active = false
-  /// The run out and the fade are still going (they don't tick while the window is off screen).
   private(set) var finishing = false
-  /// Where the leading end is heading, 0...1 of the field's width.
   private(set) var fraction = 0.0
-  /// Distinct progress steps drawn for the last sweep.
   private(set) var steps = 0
-  /// Sweeps the shown tab has started.
   private(set) var sweeps = 0
   private var tab: Int?
   private var size = CGSize.zero
@@ -528,7 +496,6 @@ private final class LoadingWash {
     applyTint(for: appearance)
   }
 
-  /// For tests: the leading end of the line, as `#RRGGBB`, so a theme change can be seen in what's drawn.
   var lineColor: String {
     guard let cg = lineColours.last, let color = NSColor(cgColor: cg) else { return "" }
     return ProfileColor.hex(of: color.withAlphaComponent(1))
@@ -542,15 +509,14 @@ private final class LoadingWash {
     }
     lineColours = colours.line
     washColours = colours.wash
-    // The picture is a bitmap computed point by point, the field's size: drawn only for a sweep that shows. The field
-    // changes size on every frame of ⌘S and of a sidebar resize, mostly with no page loading.
+    // The picture is a bitmap computed point by point at the field's size: drawn only for a sweep that shows, since the
+    // field changes size on every frame of ⌘S and a sidebar resize, mostly with no page loading.
     if active || finishing { drawPicture() } else { pictureStale = true }
   }
 
   /// The colours `applyTint` last resolved, and whether the picture still has to be drawn from them at this size.
   private var washColours: [CGColor] = []
   private var pictureStale = true
-  /// Pictures drawn so far, for the state log.
   private(set) var picturesDrawn = 0
 
   private func drawPicture() {
@@ -670,7 +636,6 @@ private final class LoadingWash {
     CATransaction.commit()
   }
 
-  /// Another tab: its state at once.
   private func snap(running now: Bool, to target: Double) {
     generation += 1
     active = now
@@ -687,7 +652,7 @@ private final class LoadingWash {
 
   // MARK: The look
 
-  /// Brightness along the sweep by distance behind the leading end, in field widths (Dia's line, measured).
+  /// Brightness along the sweep by distance behind the leading end, in field widths (measured from Dia).
   private static let trail: [(distance: CGFloat, level: CGFloat)] = [
     (0, 1), (0.2, 0.91), (0.4, 0.73), (0.6, 0.53), (0.8, 0.33), (1, 0.06),
   ]
@@ -700,8 +665,8 @@ private final class LoadingWash {
     return trail.last!.level
   }
 
-  /// The glow by height above the bottom edge, in points: a tight part hugging the line and a broad one that
-  /// reaches the top (Dia: about half as strong 3.5 pt up, a fifth at mid-height, a tenth at the top).
+  /// The glow by height above the bottom edge, in points: a tight part hugging the line and a broad one reaching the top
+  /// (about half as strong 3.5 pt up, a fifth at mid-height, a tenth at the top).
   private static func glowLevel(_ height: CGFloat) -> CGFloat {
     (0.6 * exp(-height / 1.8) + 0.4 * exp(-height / 16)) / 0.723
   }
@@ -723,9 +688,8 @@ private final class LoadingWash {
     }
   }
 
-  /// The sweep's picture: the field's width plus the halo, the leading end at `width`. `wash` and `line` are
-  /// `LoadingTint`'s ramps, trailing end to leading end. Only their colours are read; every point's strength is
-  /// its ramp's leading end times `trail`, so the falloff is Dia's measured one.
+  /// The sweep's picture: the field's width plus the halo, the leading end at `width`. Only the ramps' colours are read;
+  /// every point's strength is their leading end times `trail`.
   static func draw(width: CGFloat, height: CGFloat, scale: CGFloat, wash: [CGColor], line: [CGColor]) -> CGImage? {
     let pw = Int(((width + halo) * scale).rounded(.up)), ph = Int((height * scale).rounded(.up))
     guard pw > 0, ph > 0,
@@ -733,11 +697,11 @@ private final class LoadingWash {
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
           let data = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
-    // Hues from the ramps; strength from their leading ends, falling off behind it as Dia's does (`trail`).
+    // Hues from the ramps; strength from their leading ends, falling off behind it (`trail`).
     let washRamp = components(wash), lineRamp = components(line)
     let washPeak = washRamp.last?[3] ?? 0, linePeak = lineRamp.last?[3] ?? 0
-    // Per row, from the top: the glow, and how much of the 1 pt line the row covers (its lower half full, its
-    // upper half a little under half, as Dia's two device pixels are).
+    // Per row, from the top: the glow, and how much of the 1 pt line the row covers (its lower half full, its upper
+    // half a little under half, as the two device pixels are).
     let rows: [(glow: CGFloat, line: CGFloat)] = (0..<ph).map { j in
       let top = (CGFloat(ph - j)) / scale, bottom = (CGFloat(ph - j - 1)) / scale
       func overlap(_ a: CGFloat, _ b: CGFloat) -> CGFloat { max(0, min(top, b) - max(bottom, a)) }

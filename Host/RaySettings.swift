@@ -1,15 +1,13 @@
 import AppKit
 
-/// The app-wide settings: one `Settings.json` in the data dir (next to `Sidebar.json`, so RAY_DATA_DIR moves both),
-/// loaded at launch and saved 0.2 s after each change and on quit. What the settings are is `SettingsCatalog.swift`;
-/// this is their values: `RaySettings.shared[.minimalURL]` reads, `set(.minimalURL, true)` writes, and
-/// `observe(.minimalURL) { … }` follows changes. The file is kept as a dictionary, so keys this build doesn't know
-/// (a newer build's settings, an older build's leftovers) survive every save. Private windows read these and never
-/// write anything of their own to them.
+/// The app-wide settings: one `Settings.json` in the data dir (next to `Sidebar.json`), loaded at launch and saved
+/// 0.2 s after each change and on quit. The settings themselves are in `SettingsCatalog.swift`; this holds their values.
+/// The file is kept as a dictionary, so keys this build doesn't know survive every save. Private windows read these and
+/// never write to them.
 final class RaySettings {
   static let shared = RaySettings(directory: (dataDirectory as NSString).deletingLastPathComponent)
 
-  /// Chrome's page zoom levels (25% to 500%, as its Appearance page lists them).
+  /// Chrome's page zoom levels (25% to 500%).
   static let zoomLevels: [Double] = [0.25, 0.333, 0.5, 0.666, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5]
   static let maxZoomedHosts = 5000
 
@@ -18,38 +16,30 @@ final class RaySettings {
     return zoomLevels.min { abs($0 - value) < abs($1 - value) }.flatMap { abs($0 - value) < 0.02 ? $0 : nil }
   }
 
-  /// Ray's own state kept in Settings.json beside the settings: no row, no observers, never reset.
   private static let stateKeys: Set<String> = ["zoomedHosts", "zoomAdopted", "windowFrame", "onboarded", "defaultBrowserAsks",
                                                 "defaultBrowserAskedAt", "defaultBrowserNever", "sidebarWidth", "littleRaySize",
                                                 "undoReopensOn"]
 
-  /// Each setting's value by id, always valid (see `SettingKey.validate`).
   private var values: [String: Any] = [:]
-  /// Everything else Settings.json held that isn't a setting or Ray's state: written back as it was read.
   private var unknown: [String: Any] = [:]
   /// Hosts the user zoomed with ⌘+ / ⌘−: they keep their own level when the default changes.
   private(set) var zoomedHosts: [String]
   private var zoomed: Set<String>
-  /// Whether levels already in the engine's host zoom map (set before Ray tracked this) became the user's own.
   private(set) var zoomAdopted: Bool
-  /// The Settings window's frame, as `NSStringFromRect`.
   private(set) var windowFrame: String?
-  /// The first run's welcome is done. Only "Start browsing" sets it, so a new data dir and every profile from before
-  /// the welcome existed (Ray 0.2.0 and earlier: no key in Settings.json, or no Settings.json at all) see it once.
+  /// The first run's welcome is done. Only "Start browsing" sets it, so a new data dir and every profile with no key
+  /// (older than the welcome) see it once.
   private(set) var onboarded: Bool
-  /// Asking to be the default browser (`DefaultBrowserAsk`): how many times the note asked, when Ray last asked (the
-  /// note or the onboarding's step, seconds since 1970) and whether it never asks again.
+  /// `DefaultBrowserAsk`: how many times the note asked, when Ray last asked (seconds since 1970) and whether it never
+  /// asks again.
   private(set) var defaultBrowserAsks: Int
   private(set) var defaultBrowserAskedAt: Double?
   private(set) var defaultBrowserNever: Bool
-  /// The sidebar's width, dragged at its edge (`SidebarResize.swift`): one for every window.
   private(set) var sidebarWidth: CGFloat
-  /// Little Ray's size (`LittleRay.swift`), as `NSStringFromSize`: the last one you gave one.
   private(set) var littleRaySize: String?
-  /// Settings.json keeps every setting's value, so a profile from before "Reopen closed tabs with ⌘Z" became on by
-  /// default (Arc's) kept it off: it's turned on once per profile, and this says that happened.
+  /// Settings.json keeps every setting's value, so a profile saved while "Reopen closed tabs with ⌘Z" defaulted to off
+  /// kept it off: it's turned on once per profile, and this says that happened.
   private var undoReopensOn: Bool
-  /// Posted when the width is remembered; the object is the window controller that dragged it.
   static let sidebarWidthDidChange = Notification.Name("RaySidebarWidthDidChange")
 
   private let url: URL?
@@ -58,7 +48,6 @@ final class RaySettings {
 
   init(directory: String?) {
     url = directory.map { URL(fileURLWithPath: $0).appendingPathComponent("Settings.json") }
-    // Older or damaged files still load: a setting that's missing or not a valid value takes its default.
     var file = url.flatMap { try? Data(contentsOf: $0) }
       .flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] ?? [:]
     for (old, new) in AnySettingKey.aliases where file[new] == nil {
@@ -74,7 +63,6 @@ final class RaySettings {
     defaultBrowserAsks = max(0, (file["defaultBrowserAsks"] as? NSNumber)?.intValue ?? 0)
     defaultBrowserAskedAt = (file["defaultBrowserAskedAt"] as? NSNumber).map(\.doubleValue).flatMap { $0.isFinite ? $0 : nil }
     defaultBrowserNever = file["defaultBrowserNever"].flatMap { Bool(settingJSON: $0) } ?? false
-    // A width that isn't a number is the standard one; one outside the limits is brought to the nearest.
     sidebarWidth = SidebarWidth.saved(file["sidebarWidth"]) ?? SidebarWidth.standard
     littleRaySize = file["littleRaySize"] as? String
     values = Dictionary(uniqueKeysWithValues: AnySettingKey.all.map { ($0.id, $0.load(file[$0.id])) })
@@ -85,7 +73,6 @@ final class RaySettings {
     }
     let known = Set(AnySettingKey.all.map(\.id)).union(Self.stateKeys)
     unknown = file.filter { !known.contains($0.key) }
-    // The profile's colour follows Settings › Theme.
     ProfileColor.apply(hex: self[.theme])
     themeObservation = observe(.theme) { ProfileColor.apply(hex: $0) }
   }
@@ -94,7 +81,6 @@ final class RaySettings {
 
   subscript<Value>(key: SettingKey<Value>) -> Value { values[key.id] as? Value ?? key.defaultValue }
 
-  /// A setting's value as text (what `apply` takes).
   func text(of key: AnySettingKey) -> String { key.text(of: values[key.id] as Any) }
 
   /// Changes a setting, saves, and tells its observers. False when `validate` refuses the value (nothing changes).
@@ -113,7 +99,6 @@ final class RaySettings {
   @discardableResult
   func apply(_ key: AnySettingKey, _ text: String) -> Bool { key.apply(text, to: self) }
 
-  /// The same by id (or an alias); false for an id that isn't a setting.
   @discardableResult
   func apply(id: String, _ text: String) -> Bool {
     guard let key = AnySettingKey.named(id) else { return false }
@@ -122,18 +107,16 @@ final class RaySettings {
 
   // MARK: Observing
 
-  /// In the order they began, so a window that registered first hears first.
   private var observations: [(id: ObjectIdentifier, keys: Set<String>, fire: () -> Void)] = []
   private var changedKeys: Set<String> = []
   private var deliveryScheduled = false
 
-  /// Calls `handler` with the setting's new value after it changes: on the main thread, once per run-loop turn
-  /// however many times it changed. Lasts as long as the returned observation is kept.
+  /// Calls `handler` with the setting's new value after it changes: on the main thread, once per run-loop turn however many
+  /// times it changed. Lasts as long as the returned observation is kept.
   func observe<Value>(_ key: SettingKey<Value>, _ handler: @escaping (Value) -> Void) -> SettingsObservation {
     observe([key]) { [unowned self] in handler(self[key]) }
   }
 
-  /// Calls `handler` once per run-loop turn in which any of `keys` changed (`AnySettingKey.all`: any setting).
   func observe(_ keys: [AnySettingKey], _ handler: @escaping () -> Void) -> SettingsObservation {
     let observation = SettingsObservation(settings: self)
     observations.append((ObjectIdentifier(observation), Set(keys.map(\.id)), handler))
@@ -183,9 +166,8 @@ final class RaySettings {
 
   private var zoomWaiters: [() -> Void] = []
 
-  /// Levels the engine already holds for hosts when Ray first tracks zoom are the user's own (they were set with
-  /// ⌘+ / ⌘−, or in Chrome's pages): mark those hosts once, so the default never overwrites them. `then` runs once
-  /// that is done, now if it already was.
+  /// Levels the engine already holds for hosts when Ray first tracks zoom are the user's own: mark those hosts once, so
+  /// the default never overwrites them. `then` runs once that is done, now if it already was.
   func adoptExistingZoom(profile: RayCoreProfile, then: @escaping () -> Void) {
     if zoomAdopted { return then() }
     zoomWaiters.append(then)
@@ -205,7 +187,6 @@ final class RaySettings {
 
   // MARK: Onboarding
 
-  /// The first run finished ("Start browsing"): it never shows again for this data dir.
   func markOnboarded() {
     onboarded = true
     flush()
@@ -213,21 +194,18 @@ final class RaySettings {
 
   // MARK: Default browser ask
 
-  /// Ray asked to be the default browser at `date` (`counts`: the note did, not the onboarding's step).
   func recordDefaultBrowserAsk(at date: Date, counts: Bool) {
     defaultBrowserAskedAt = date.timeIntervalSince1970
     if counts { defaultBrowserAsks += 1 }
     save()
   }
 
-  /// "Never", or Ray was the default: the note never asks again.
   func neverAskDefaultBrowser() {
     guard !defaultBrowserNever else { return }
     defaultBrowserNever = true
     save()
   }
 
-  /// For tests: forget every ask.
   func resetDefaultBrowserAsk() {
     defaultBrowserAsks = 0
     defaultBrowserAskedAt = nil
@@ -237,7 +215,6 @@ final class RaySettings {
 
   // MARK: Sidebar width
 
-  /// The sidebar was dragged to `width` in `sender`'s window (never a private one): every window takes it.
   func rememberSidebarWidth(_ width: CGFloat, from sender: AnyObject?) {
     let width = SidebarWidth.saved(Double(width)) ?? SidebarWidth.standard
     guard width != sidebarWidth else { return }
@@ -246,7 +223,6 @@ final class RaySettings {
     NotificationCenter.default.post(name: Self.sidebarWidthDidChange, object: sender)
   }
 
-  /// Little Ray's size, remembered when one is resized.
   func rememberLittleRaySize(_ size: NSSize) {
     let text = NSStringFromSize(size)
     guard littleRaySize != text else { return }
@@ -256,7 +232,6 @@ final class RaySettings {
 
   // MARK: Saving
 
-  /// The Settings window's frame, remembered without telling anyone.
   func rememberWindowFrame(_ frame: NSRect) {
     let text = NSStringFromRect(frame)
     guard windowFrame != text else { return }
@@ -272,7 +247,6 @@ final class RaySettings {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
   }
 
-  /// Writes now (on quit, so the last change isn't lost).
   func flush() {
     pending?.cancel()
     pending = nil
@@ -296,7 +270,6 @@ final class RaySettings {
 
   // MARK: State log
 
-  /// Every setting as the state log shows it (by id), and Ray's state kept beside them.
   var debug: [String: Any] {
     var out: [String: Any] = [:]
     for key in AnySettingKey.all { out[key.id] = key.log(of: values[key.id] as Any) }
@@ -312,7 +285,6 @@ final class RaySettings {
   }
 }
 
-/// Keeps an `observe` call alive; it stops when this is released.
 final class SettingsObservation {
   private weak var settings: RaySettings?
 

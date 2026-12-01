@@ -1,11 +1,9 @@
 import AppKit
 
-// Asking to be the default browser outside Settings › General (Chrome's infobar, Arc's and Dia's onboarding step): a
-// note at launch in the bottom right corner, rarely. Only in the first normal window, a few seconds after it's up;
-// never over the onboarding, never once Ray is (or was) the default; at least 14 days after the last ask (the
-// onboarding's step counts) and 3 times at most. "Never" ends it; ignoring it is "not now". Make Default is Settings ›
-// General's call (`GeneralSystem`, macOS's own confirmation), so test builds go through its fakes. Test builds never
-// ask by themselves unless RAY_DEFAULT_BROWSER_ASK=1; `defaultask run` asks now through the same rules.
+// Asks to be the default browser outside Settings › General: a note at launch, bottom right, rarely. Only in the first
+// normal window, a few seconds after it's up; never over the onboarding, never once Ray is (or was) the default; at
+// least 14 days after the last ask (the onboarding's step counts), 3 times at most. "Never" ends it; ignoring it is
+// "not now". Make Default is `GeneralSystem`'s call, so test builds go through its fakes.
 
 final class DefaultBrowserAsk {
   static let shared = DefaultBrowserAsk()

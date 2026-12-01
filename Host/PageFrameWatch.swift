@@ -1,10 +1,9 @@
 import AppKit
 import QuartzCore
 
-/// Tells when a page that was just shown has drawn. A hidden page has no compositor (Chrome's BrowserCompositorMac
-/// drops it on hide and makes a new one on show), so its first frame after showing arrives as a new content layer
-/// (`DisplayCALayerTree`: a CALayerHost, or an IOSurface layer in software) under the render view's flipped layer,
-/// added on the main thread once the GPU has the frame. Until then the page shows only its background colour.
+/// Tells when a page that was just shown has drawn. A hidden page has no compositor (BrowserCompositorMac drops it on
+/// hide), so the first frame after showing arrives as a new content layer (`DisplayCALayerTree`: a CALayerHost, or an
+/// IOSurface layer in software) under the render view's flipped layer, added on the main thread once the GPU has it.
 final class PageFrameWatch: NSObject {
   private var observed: [(layer: CALayer, key: String)] = []
   private var known: Set<ObjectIdentifier> = []
@@ -12,7 +11,7 @@ final class PageFrameWatch: NSObject {
   private var onFrame: (() -> Void)?
   private(set) var drew = false
 
-  /// Nil when the page has no render view (a tab that hasn't made one yet): there is nothing to wait for.
+  /// Nil when the page has no render view yet: nothing to wait for.
   init?(page: NSView, onFrame: @escaping () -> Void) {
     guard let render = Self.renderView(in: page), let root = render.layer else { return nil }
     self.onFrame = onFrame
@@ -39,7 +38,6 @@ final class PageFrameWatch: NSObject {
     observed.append((layer, key))
   }
 
-  /// One of the render view's layer trees: its content layers so far are stale (a compositor that is gone).
   private func watch(_ tree: CALayer) {
     known.insert(ObjectIdentifier(tree))
     observe(tree, "sublayers")
@@ -70,9 +68,8 @@ final class PageFrameWatch: NSObject {
 }
 
 #if RAY_TEST_HOOKS
-/// For tests: what each display frame of a tab switch showed in the page area. `o` the page left, `n` the page
-/// switched to (once it has drawn), `b` both, `-` neither (a blank frame: only a background colour). The
-/// `switch-no-blank` check reads these from the state log.
+/// What each display frame of a tab switch showed in the page area: `o` page left, `n` page switched to (once drawn),
+/// `b` both, `-` neither (blank).
 final class SwitchSampler: NSObject {
   private weak var container: NSView?
   private weak var old: RayCoreTab?

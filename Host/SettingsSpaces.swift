@@ -1,10 +1,8 @@
 import AppKit
 
-/// Settings › Spaces and Profiles (owner's pick B of `docs/mocks/settings-spaces.html`, 2026-11-25; Arc's Settings ›
-/// Profiles): each profile is a group (its avatar and name, New Space… and a ⋯ with Rename…, Colour, Delete Profile…),
-/// its Spaces are the rows of its card, and a Space's row opens to its editor (name, icon, Window, Accent, Profile,
-/// which moves it to another profile, Delete Space…). New Profile… at the bottom makes a profile with a Space. Deleting
-/// a profile moves its Spaces to Default (pick 2A). It acts on the normal window (`SettingsDataProfile.window`).
+/// Settings › Spaces and Profiles: each profile is a group (its avatar and name, New Space… and a ⋯ menu), its Spaces
+/// are the rows of its card, and a Space's row opens to its editor. Deleting a profile moves its Spaces to Default. It
+/// acts on the normal window (`SettingsDataProfile.window`).
 final class SpacesPaneContent: SettingsPaneContent {
   let groups = ProfileGroupsView()
   var editor: SpaceSettingsEditor { groups.editor }
@@ -47,7 +45,6 @@ final class SpacesPaneContent: SettingsPaneContent {
 
 // MARK: Groups
 
-/// The profiles as groups on cards, their Spaces as rows; the chosen Space's editor after its row.
 final class ProfileGroupsView: NSView, SettingsSizing, NSTextFieldDelegate {
   let editor = SpaceSettingsEditor()
   private let stack = SettingsStack()
@@ -56,10 +53,8 @@ final class ProfileGroupsView: NSView, SettingsSizing, NSTextFieldDelegate {
   private var spaces: [Space] = []
   private var rows: [UUID: SettingsItemRow] = [:]
   private var moreButtons: [String: NSButton] = [:]
-  /// The profile whose name is being edited (its card leads with a field).
   private var renaming: String?
   private var renameField: EditorField?
-  /// The profiles and Spaces last shown (directories, ids, profiles).
   private var shape: [String] = []
 
   override var isFlipped: Bool { true }
@@ -143,7 +138,6 @@ final class ProfileGroupsView: NSView, SettingsSizing, NSTextFieldDelegate {
     needsLayout = true
   }
 
-  /// The Space's icon as a 22 pt image (its emoji or symbol on a wash of its colour).
   private static func icon(_ space: Space) -> NSImage {
     NSImage(size: NSSize(width: 22, height: 22), flipped: false) { rect in
       let tint = space.color.flatMap(ProfileColor.parse).map { NSColor(srgbRed: $0.r, green: $0.g, blue: $0.b, alpha: 0.25) }
@@ -273,7 +267,6 @@ final class ProfileGroupsView: NSView, SettingsSizing, NSTextFieldDelegate {
 
   // MARK: Tests
 
-  /// The nth Space as the rows list them (profile by profile).
   func spaceID(_ index: Int) -> UUID? {
     let ordered = infos.flatMap { info in spaces.filter { $0.profile == info.directory } }
     return ordered.indices.contains(index) ? ordered[index].id : nil
@@ -320,7 +313,6 @@ final class ProfileGroupsView: NSView, SettingsSizing, NSTextFieldDelegate {
   }
 }
 
-/// A profile's name being edited, at the top of its card: the field, Cancel and Save.
 private final class SettingsRenameRow: NSView, SettingsSizing {
   private let field: EditorField
   private let buttons: [SettingsButton]
@@ -351,15 +343,12 @@ private final class SettingsRenameRow: NSView, SettingsSizing {
   }
 }
 
-/// An NSMenuItem's closure.
 final class MenuAction: NSObject {
   private let run: () -> Void
   init(_ run: @escaping () -> Void) { self.run = run }
   @objc func run(_ sender: Any?) { run() }
 }
 
-/// The chosen Space in Settings' own rows (as every other pane): Name, Icon, Window, Accent and Profile, then Delete
-/// Space…. Every change applies at once (`applyFromSettings`).
 final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
   private(set) var spaceID: UUID?
   private var list: SettingsRowList?
@@ -464,13 +453,11 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
     list?.frame = bounds
   }
 
-  // For tests: as clicks and typing would.
   func setName(_ text: String) {
     nameField.field.stringValue = text
     controlTextDidChange(Notification(name: NSControl.textDidChangeNotification))
   }
 
-  /// The nth of the Profile pop-up's choices (the last is New Profile).
   func chooseProfile(_ index: Int) -> Bool {
     guard let window = window_ else { return false }
     let choices = window.profileChoices().map(\.directory) + [SpaceDraft.newProfile]
@@ -493,9 +480,9 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
 // MARK: Tests
 
 extension SpacesPaneContent {
-  /// `spacespane state|pick <n>|new [profile]|newprofile|name <text>|profile <n>|delete|
-  /// confirm accept|cancel|profilerename <n> <text>|profilecolour <n> <swatch>|profiledelete <n>|dataprofile <n>`: the pane as clicks would drive it
-  /// (`<n>` from 1; `dataprofile` picks the data panes' profile, as their pop-up would). Opens the pane if it isn't.
+  /// `spacespane state|pick <n>|new [profile]|newprofile|name <text>|profile <n>|delete|confirm accept|cancel|
+  /// profilerename <n> <text>|profilecolour <n> <swatch>|profiledelete <n>|dataprofile <n>`: `<n>` from 1. Opens the pane
+  /// if it isn't.
   static func test(_ argument: String) -> String {
     guard let content = SettingsPanes.content(for: .spaces) as? SpacesPaneContent else { return "no pane" }
     let words = argument.split(separator: " ").map(String.init)

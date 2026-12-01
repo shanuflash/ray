@@ -1,11 +1,8 @@
 import AppKit
 
-// Building blocks for the Settings panes that show the user's own data (Passwords, Autofill): a stack whose rows come
-// and go, list rows, headers, inline forms and detail lines, small buttons, a pasteboard that
-// forgets secrets, and the test hooks' fixtures. Nothing here logs what it shows.
+// Building blocks for the Settings panes that show the user's own data (Passwords, Autofill): rows, headers, inline
+// forms, a pasteboard that forgets secrets, and the test fixtures. Nothing here logs what it shows.
 
-/// Tells the pane that holds `view` its height changed (rows came or went): it lays out again and the scroll view's
-/// document follows.
 func settingsContentDidResize(_ view: NSView) {
   view.needsLayout = true
   var next = view.superview
@@ -19,13 +16,12 @@ func settingsContentDidResize(_ view: NSView) {
   }
 }
 
-/// A one-line label's width as drawn, with room to spare (`intrinsicContentSize` comes out a point or two short for
-/// some of these and the text truncates).
+/// A one-line label's width as drawn, with room to spare (`intrinsicContentSize` comes out a point or two short and the
+/// text truncates).
 func settingsLabelWidth(_ label: NSTextField) -> CGFloat {
   ceil(label.attributedStringValue.size().width) + 6
 }
 
-/// Scrolls the Settings pane so `view` (an item's details or a form just opened) shows, once the pane has laid out.
 func settingsScrollIntoView(_ view: NSView) {
   DispatchQueue.main.async {
     guard view.window != nil else { return }
@@ -36,15 +32,13 @@ func settingsScrollIntoView(_ view: NSView) {
 
 // MARK: Stack
 
-/// Views one under another, each with the gap above it and, optionally, a hairline above it. `set` replaces them
-/// (views it keeps stay where they are in the tree). With `cards` on (a data pane's own list), each run of items
+/// Views one under another, each with the gap above it and optionally a hairline. With `cards` on, each run of items
 /// between headers (`SettingsDataHeader`) sits on a card, 14 pt in, as a group's rows do; headers stay outside, 4 pt in.
 final class SettingsStack: NSView, SettingsSizing {
   struct Item {
     let view: NSView
     var gap: CGFloat = 0
     var line = false
-    /// Spans the card it's on edge to edge (a picture band), past the card's inset.
     var bleeds = false
   }
 
@@ -74,7 +68,6 @@ final class SettingsStack: NSView, SettingsSizing {
 
   private func isHeader(_ item: Item) -> Bool { cards && item.view is SettingsDataHeader }
 
-  /// Each item's frame (x, width) at `width`: on a card 14 pt in, a header 4 pt in, else the full width.
   private func span(_ item: Item, _ width: CGFloat) -> (x: CGFloat, width: CGFloat) {
     guard cards else { return item.bleeds ? (-SettingsCardBox.inset, width + SettingsCardBox.inset * 2) : (0, width) }
     if isHeader(item) { return (SettingsPaneView.headerInset, width - SettingsPaneView.headerInset) }
@@ -89,7 +82,6 @@ final class SettingsStack: NSView, SettingsSizing {
     super.layout()
     var y: CGFloat = 0
     var line = 0
-    // Card runs: where each starts and ends.
     var runs: [(top: CGFloat, bottom: CGFloat)] = []
     var runTop: CGFloat?
     for item in items {
@@ -124,8 +116,6 @@ final class SettingsStack: NSView, SettingsSizing {
 
 // MARK: Header
 
-/// A data section's header: its title (13 pt semibold, as a group's), a grey count after it, and controls on the right
-/// (a search field, Add…).
 final class SettingsDataHeader: NSView, SettingsSizing {
   private let titleLabel: NSTextField
   private let countLabel = settingsLabel("", size: 13, color: .secondaryLabelColor)
@@ -177,7 +167,6 @@ final class SettingsDataHeader: NSView, SettingsSizing {
 
 // MARK: Rows
 
-/// A line of grey text that wraps (an empty list, a status after an export).
 final class SettingsNote: NSView, SettingsSizing {
   /// An empty list's note on its card: one line as tall as a row (44 pt).
   static let rowInset: CGFloat = 14
@@ -213,7 +202,6 @@ final class SettingsNote: NSView, SettingsSizing {
 
 // MARK: Card
 
-/// An open item's details, or a form: inset on a soft fill with rounded corners, under its row.
 final class SettingsCard: NSView, SettingsSizing {
   let content: NSView
   private static let padding: CGFloat = 14
@@ -244,7 +232,6 @@ final class SettingsCard: NSView, SettingsSizing {
   }
 }
 
-/// One line of an open item: a grey name on the left, the value, and small buttons after it.
 final class SettingsDetailLine: NSView, SettingsSizing {
   static let nameWidth: CGFloat = 96
   private let nameLabel: NSTextField
@@ -285,7 +272,6 @@ final class SettingsDetailLine: NSView, SettingsSizing {
   }
 }
 
-/// The buttons at the bottom of a card: one on the left (Delete…), the rest on the right.
 final class SettingsButtonBar: NSView, SettingsSizing {
   private let leading: [NSView]
   private let trailing: [NSView]
@@ -295,7 +281,6 @@ final class SettingsButtonBar: NSView, SettingsSizing {
     self.trailing = trailing
     super.init(frame: .zero)
     (leading + trailing).forEach { addSubview($0) }
-    // It sits on a card's fill.
     (leading + trailing).forEach { ($0 as? SettingsButton)?.onCard = true }
   }
 
@@ -325,7 +310,6 @@ final class SettingsButtonBar: NSView, SettingsSizing {
 
 // MARK: Form
 
-/// Labelled text fields, one per line, for adding or editing an item. Secure fields never show what they hold.
 final class SettingsForm: NSView, SettingsSizing {
   struct Field {
     let key: String
@@ -337,7 +321,6 @@ final class SettingsForm: NSView, SettingsSizing {
   private(set) var fields: [Field] = []
   private var labels: [NSTextField] = []
   private let error = NSTextField(wrappingLabelWithString: "")
-  /// Fields narrower than the column (an expiry month).
   private var widths: [String: CGFloat] = [:]
 
   override var isFlipped: Bool { true }
@@ -355,7 +338,6 @@ final class SettingsForm: NSView, SettingsSizing {
   @discardableResult
   func add(_ key: String, _ label: String, value: String = "", placeholder: String = "", secure: Bool = false,
            width: CGFloat? = nil) -> NSTextField {
-    // On the card's fill: the content's colour.
     let box = EditorField(placeholder: placeholder, secure: secure)
     box.fill = SettingsColors.card
     let field = box.field
@@ -368,7 +350,6 @@ final class SettingsForm: NSView, SettingsSizing {
     if let width { widths[key] = width }
     addSubview(name)
     addSubview(box)
-    // Tab goes from field to field, in order.
     if fields.count > 1 { fields[fields.count - 2].field.nextKeyView = field }
     return field
   }
@@ -383,7 +364,6 @@ final class SettingsForm: NSView, SettingsSizing {
     }
   }
 
-  /// Empties every field (secure ones especially), so nothing typed stays in a view that is gone.
   func wipe() {
     for item in fields {
       item.field.stringValue = ""
@@ -418,7 +398,6 @@ final class SettingsForm: NSView, SettingsSizing {
 
 // MARK: Buttons
 
-/// A borderless SF Symbol button (Copy, Show), its name in its tooltip and for VoiceOver.
 final class SettingsIconButton: NSButton {
   var onClick: (() -> Void)?
 
@@ -460,7 +439,6 @@ enum SettingsPasteboard {
   private static var clearing: DispatchWorkItem?
 
   static var board: NSPasteboard { BrowserWindowController.pasteboard }
-  /// A secret is on the pasteboard and will be cleared.
   static var clearPending: Bool { clearing != nil }
 
   static func copy(_ text: String, secret: Bool) {
@@ -481,7 +459,6 @@ enum SettingsPasteboard {
     DispatchQueue.main.asyncAfter(deadline: .now() + clearDelay, execute: work)
   }
 
-  /// For tests: what the timer would do, now.
   static func clearNow() -> Bool {
     guard let work = clearing else { return false }
     work.perform()
@@ -523,10 +500,8 @@ var settingsReauthAllowed: Bool {
   return launchedInBackground && ["granted", "denied"].contains(TestEnvironment["RAY_REAUTH"] ?? "")
 }
 
-/// The engine's default profile, where saved passwords and autofill live (never a private window's).
 var settingsDataProfile: RayCoreProfile? { SettingsDataProfile.current }
 
-/// After a change worth checking: every window's state log (test builds) shows it.
 func settingsDataChanged(_ event: String) {
   DispatchQueue.main.async { AppController.shared.current?.logState(event) }
 }
@@ -601,7 +576,6 @@ final class SettingsDataGuard {
     touch()
   }
 
-  /// Restarts the clock (an action in a pane).
   func touch() {
     timer?.cancel()
     let work = DispatchWorkItem { [weak self] in self?.lock() }
@@ -609,7 +583,6 @@ final class SettingsDataGuard {
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.idle, execute: work)
   }
 
-  /// Forgets everything now.
   func lock() {
     timer?.cancel()
     timer = nil

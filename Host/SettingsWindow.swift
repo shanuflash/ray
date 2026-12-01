@@ -1,16 +1,15 @@
 import AppKit
 
-/// Ray's own Settings window (⌘, in the Ray menu; `ray://settings/<pane>`; the command bar's "Settings: …" rows).
-/// Direction G: a sidebar like Ray's own, darker than the content, with a search field on top, the panes as rows of
-/// icon and name (the selected one washed in the profile's colour) in three groups, and "All Chrome Settings…" at the
-/// bottom; the content is one roomy column (`SettingsPaneView`). Searching replaces the pane list with results;
-/// choosing one opens its pane, scrolls to its row and flashes it. Panes and rows come from the catalog
-/// (`SettingsCatalog.swift`) and each pane's `SettingsPaneContent` (`SettingsPanes.swift`).
+/// Ray's own Settings window (⌘,, `ray://settings/<pane>`, the command bar's "Settings: …" rows): a sidebar darker than
+/// the content with a search field on top, the panes as rows in three groups, and "All Chrome Settings…" at the bottom;
+/// the content is one roomy column (`SettingsPaneView`). Searching replaces the pane list with results; choosing one
+/// opens its pane, scrolls to its row and flashes it. Panes and rows come from the catalog and each pane's
+/// `SettingsPaneContent`.
 final class SettingsWindowController: NSObject, NSWindowDelegate {
   static let shared = SettingsWindowController()
 
-  // Wide enough for the content's full 600 pt column (210 + 24 + 600 + 24); never so narrow a row's control wraps
-  // its title.
+  // Wide enough for the content's full 600 pt column (210 + 24 + 600 + 24); never so narrow a row's control wraps its
+  // title.
   static let size = NSSize(width: 880, height: 600)
   static let minSize = NSSize(width: 760, height: 480)
   static let sidebarWidth: CGFloat = 210
@@ -19,7 +18,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
   private var root: SettingsRootView?
   private var paneViews: [SettingPane: SettingsPaneView] = [:]
   private(set) var pane: SettingPane?
-  /// What ⌘, opens next: the pane last shown.
   private var lastPane: SettingPane?
   private var saveFrame: DispatchWorkItem?
   private var flashing: String?
@@ -31,8 +29,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
   var isOpen: Bool { window?.isVisible ?? false }
   var isKey: Bool { window?.isKeyWindow ?? false }
 
-  /// Brings the window forward at a pane: `name` is a pane's id (`ray://settings/<name>`); nil is the last pane shown,
-  /// or General. A pane the window doesn't list opens the first one it does.
+  /// Brings the window forward at a pane: `name` is a pane's id; nil is the last pane shown, or General. A pane the window
+  /// doesn't list opens the first one it does.
   func show(pane name: String? = nil) {
     let wanted = name.flatMap(SettingPane.init(rawValue:)) ?? lastPane ?? .general
     let shown = SettingPane.shown
@@ -50,7 +48,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     logAll("settingsWindow")
   }
 
-  /// Opens the window at a search result or a command bar row: its pane, scrolled to its row, which flashes.
   func reveal(_ target: SettingsTarget) {
     show(pane: target.pane.rawValue)
     guard let anchor = target.anchor else { return }
@@ -103,7 +100,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     return window
   }
 
-  /// Shows a pane in the content column, from its top.
   private func select(_ pane: SettingPane) {
     guard let root, let view = paneViews[pane] else { return }
     if self.pane != pane {
@@ -115,7 +111,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     logAll("settingsPane")
   }
 
-  /// Scrolls the current pane to a row (or section) and flashes it.
   private func flash(_ anchor: String) {
     guard let root, let pane, let view = paneViews[pane] else { return }
     guard let target = view.anchorView(anchor) else { return }
@@ -192,7 +187,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
   }
 
   private func logAll(_ event: String) {
-    // The window's state is part of every browser window's state log; a test reads whichever logged last.
     DispatchQueue.main.async { AppController.shared.current?.logState(event) }
   }
 
@@ -237,7 +231,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     ]
   }
 
-  /// Whether a row of the current pane is inside the visible part of the content.
   private func anchorVisible(_ anchor: String) -> Bool {
     guard let pane, let view = paneViews[pane], view.anchors.contains(anchor), let target = view.anchorView(anchor),
           let clip = view.enclosingScrollView?.contentView else { return false }
@@ -245,7 +238,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     return clip.documentVisibleRect.contains(rect)
   }
 
-  /// For tests: draws the window into PNGs (light and dark), to look at its design.
   func snapshot(to path: String) -> Bool {
     guard let window, let content = window.contentView else { return false }
     for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
@@ -260,39 +252,32 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     return true
   }
 
-  /// For tests: the "All Chrome Settings…" link.
   func pressAllSettings() -> Bool {
     guard window != nil else { return false }
     openAllSettings()
     return true
   }
 
-  /// For tests: a control pressed as a click would (a switch by name, `<id> <n>` for a pop-up's item, a segment, a
-  /// picture or a swatch), in whichever pane it is.
   func press(_ words: [String]) -> Bool {
     if words == ["aboutCheckNow"] { return (SettingsPanes.content(for: .about) as? AboutPaneContent)?.pressCheckNow() ?? false }
     for view in paneViews.values where view.press(words) { return true }
     return false
   }
 
-  /// For tests: `settings open <pane>`; false for a name that is no pane.
   func open(paneNamed name: String) -> Bool {
     guard SettingPane(rawValue: name) != nil else { return false }
     show(pane: name)
     return true
   }
 
-  /// For tests: types into the sidebar's search field, as the keyboard would.
   func search(_ text: String) -> Bool {
     if window == nil { show() }
     root?.sidebar.type(text)
     return true
   }
 
-  /// For tests: picks search result `index` as a click would.
   func chooseResult(_ index: Int) -> Bool { root?.sidebar.choose(index) ?? false }
 
-  /// For tests: ↑ ↓ ⏎ or Escape in the search field.
   func searchKey(_ name: String) -> Bool {
     let selector: Selector
     switch name {
@@ -305,7 +290,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     return root?.sidebar.command(selector) ?? false
   }
 
-  /// For tests: lists panes and rows as Ray.app would (unbuilt rows and empty panes hidden), or as test builds do.
   func lookLikeRayApp(_ on: Bool) {
     AnySettingKey.looksLikeRayApp = on
     // Rows are built once: rebuild the panes so they follow.
@@ -324,7 +308,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
 // MARK: Root
 
-/// The window's content: the sidebar on the left (under the traffic lights) and the pane's scroll view.
 private final class SettingsRootView: NSView {
   let sidebar = SettingsSidebarView()
   private let scroll = NSScrollView()
@@ -353,7 +336,6 @@ private final class SettingsRootView: NSView {
     pane.scroll(.zero)
   }
 
-  /// The document is as wide as the scroll view and as tall as its pane (at least the scroll view).
   func fitDocument() {
     guard let pane = scroll.documentView as? SettingsPaneView else { return }
     let width = scroll.contentSize.width
@@ -372,8 +354,8 @@ private final class SettingsRootView: NSView {
 
 // MARK: Sidebar
 
-/// The window's sidebar: a 28 pt search field on top, the panes as 30 pt rows 2 pt apart (or search results while
-/// there is a query), and the row to Chrome's own settings at the bottom, in grey.
+/// The window's sidebar: a 28 pt search field on top, the panes as 30 pt rows 2 pt apart (or search results while there
+/// is a query), and the row to Chrome's own settings at the bottom, in grey.
 private final class SettingsSidebarView: NSView, NSTextFieldDelegate {
   static let rowHeight: CGFloat = 30
   var onSelect: ((SettingPane) -> Void)?
@@ -424,14 +406,12 @@ private final class SettingsSidebarView: NSView, NSTextFieldDelegate {
   var listedPanes: [String] { query.isEmpty ? navRows.map(\.pane.rawValue) : [] }
   private var query: String { searchField.field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  /// The selected row's fill as drawn now (for the state log).
   var selectedRowFill: String? {
     guard let row = navRows.first(where: \.isSelected), let color = row.layer?.backgroundColor,
           let ns = NSColor(cgColor: color) else { return nil }
     return ProfileColor.hex(of: ns)
   }
 
-  /// The pane list again, if the panes shown changed.
   func reload() {
     guard navRows.map(\.pane) != SettingPane.shown else { return }
     navRows.forEach { $0.removeFromSuperview() }
@@ -464,7 +444,6 @@ private final class SettingsSidebarView: NSView, NSTextFieldDelegate {
     command(selector)
   }
 
-  /// ↑ ↓ move through the results, ⏎ opens the one picked, Escape clears the search.
   @discardableResult
   func command(_ selector: Selector) -> Bool {
     switch selector {
@@ -486,7 +465,6 @@ private final class SettingsSidebarView: NSView, NSTextFieldDelegate {
     return true
   }
 
-  /// For tests: the text typed, as the keyboard would leave it.
   func type(_ text: String) {
     searchField.field.stringValue = text
     refreshResults()
@@ -574,7 +552,6 @@ private final class SettingsSidebarView: NSView, NSTextFieldDelegate {
   }
 }
 
-/// The search field: the sidebar's fill, a magnifier, and a clear button while there is text.
 private final class SettingsSearchField: NSView {
   let field = NSTextField()
   private let icon = NSImageView()
@@ -637,7 +614,6 @@ private final class SettingsSearchField: NSView {
   }
 }
 
-/// A row that lights on hover and washes in the profile's colour when selected (Ray's sidebar rows).
 private class SettingsSidebarRow: NSView {
   var onClick: (() -> Void)?
   var isSelected = false { didSet { if oldValue != isSelected { needsDisplay = true } } }
@@ -662,7 +638,6 @@ private class SettingsSidebarRow: NSView {
     updateInk(isSelected ? SettingsColors.selectedInk : nil)
   }
 
-  /// Text and icon colours: the selected ink, or nil for the usual ones.
   func updateInk(_ ink: NSColor?) {}
 
   override func viewDidChangeEffectiveAppearance() {
@@ -679,7 +654,6 @@ private class SettingsSidebarRow: NSView {
   }
 }
 
-/// A pane in the sidebar: its icon and name, 30 pt.
 private final class SettingsNavRow: SettingsSidebarRow {
   let pane: SettingPane
   private let icon = NSImageView()
@@ -715,7 +689,7 @@ private final class SettingsNavRow: SettingsSidebarRow {
   }
 }
 
-/// The link to Chrome's own settings: a row like a pane's, its icon and name in grey (it leaves the window).
+/// The link to Chrome's own settings: a row like a pane's, its icon and name in grey.
 private final class SettingsLinkRow: SettingsSidebarRow {
   let title: String
   private let icon = NSImageView()
@@ -748,7 +722,6 @@ private final class SettingsLinkRow: SettingsSidebarRow {
   }
 }
 
-/// A search result: its title, and under it where it lives ("Appearance › Address bar").
 private final class SettingsResultRow: SettingsSidebarRow {
   private let icon = NSImageView()
   private let title: NSTextField

@@ -1,18 +1,14 @@
 import AppKit
 
-/// A tiny Ray window drawn on layers, in the profile's colour: traffic lights, the sidebar with its address pill and
-/// tab rows (one active, maybe one highlighted as new), and the page, with or without its address bar (the host
-/// alone, or the host and the grey rest of the address). Settings uses it for live pictures on top of a group's card
-/// and for picture choices (`appearanceChoice`); it follows the profile's colour and, unless forced, the appearance.
+/// A tiny Ray window drawn on layers in the profile's colour (traffic lights, sidebar, page with or without its address bar),
+/// for Settings' live pictures and picture choices. Follows the profile's colour and, unless forced, the appearance.
 final class MiniRayWindow: NSView {
   enum Row {
     case plain, active, new
   }
 
-  /// The sidebar's tab rows, top to bottom.
   var rows: [Row] = [.plain, .active, .plain, .plain] { didSet { needsDisplay = true } }
   var showsAddressBar = true { didSet { needsDisplay = true } }
-  /// Only the host shows in the page's address bar (Settings › Show only the site).
   var minimalAddress = false { didSet { needsDisplay = true } }
   /// Light or dark whatever the window is (picture choices); nil follows the window.
   var forcedAppearance: NSAppearance.Name? {
@@ -80,7 +76,6 @@ final class MiniRayWindow: NSView {
     root.borderColor = (dark ? NSColor(white: 1, alpha: 0.14) : NSColor(white: 0, alpha: 0.12)).cgColor
     root.borderWidth = 0.75
 
-    // Traffic lights.
     let dot = max(2.6, width / 34)
     for (index, hex) in [0xFF5F57, 0xFEBC2E, 0x28C840].enumerated() {
       let color = NSColor(srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
@@ -108,7 +103,6 @@ final class MiniRayWindow: NSView {
       y += unit + 2.5
     }
 
-    // The page.
     let page = CGRect(x: side, y: 4, width: width - side - 4, height: height - 8)
     let pageLayer = CALayer()
     pageLayer.frame = page

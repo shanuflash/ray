@@ -1,8 +1,7 @@
 import AppKit
 
-/// Site permission requests (camera, location, notifications, …). Following the security checklist: a request
-/// shows only over its own tab, names the full origin, ignores clicks for its first half second every time it
-/// appears, never allows by default (Escape only dismisses), and Block / Allow are remembered for the site.
+/// Site permission requests. A request shows only over its own tab, names the full origin, ignores clicks for its first
+/// half second every time it appears, never allows by default (Escape only dismisses), and is remembered for the site.
 final class PermissionPrompts {
   struct Request {
     let id: String
@@ -14,7 +13,6 @@ final class PermissionPrompts {
   private var queue: [Request] = []
   private var view: PermissionPromptView?
   var onChange: (() -> Void)?
-  /// Where the prompt goes (top left of the page card) and the tab shown there.
   var host: (() -> (parent: NSView, frame: NSRect, activeTab: RayCoreTab?))?
 
   func add(_ request: [String: Any], tab: RayCoreTab) {
@@ -56,7 +54,6 @@ final class PermissionPrompts {
     update()
   }
 
-  /// For tests: the prompt on screen and answering it the way a click (or Escape) would.
   var shown: [String: Any]? {
     view.flatMap { view in view.request.map { ["origin": $0.origin, "kinds": $0.kinds, "ready": view.ready] } }
   }
@@ -77,7 +74,6 @@ final class PermissionPromptView: NSView {
     self.request = request
     super.init(frame: .zero)
     wantsLayer = true
-    // The panels' look: glass or solid, as Settings › Appearance › Panels and notes says.
     addSubview(backdrop)
 
     stack.orientation = .vertical
@@ -132,7 +128,6 @@ final class PermissionPromptView: NSView {
     CATransaction.commit()
   }
 
-  /// In from just above its spot on the panels' spring, fading in (Reduce Motion: only the fade).
   func animateIn() {
     guard let layer else { return }
     if !Panels.reduceMotion {

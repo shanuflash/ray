@@ -5,8 +5,8 @@ final class SidebarEntry: Codable {
     case favorite
     case pinned
     case today
-    /// A folder: no page of its own, a title, and the items whose `parentID` is its id. In `pinned` it nests; in
-    /// `today` it's one level and is a Chrome tab group underneath (`TabGroupSync`).
+    /// A folder: no page, a title, and the items whose `parentID` is its id. In `pinned` it nests; in `today` it's one
+    /// level and is a Chrome tab group underneath (`TabGroupSync`).
     case folder
   }
 
@@ -17,27 +17,21 @@ final class SidebarEntry: Codable {
   var title: String
   var lastActive: Date
   var tab: RayCoreTab?
-  /// The folder this item sits in (in its own section); nil at the top level and for favorites.
+  /// The folder this item sits in; nil at the top level and for favorites.
   var parentID: UUID?
-  /// For folders: whether its items show. Optional so older files still load.
   var isOpen: Bool?
-  /// For folders: one of `FolderLook.colors`, nil for none.
   var color: String?
-  /// For folders: "sf:<symbol>" or an emoji shown on the folder's flap, nil for none.
   var icon: String?
-  /// For Today folders: the Chrome tab group they are now (its id this run), never saved.
   var groupToken: String?
   // MARK: Tab use
 
-  /// A tab a page opened behind it and never shown since, as Ardia's `unseen`: a close and the command bar pass it over
-  /// until it's shown, and ⌃Tab puts it right after its opener (`switcherOrder`). Never saved.
+  /// A tab a page opened behind it and never shown since: a close and the command bar pass it over until it's shown, and
+  /// ⌃Tab puts it right after its opener (`switcherOrder`). Never saved.
   var unseen = false
-  /// The tab whose page opened this one (a link, ⌘-click, `window.open`): Back with no history of its own closes this
-  /// tab and goes back there (Ardia's "Close Tab and Go Back"). Dropped when the user types an address into it.
-  /// Never saved.
+  /// The tab whose page opened this one: Back with no history of its own closes this tab and goes back there. Dropped
+  /// when the user types an address into it. Never saved.
   var openerID: UUID?
 
-  /// When the tab was last used, for the command bar's open tabs: never, while it's unseen.
   var lastUsed: Date { unseen ? .distantPast : lastActive }
 
   // MARK: Names and saved fields
@@ -46,13 +40,12 @@ final class SidebarEntry: Codable {
     case id, kind, pinnedURL, url, title, customTitle, lastActive, parentID, isOpen, color, icon
   }
 
-  /// The tab's own name, from the user's Rename… (or Arc's, on import), shown in place of the page's title. Never
-  /// set from a page: page titles go to `title` only. Nil: the page's title shows. Optional so older files still load.
+  /// The tab's own name (the user's Rename…, or the import's), shown in place of the page's title. Never set from a
+  /// page: page titles go to `title` only.
   var customTitle: String?
   static let nameLimit = 200
 
-  /// A name as the user typed it: one line of plain text, trimmed, at most `nameLimit` characters; nil when nothing
-  /// is left (the page's title shows again).
+  /// A name as the user typed it: one line of plain text, trimmed, at most `nameLimit` characters; nil when nothing is left.
   static func name(from text: String) -> String? {
     let scalars = text.unicodeScalars.map { CharacterSet.controlCharacters.contains($0) ? " " : Character($0) }
     let line = String(scalars).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -69,7 +62,6 @@ final class SidebarEntry: Codable {
     return folder
   }
 
-  /// `id`: a new one, or (an undo bringing a row back) the one it had.
   init(kind: Kind, url: String, title: String = "", id: UUID = UUID()) {
     self.id = id
     self.kind = kind
@@ -91,7 +83,6 @@ final class SidebarEntry: Codable {
     return pageTitle
   }
 
-  /// The page's own title (the last one it had, while unloaded), or its address when it has none.
   var pageTitle: String {
     if let tab, !tab.closed, !tab.title.isEmpty { return tab.title }
     return title.isEmpty ? AddressInput.display(for: currentURL) : title
@@ -110,8 +101,8 @@ final class SidebarEntry: Codable {
 
   // MARK: Duplicate
 
-  /// Duplicate's copy: a new id in the same place, with the page it's on, its pinned page, name and look; never
-  /// the tab (the caller gives it the engine's duplicate) or a Chrome group.
+  /// Duplicate's copy: a new id in the same place, with the page, pinned page, name and look; never the tab or a Chrome
+  /// group.
   func duplicate() -> SidebarEntry {
     let copy = SidebarEntry(kind: kind, url: isFolder ? url : currentURL, title: title)
     if let tab, !tab.closed, !tab.title.isEmpty { copy.title = tab.title }
@@ -126,9 +117,8 @@ final class SidebarEntry: Codable {
 
   // MARK: Pinned page
 
-  /// Whether a pinned tab or favorite shows another page than its own (the row's "/", Back to Pinned URL). Arc's
-  /// rule: the same address up to its path is the pinned page, whatever its query or fragment (`for-you?tab=assigned`
-  /// is still `for-you`).
+  /// Whether a pinned tab or favorite shows another page than its own (the row's "/", Back to Pinned URL): the same
+  /// address up to its path is the pinned page, whatever its query or fragment.
   var isAwayFromPinned: Bool {
     guard let pinnedURL else { return false }
     return Self.page(currentURL) != Self.page(pinnedURL)
@@ -147,47 +137,37 @@ final class SidebarEntry: Codable {
 final class SidebarState: Codable {
   static let todayLifetime: TimeInterval = 12 * 60 * 60
 
-  /// The Spaces, in the footer's order: never empty. Each has its own pinned tabs, folders and Today (Arc's).
+  /// The Spaces, in the footer's order: never empty. Each has its own pinned tabs, folders and Today.
   var spaces: [Space] = [Space(name: Space.firstName)]
-  /// The Space the window shows.
   var currentSpaceID: UUID
-  /// The default profile's favorites, shared by every Space on it (Arc's).
+  /// The default profile's favorites, shared by every Space on it.
   var defaultFavorites: [SidebarEntry] = []
-  /// Favorites of the other profiles, by profile directory: Arc's favorites belong to a profile, so Spaces on the same
-  /// profile share them.
+  /// Favorites of the other profiles, by profile directory: favorites belong to a profile, so Spaces on it share them.
   var profileFavorites: [String: [SidebarEntry]] = [:]
-  /// Every profile's name and colour, the default one first (`ProfileInfo`); kept in step with the Spaces'.
   var profiles: [ProfileInfo] = [ProfileInfo(directory: nil, name: ProfileInfo.defaultName)]
   var sidebarHidden = false
-  /// Whether the window was full screen, to reopen that way. Optional so older files still load.
   var fullScreen: Bool?
-  /// Where View › Show Address Bar on Page used to live. It's `RaySettings.pageAddressBar` now; an older file's
-  /// value moves there once on load and is cleared.
+  /// Now `RaySettings.pageAddressBar`: an older file's value moves there once on load and is cleared.
   var pageToolbar: Bool?
-  /// Where View › Show Full Address used to live. It's `RaySettings.minimalURL` now (minimal = !fullAddress); an
-  /// older file's value moves there once on load and is cleared.
+  /// Now `RaySettings.minimalURL` (minimal = !fullAddress): an older file's value moves there once on load and is cleared.
   var fullAddress: Bool?
 
   init() {
     currentSpaceID = spaces[0].id
   }
 
-  /// Spaces on a profile.
   func spaces(on directory: String?) -> [Space] { spaces.filter { $0.profile == directory } }
 
   // MARK: Spaces
 
-  /// The Space shown now.
   var current: Space { spaces.first { $0.id == currentSpaceID } ?? spaces[0] }
 
   func space(id: UUID) -> Space? { spaces.first { $0.id == id } }
 
-  /// The Space an entry's row is in; nil for favorites (shared) and for entries that are gone.
   func space(of entry: SidebarEntry) -> Space? {
     spaces.first { space in space.pinned.contains { $0 === entry } || space.today.contains { $0 === entry } }
   }
 
-  /// The current Space's lists: everything that edits "the" sidebar edits the Space on screen.
   var pinned: [SidebarEntry] {
     get { current.pinned }
     set { current.pinned = newValue }
@@ -198,13 +178,12 @@ final class SidebarState: Codable {
     set { current.today = newValue }
   }
 
-  /// The active tab of the Space on screen (each Space remembers its own, Arc's).
+  /// The active tab of the Space on screen (each Space remembers its own).
   var activeEntryID: UUID? {
     get { current.activeEntryID }
     set { current.activeEntryID = newValue }
   }
 
-  /// The favorites the current Space shows: its profile's.
   var favorites: [SidebarEntry] {
     get { favorites(profile: current.profile) }
     set { setFavorites(newValue, profile: current.profile) }
@@ -221,13 +200,10 @@ final class SidebarState: Codable {
 
   var allFavorites: [SidebarEntry] { defaultFavorites + profileFavorites.keys.sorted().flatMap { profileFavorites[$0] ?? [] } }
 
-  /// Every Space's Today, for what spans them (Chrome's tab groups).
   var allToday: [SidebarEntry] { spaces.flatMap(\.today) }
 
-  /// Everything in every Space, favorites first.
   var allEntries: [SidebarEntry] { allFavorites + spaces.flatMap { $0.pinned + $0.today } }
 
-  /// What the Space on screen holds, with its favorites.
   var shownEntries: [SidebarEntry] { favorites + pinned + today }
 
   /// The profile an entry's page loads in: its Space's, or for a favorite the profile whose list holds it.
@@ -258,7 +234,6 @@ final class SidebarState: Codable {
 
   private enum CodingKeys: String, CodingKey {
     case spaces, currentSpaceID, favorites, profileFavorites, profiles, sidebarHidden, fullScreen, pageToolbar, fullAddress
-    // Before Spaces: one list of each, now the first Space's.
     case pinned, today, activeEntryID
   }
 
@@ -296,8 +271,8 @@ final class SidebarState: Codable {
     tidyProfiles()
   }
 
-  /// The default profile first, one entry per directory, each valid and named, and an entry for every directory a
-  /// Space uses (a file from before profiles had names: the first Space on it names it).
+  /// The default profile first, one entry per directory, each valid and named, and an entry for every directory a Space
+  /// uses (a file from before profiles had names: the first Space on it names it).
   func tidyProfiles() {
     var seen = Set<String>()
     var tidy = [profiles.first { $0.directory == nil } ?? ProfileInfo(directory: nil, name: ProfileInfo.defaultName)]
@@ -346,7 +321,6 @@ final class SidebarState: Codable {
     entry.isFolder && allToday.contains { $0 === entry }
   }
 
-  /// Today's folders in every Space (each is a Chrome tab group).
   var todayFolders: [SidebarEntry] { allToday.filter(\.isFolder) }
 
   func depth(of entry: SidebarEntry) -> Int {
@@ -372,7 +346,6 @@ final class SidebarState: Codable {
     return false
   }
 
-  /// The entry and, for a folder, everything inside it.
   func block(of entry: SidebarEntry) -> [SidebarEntry] {
     guard entry.isFolder else { return [entry] }
     return [entry] + section(of: entry).filter { isInside($0, entry) }
@@ -452,7 +425,6 @@ final class SidebarState: Codable {
 }
 
 final class SidebarStore {
-  /// Nil for a private window: nothing is read or written.
   private let url: URL?
   private var pending: DispatchWorkItem?
   private let queue = DispatchQueue(label: "ray.sidebar.store", qos: .utility)

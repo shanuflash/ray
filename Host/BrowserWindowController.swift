@@ -25,9 +25,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   private let floating = FloatingSidebarFrame()
   private let pages = PageContainerView()
   private let toolbar = PageToolbarView()
-  /// For tests: frames laid out mid-way through the last sidebar toggle, with the address bar's buttons part way in.
   private var navigationSteps = 0
-  /// Settings › Show the address bar above the page (View › Show Address Bar on Page): one value for every window.
   var toolbarShown: Bool { RaySettings.shared[.pageAddressBar] }
   private var commandBar: CommandBarView?
   private var commandBarMode = CommandBarMode.newTab
@@ -36,20 +34,17 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   private let favicons = FaviconCache()
   private let store: SidebarStore
   private(set) var state: SidebarState
-  /// Today folders as Chrome tab groups.
   private(set) var groups: TabGroupSync!
-  /// A Today folder's New Tab in Folder: the next tab the command bar opens goes into it.
   private var newTabFolder: UUID?
   private var loadingEntry: SidebarEntry?
   private var peeking = false
   private var peekEndWork: DispatchWorkItem?
-  /// ⌃Tab through recently used tabs (`TabSwitcher.swift`), and the pictures of pages its cards show.
   private(set) lazy var tabSwitcher = makeTabSwitcher()
   private let tabPictures = TabPictures()
-  /// The switcher is switching itself (so `select` doesn't take that for the user going elsewhere).
+  /// Set while the switcher itself switches, so `select` doesn't treat it as the user going elsewhere.
   private var switcherChoosing = false
-  /// Page zoom: the host each tab was last settled for, by tab id, and the hosts zoomed in this private window
-  /// (nothing a private window does goes to Settings.json).
+  /// Page zoom: the host each tab was last settled for, by tab id, and the hosts zoomed in this private window (nothing
+  /// a private window does goes to Settings.json).
   private var zoomHosts: [Int32: String] = [:]
   private var privateZoomed: Set<String> = []
   private var applyingZoom = false
@@ -58,7 +53,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     [weak self] _ in self?.layout()
   }
   private static let fullScreenRowCenter: CGFloat = 24
-  // Near the window's edge only, as Arc (Crest's 14 pt strip opened it reaching for the page's left side).
+  // Near the window's edge only: a wider strip opened it when reaching for the page's left side.
   private static let revealWidth: CGFloat = 5
   private static let outsideReach: CGFloat = 24
   private static let holdSlack: CGFloat = 24
@@ -78,20 +73,19 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   var activeEntry: SidebarEntry? { state.activeEntryID.flatMap(state.entry(id:)) }
 
   func owns(_ tab: RayCoreTab) -> Bool { state.entry(for: tab) != nil }
-  /// Where an extension's popup hangs: the sliders button in the sidebar's address field, or the page address bar's.
   var extensionsAnchor: NSView { siteControlsInSidebar ? sidebar.siteButton : toolbar.siteButton }
 
   var activeTab: RayCoreTab? { activeEntry.flatMap { $0.isLive ? $0.tab : nil } }
 
   var tabs: [RayCoreTab] { state.allEntries.compactMap { $0.isLive ? $0.tab : nil } }
 
-  /// The normal profile behind this window: itself, or for a private window the profile it's the private side of.
+  /// The normal profile: this window's own, or the one a private window is the off-the-record side of.
   let mainProfile: RayCoreProfile
   var isPrivate: Bool { profile.offTheRecord }
-  /// What ⇧⌘T walks back through: the normal window's list outlives the window; a private window's is its own.
+  /// What ⇧⌘T walks back through. The normal window's list outlives the window; a private window has its own.
   let closedTabs: ClosedTabs
-  /// Tabs the user is closing (⌘W, the row's close button, Clear), by entry: they're remembered once the engine has
-  /// removed them, with the key their history went to the engine's tab restore service under.
+  /// Tabs the user is closing (⌘W, the row's close button, Clear), by entry: remembered once the engine has removed
+  /// them, with the key their history went to the engine's tab restore service under.
   private var userClosing: [UUID: (key: String?, favicon: NSImage?, batch: UUID?)] = [:]
 
   init(profile: RayCoreProfile, mainProfile: RayCoreProfile, store: SidebarStore) {
@@ -162,7 +156,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     window.titleVisibility = .hidden
     window.title = isPrivate ? "Ray — Private" : "Ray"
     if isPrivate {
-      // Private windows are always dark and purple-tinted, with a Private badge, as Arc and Chrome mark theirs.
+      // Private windows are always dark and purple-tinted, with a Private badge.
       window.appearance = NSAppearance(named: .darkAqua)
       sidebar.isPrivate = true
       floating.isPrivate = true
@@ -181,7 +175,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   @objc private func hostResized() { layout() }
 
   @objc private func fullScreenChanged() {
-    // Leaving the window's full screen by hand (the green button, ⌃⌘F) takes the page out of its full screen too.
     if !isFullScreen, let tab = pageFullscreenTab {
       fullScreenForPage = false
       tab.exitFullscreen()
@@ -207,8 +200,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     let peek = peekSpring.value
 
     if peeking || peek > 0.001 {
-      // A peeking sidebar being docked (⌘S) stays where it is: its card flattens against the window's edge while the
-      // page makes room beside it.
+      // A peeking sidebar being docked (⌘S) stays where it is: its card flattens against the window's edge while the page
+      // makes room.
       let flat = dockingFromPeek ? min(max(shown, 0), 1) : 0
       let inset = (Self.peekInset * (1 - flat)).rounded()
       floating.flatten = flat
@@ -231,8 +224,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     layoutDropEdge()
     let edge = isFullScreen ? margin * shown : margin
     let cardX = max(edge, width * shown)
-    // Whole points only: Chrome's content layer follows the page by CALayer autoresizing, which rounds each
-    // step to a point, so fractional sizes made the page creep a little further on every ⌘S.
+    // Whole points only: Chrome's content layer follows the page by CALayer autoresizing, which rounds each step to a
+    // point, so fractional sizes made the page creep a little further on every ⌘S.
     let left = cardX.rounded(), right = (bounds.width - edge).rounded()
     let bottom = edge.rounded()
     var top = (bounds.height - edge).rounded()
@@ -241,11 +234,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     sidebar.showsSiteButton = !toolbarShown
     toolbar.showsFullAddress = fullAddressShown
     toolbar.showsLoadingWash = RaySettings.shared[.loadingProgress]
-    // One load indicator: the page's own line only when the address bar above it is off, and neither when Settings
-    // turns progress off.
+    // One load indicator: the page's own line only when the address bar above it is off, and neither when progress is off.
     pages.showsProgress = !toolbarShown && RaySettings.shared[.loadingProgress]
     if toolbarShown {
-      // The address bar sits above the card, at the window's top edge, across the card's width.
       let height = PageToolbarView.height
       toolbar.frame = NSRect(x: left, y: bounds.height - height, width: max(0, right - left), height: height)
       toolbar.navigation = 1 - shown
@@ -284,13 +275,10 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Page full screen
 
-  /// The tab whose page asked for full screen (a video's button, YouTube's F): while it's the one shown it fills the
-  /// window with nothing of Ray's around it (Chrome's and Ardia's), and the window goes full screen if it wasn't,
-  /// coming back out when the page leaves it. Escape, a tab switch or leaving the window's full screen end it.
+  /// The tab whose page asked for full screen (a video's button, YouTube's F): while it's shown it fills the window with
+  /// nothing of Ray's around it, and the window goes full screen if it wasn't, coming back out when the page leaves it.
   private(set) var pageFullscreenTab: RayCoreTab?
-  /// Ray took the window full screen for the page, so it takes it out again.
   private var fullScreenForPage = false
-  /// For the state log: what happened, in order (entered, left, windowIn, windowOut).
   private var pageFullscreenSteps: [String] = []
 
   private var pageFillsWindow: Bool { pageFullscreenTab != nil && pageFullscreenTab === activeTab }
@@ -325,7 +313,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("pageFullscreen")
   }
 
-  /// Escape leaves a page's full screen before the page sees the key, as Chrome's does.
   func exitPageFullscreen(on event: NSEvent) -> Bool {
     guard event.type == .keyDown, event.keyCode == 53, let tab = pageFullscreenTab else { return false }
     tab.exitFullscreen()
@@ -368,7 +355,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       sizeDownloadsList()
     }
     if newlyWaiting {
-      // A held download needs an answer: open the list where it can be given.
       showDownloads()
     } else if let started = items.first, started.active, !downloadsOpen, started.received == 0,
               notedDownload != started.id {
@@ -379,7 +365,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("downloads")
   }
 
-  /// The download the bottom-left note follows: its progress while it runs, then "Downloaded".
   private var notedDownload: String?
   private static let byteCount: ByteCountFormatter = {
     let formatter = ByteCountFormatter()
@@ -387,7 +372,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return formatter
   }()
 
-  /// Bottom left, next to the sidebar's downloads button.
   private func downloadNote(_ item: DownloadsController.Item) -> Note {
     let show = NoteAction("Show") { [weak self] in self?.showDownloads() }
     if item.state == "finished" {
@@ -434,7 +418,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("downloads")
   }
 
-  /// The downloads list scrolls inside the sheet's fixed body.
   private func downloadsScroll(_ list: DownloadsListView, in sheet: LibrarySheetView) -> NSView {
     let scroll = NSScrollView(frame: NSRect(origin: .zero, size: sheet.bodySize))
     scroll.drawsBackground = false
@@ -448,7 +431,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return scroll
   }
 
-  /// The list as tall as its rows, at the top of its scroll view.
   private func sizeDownloadsList() {
     guard let list = downloadsList, let sheet = librarySheet else { return }
     let height = list.fittingSize.height
@@ -460,14 +442,12 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   var libraryOpen: Bool { librarySheet != nil }
 
-  /// The open sheet (nil: closed).
   private var librarySheet: LibrarySheetView? { sidebar.librarySheet }
   private var libraryMonitor: Any?
-  /// The tab the Library opened on last: the button opens there again (Downloads while a file comes in).
   private(set) var libraryTab: LibrarySheetView.Tab = .downloads
 
-  /// The sheet, made and risen if it isn't open. Panels close (the sheet takes the sidebar's bottom); a hidden
-  /// sidebar peeks and stays out.
+  /// The sheet, made and risen if it isn't open. Panels close (the sheet takes the sidebar's bottom); a hidden sidebar
+  /// peeks and stays out.
   private func openLibrarySheet() -> LibrarySheetView {
     if let sheet = librarySheet { return sheet }
     panels.close()
@@ -483,7 +463,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     sidebar.librarySheet = sheet
     sheet.layoutSubtreeIfNeeded()
     (sidebar.downloadsAnchor as? HoverIconButton)?.isHeld = true
-    // A click outside the sidebar (the page) or Escape outside a text field closes it.
     libraryMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .keyDown]) { [weak self] event in
       guard let self, event.window === self.window, let sheet = self.librarySheet else { return event }
       if event.type == .keyDown {
@@ -503,7 +482,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return sheet
   }
 
-  /// Sinks back into the footer.
   func closeLibrary() {
     guard let sheet = librarySheet else { return }
     if let libraryMonitor { NSEvent.removeMonitor(libraryMonitor) }
@@ -517,13 +495,13 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if let tab = activeTab, window.firstResponder === window || window.firstResponder == nil { focusPage(tab) }
     logState("downloads")
     logState("bookmarks")
-    // A peeking sidebar stays out while the pointer is on it (closing the Library from its own button closed the
-    // sidebar too, the owner 2026-12-01); away from it, it goes as any peek does.
+    // A peeking sidebar stays out while the pointer is on it (closing from the Library's own button closed it too); away
+    // from it, it goes as any peek does.
     if state.sidebarHidden, peeking, !pointerHoldsPeek { schedulePeekEnd() }
   }
 
-  /// The footer's Library button: closes it when open, else opens Downloads while a file comes in or one waits for
-  /// an answer, else the tab it was on last.
+  /// The footer's Library button: closes it when open, else opens Downloads while a file comes in or one waits for an
+  /// answer, else the tab it was on last.
   func toggleLibrary() {
     if librarySheet != nil { return closeLibrary() }
     if downloads.items.contains(where: { $0.active || $0.waiting }) || libraryTab == .downloads {
@@ -533,7 +511,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     }
   }
 
-  /// For tests: the open Library's other tab, as a click on it.
   func chooseLibraryTab(_ tab: LibrarySheetView.Tab) -> Bool {
     guard let sheet = librarySheet else { return false }
     sheet.choose(tab)
@@ -553,17 +530,13 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Bookmarks
 
-  /// The bookmarks panel above the sidebar's bookmark button, over the sidebar as the downloads list is
-  /// (`BookmarksPanel.swift`); a peeking sidebar stays out while it's open.
+  /// The bookmarks panel above the sidebar's bookmark button; a peeking sidebar stays out while it's open.
   private(set) var bookmarksList: BookmarksPanelView?
   var bookmarksOpen: Bool { librarySheet?.tab == .bookmarks && bookmarksList != nil }
-  /// For the state log: what the panel and the menu last opened, and how many tabs Open All last asked about.
   private var lastBookmarkOpened: [String: Any]?
   private var openAllAsked: Int?
-  /// Open All's question while it's up (tests answer it).
   private(set) weak var openAllQuestion: PanelQuestion?
 
-  /// Opens the panel (or, already open, keeps it); `reveal` shows that bookmark, `rename` starts its name field.
   func showBookmarks(reveal id: String? = nil, rename: Bool = false) {
     Bookmarks.shared.start()
     if let list = bookmarksList, bookmarksOpen {
@@ -614,7 +587,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     bookmarksList = list
     libraryTab = .bookmarks
     sheet.show(.bookmarks, content: list)
-    // Typing searches at once; Escape clears it, then closes (the panel's own keys, not Panels').
     window.makeFirstResponder(list.field)
     if let id { list.reveal(id, rename: rename) }
     logState("bookmarks")
@@ -624,10 +596,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   func toggleBookmarks() { bookmarksOpen ? closeBookmarks() : showBookmarks() }
 
-  /// For tests: a click on the sidebar's bookmark button.
   func pressBookmarksButton() -> Bool {
     guard let button = sidebar.bookmarksAnchor as? NSButton, !button.isHiddenOrHasHiddenAncestor else { return false }
-    // The Library button, then its Bookmarks tab (or, open on Bookmarks, closed as the old button did).
     if bookmarksOpen {
       button.performClick(nil)
     } else {
@@ -636,14 +606,13 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return true
   }
 
-  /// The active tab's address, when it's one a bookmark can keep (http(s), chrome:, about:).
   var bookmarkableURL: String? {
     guard let url = activeEntry?.currentURL, !url.isEmpty, Self.isPinnable(url) else { return nil }
     return url
   }
 
   /// Bookmarks › Bookmark This Tab…: at the end of the bookmarks bar, its name ready to type, in the panel; a page
-  /// already bookmarked is shown there instead (Chrome's star opens its bookmark).
+  /// already bookmarked is shown there instead.
   func bookmarkTab() {
     guard let url = bookmarkableURL, let entry = activeEntry else { return }
     Bookmarks.shared.start()
@@ -652,7 +621,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     Bookmarks.shared.add(url: url, title: title) { [weak self] id in self?.showBookmarks(reveal: id, rename: true) }
   }
 
-  /// Bookmarks › Bookmark All Tabs…: Today's tabs into a new folder at the end of the bar, its name ready to type.
   func bookmarkAllTabs() {
     let links = state.today.filter { !$0.isFolder && Self.isPinnable($0.currentURL) }
       .map { (url: $0.currentURL, title: $0.displayTitle) }
@@ -661,7 +629,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     Bookmarks.shared.addFolder("Saved Tabs", links: links) { [weak self] id in self?.showBookmarks(reveal: id, rename: true) }
   }
 
-  /// A bookmark in a new Today tab (`foreground`: switched to). Only addresses Ray opens anyway (never javascript:).
   func openBookmark(_ url: String, foreground: Bool) {
     guard Self.isPinnable(url) else { return }
     lastBookmarkOpened = ["url": url, "foreground": foreground]
@@ -669,10 +636,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     _ = openToday(url, after: nil, foreground: foreground)
   }
 
-  /// Chrome asks before opening more than this many at once (`bookmarks::kNumBookmarkUrlsBeforePrompting`).
   static let openAllWithoutAsking = 15
 
-  /// Open All: a folder's pages (folders inside too) as new Today tabs, the first one shown; over 15 asks first.
   func openBookmarks(_ folder: Bookmark, confirmed: Bool = false) {
     let links = folder.links.filter(\.opens).compactMap(\.url)
     guard !links.isEmpty else { return }
@@ -701,9 +666,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if let first = entries.first { select(first) }
   }
 
-  /// Add to Pinned: the bookmark, or the folder with what's in it (closed), at the end of Pinned, asleep until
-  /// opened. A page already pinned or a favorite isn't added twice (one open in Today is: pinning keeps it); only pages
-  /// Ray opens. The bookmarks stay.
+  /// Add to Pinned: the bookmark, or the folder with what's in it (closed), at the end of Pinned, asleep until opened. A page
+  /// already pinned or a favorite isn't added twice (one open in Today is); only pages Ray opens. The bookmarks stay.
   func pinBookmark(_ node: Bookmark) {
     guard !isPrivate else { return }
     var known = Set((state.favorites + state.pinned).filter { !$0.isFolder }.map { $0.pinnedURL ?? $0.url })
@@ -721,7 +685,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       added.append(folder)
       let before = added.count
       node.children.forEach { add($0, in: folder.id) }
-      // Nothing new inside: no empty folder.
       if added.count == before { added.removeLast() }
     }
     add(node, in: nil)
@@ -750,8 +713,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Test snapshots
 
-  /// For tests: the sidebar drawn from its layers (folder icons are layer-only) into `<path>-light.png` and
-  /// `<path>-dark.png` at 2×, to look at rows, folders and Change Icon's panel.
   func snapshotSidebar(to path: String) -> Bool {
     for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
       let old = sidebar.appearance
@@ -761,7 +722,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       sidebar.displayIfNeeded()
       CATransaction.flush()
       guard let layer = sidebar.layer else { return false }
-      // Change Icon's panel reaches past the sidebar: wide enough for it.
       let pickerFrame = iconPicker.map { sidebar.convert($0.bounds, from: $0) }
       let size = NSSize(width: max(sidebar.bounds.width, (pickerFrame?.maxX ?? 0) + 8), height: sidebar.bounds.height)
       guard let context = CGContext(data: nil, width: Int(size.width * 2), height: Int(size.height * 2), bitsPerComponent: 8,
@@ -795,8 +755,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return true
   }
 
-  /// For tests: draws the page toolbar into a PNG (light appearance), to look at its design.
-  /// For tests: whether `url` fits the page bar's address field without being cut short (nil: no page bar).
   func toolbarAddressFits(_ url: String) -> Bool? {
     toolbarShown ? toolbar.addressFits(url) : nil
   }
@@ -810,7 +768,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return view.writePNG(to: path)
   }
 
-  /// For tests: draws the open command bar's panel into a PNG (light appearance, on a grey page), to look at its design.
   func snapshotCommandBar(to path: String) -> Bool {
     guard let bar = commandBar else { return false }
     let old = bar.appearance
@@ -831,9 +788,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return (try? png.write(to: URL(fileURLWithPath: path))) != nil
   }
 
-  /// For tests: a burst of the page toolbar's address field, `count` PNGs `interval` seconds apart into `folder`
-  /// (`field-00.png`, …), in the dark appearance (Dia's recordings are dark), to compare the loading sweep's motion
-  /// frame by frame. Hidden test windows can't be screen recorded; this draws the layers' presentation instead.
   func snapshotAddressBurst(to folder: String, count: Int, interval: TimeInterval) -> Bool {
     guard toolbarShown, count > 0 else { return false }
     try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
@@ -853,7 +807,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return true
   }
 
-  /// For tests: draws the open downloads list into a PNG, to look at its design.
   func snapshotDownloads(to path: String) -> Bool {
     guard let panel = downloadsList else { return false }
     for (name, appearance, view) in [("light", NSAppearance.Name.aqua, panel as NSView), ("dark", .darkAqua, panel),
@@ -878,23 +831,20 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return true
   }
 
-  /// For tests: Keep or Discard through the open list's buttons.
   func pressDownload(_ id: String, keep: Bool) -> Bool {
     downloadsList?.row(for: id)?.press(keep: keep) ?? false
   }
 
-  /// For tests: the pointer over a point of the window, as the sidebar's tracking areas would see it.
   func hoverSidebar(at point: NSPoint) { sidebar.debugHover(at: point) }
 
-  /// For tests: Done in the open folder rename.
   func pressRenameDone() -> Bool { sidebar.debugPressRenameDone() }
 
   // MARK: Arc import
 
   private var arcPrompt: (alert: NSAlert, data: ArcImport)?
 
-  /// File › Import from Arc…: Arc's favorites, and its pinned tabs and folders (one folder per space when there are
-  /// several, until Ray has Spaces). Asks first; tabs come in closed and open when clicked.
+  /// File › Import from Arc…: Arc's favorites, and its pinned tabs and folders. Asks first; tabs come in closed and open when
+  /// clicked.
   func importFromArc() {
     guard arcPrompt == nil else { return }
     let alert = NSAlert()
@@ -927,7 +877,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     addImported(favorites: arc.favorites, pinned: pinned, today: [], event: "arcImport")
   }
 
-  /// For tests: the import question on screen, and answering it.
   var arcImportShown: [String: Any]? {
     arcPrompt.map { ["favorites": $0.data.counts.favorites, "tabs": $0.data.counts.tabs, "folders": $0.data.counts.folders] }
   }
@@ -940,19 +889,17 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Browser import
 
-  /// The last import into this window (ImportSession), for the test state log: its events so far, then the summary.
   private var importLog: [String: Any]?
 
-  /// Adds imported sidebar items (File › Import from Arc…, ImportSession): favorites, pinned tabs and folders, and
-  /// Today's tabs, all closed until clicked. Nothing already in the sidebar comes in twice, and a folder with nothing
-  /// new inside is left out. Returns how many tabs of each kind came in, and how many were already there (folders not
-  /// counted).
+  /// Adds imported sidebar items: favorites, pinned tabs and folders, and Today's tabs, all closed until clicked.
+  /// Nothing already in the sidebar comes in twice, and a folder with nothing new inside is left out. Returns how many
+  /// tabs of each kind came in, and how many were already there (folders not counted).
   @discardableResult
   func addImported(
     favorites: [ArcImport.Node], pinned: [ArcImport.Node], today: [ArcImport.Node], spaces imported: [ImportedSpace] = [],
     profile directory: String? = nil, event: String = "import"
   ) -> SidebarImportCounts {
-    // Another profile's import (owner's pick 4A) knows only that profile's favorites and Spaces.
+    // Another profile's import knows only that profile's favorites and Spaces.
     let other = directory != nil && !isPrivate
     var known = Set((other ? state.favorites(profile: directory) + state.spaces(on: directory).flatMap { $0.pinned + $0.today }
                      : state.allEntries).filter { !$0.isFolder }.map { $0.pinnedURL ?? $0.url })
@@ -965,7 +912,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
         }
       }
     }
-    // The other browser's own name for a tab (Arc's Rename) stays its name here; the page's title stays its title.
+    // The other browser's own name for a tab stays its name here; the page's title stays its title.
     func entry(_ kind: SidebarEntry.Kind, _ url: String, _ title: String, _ name: String?) -> SidebarEntry {
       let entry = SidebarEntry(kind: kind, url: url, title: title)
       entry.customTitle = name.flatMap(SidebarEntry.name(from:)).flatMap { $0 == title ? nil : $0 }
@@ -996,7 +943,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
           added.append(folder)
           let before = added.count
           add(children, in: folder.id)
-          // Nothing new inside (all already in Ray): leave the folder out.
           if added.count == before { added.removeLast() }
         }
       }
@@ -1011,8 +957,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       }
     }
     if !other { addToday(today, to: state.current) }
-    // Each of the other browser's Spaces a Space here: the one of that name if there is one, else a new one (a
-    // private window has none, so its Spaces' tabs join its lists).
+    // Each of the other browser's Spaces a Space here: the one of that name if there is one, else a new one (a private
+    // window has none, so its Spaces' tabs join its lists).
     for space in imported {
       let target: Space
       if isPrivate {
@@ -1032,8 +978,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       // Each Space keeps its own pins: a page pinned in two of the other browser's Spaces is pinned in both here.
       known = Set((state.allFavorites + target.pinned + target.today).filter { !$0.isFolder }.map { $0.pinnedURL ?? $0.url })
       if target.icon == nil { target.icon = space.rayIcon }
-      // Arc's theme as Ray's Window colour (its first gradient colour, else its mid tone). The accent stays the
-      // profile colour, so the colour picked in the welcome after an import still shows; Edit Space… sets one.
+      // Arc's theme as Ray's Window colour (its first gradient colour, else its mid tone). The accent stays the profile
+      // colour, so the colour picked in the welcome after an import still shows.
       if target.color == nil,
          let hex = space.colors.lazy.compactMap(Space.validHex).first ?? space.color.flatMap(Space.validHex) {
         target.color = hex
@@ -1052,7 +998,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return counts
   }
 
-  /// ImportSession reports each event and the final summary here, for the state log only.
   func noteImport(event: ImportEvent? = nil, summary: ImportSummary? = nil) {
     var log = importLog ?? [:]
     if event != nil, log["done"] as? Bool == true { log = [:] }
@@ -1079,8 +1024,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   private(set) var onboarding: OnboardingView?
 
-  /// The first run's welcome, or File › Import from Browser…: an overlay over the whole window, above everything the
-  /// window shows (it lives in the host view, over the root). Panels close first; focus comes back to the page after.
+  /// The first run's welcome, or File › Import from Browser…: an overlay over the whole window, in the host view over
+  /// the root. Panels close first; focus comes back to the page after.
   func showOnboarding(_ mode: OnboardingMode) {
     guard onboarding == nil, !isPrivate else { return }
     closeCommandBar(focus: false)
@@ -1103,8 +1048,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("onboarding")
   }
 
-  /// For tests: the window with the onboarding over it, as PNGs (light and dark). Chrome's pages don't draw into a
-  /// snapshot, so the page card is empty in them.
   func snapshotOnboarding(to path: String) -> Bool {
     guard onboarding != nil else { return false }
     let view = coreWindow.hostView
@@ -1140,17 +1083,14 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Password prompts
 
-  /// "Save password?" and "Update password?" (`PasswordPrompt.swift`), one per tab, shown over its own tab.
   private(set) lazy var passwords: PasswordPrompts = {
     let prompts = PasswordPrompts(controller: self)
     prompts.onChange = { [weak self] in self?.logState("passwordPrompt") }
     return prompts
   }()
 
-  /// The page card's frame in the root view, for prompts that hang from its corners.
   var pageFrame: NSRect { pages.frame }
 
-  /// The last fill dropdown Chrome showed (its own popup), for tests: how many rows of which kinds, never their text.
   private var autofillSuggestions: [String: Any]?
 
   func window(_ window: RayCoreWindow, passwordPrompt prompt: [String: Any], for tab: RayCoreTab) {
@@ -1159,7 +1099,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Autofill prompts
 
-  /// "Save address?", "Update address?" and "Save card?" (`AutofillPrompt.swift`), one per tab, over its own tab.
   private(set) lazy var autofill: AutofillPrompts = {
     let prompts = AutofillPrompts(controller: self)
     prompts.onChange = { [weak self] in self?.logState("autofillPrompt") }
@@ -1170,7 +1109,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     autofill.add(prompt, tab: tab)
   }
 
-  /// After a prompt is answered (its panel closing), the active tab's other one, if it has one waiting.
   func showPagePrompts() {
     DispatchQueue.main.async { [weak self] in
       self?.passwords.update()
@@ -1185,28 +1123,24 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Page prompts
 
-  /// "Open “App”?" and "Page not responding" (`PagePrompts.swift`), one at a time over their own tab.
   private(set) lazy var pageQuestions: PageQuestions = {
     let questions = PageQuestions(controller: self)
     questions.onChange = { [weak self] in self?.logState("pageQuestion") }
     return questions
   }()
 
-  /// "Pop-up blocked" notes (`PagePrompts.swift`).
   private(set) lazy var popups: BlockedPopups = {
     let popups = BlockedPopups(controller: self)
     popups.onChange = { [weak self] in self?.logState("blockedPopups") }
     return popups
   }()
 
-  /// The crashed page's view (`CrashedPage.swift`).
   private(set) lazy var crashedPages: CrashedPages = {
     let pages = CrashedPages(controller: self)
     pages.onChange = { [weak self] in self?.logState("crashedPage") }
     return pages
   }()
 
-  /// The crashed page's view goes right over the page card, under the toolbar, panels and notes.
   func placeCrashedPage(_ view: CrashedPageView) {
     if view.superview !== root { root.addSubview(view, positioned: .above, relativeTo: pages) }
     view.frame = pages.frame
@@ -1229,33 +1163,28 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     crashedPages.rendererGone(tab, status: status, code: Int(code))
   }
 
-  /// Quitting (or closing the last private window) would cancel downloads: Ray asks first (`CloseWarnings`).
   func window(_ window: RayCoreWindow, confirmCloseWithDownloads count: Int32, completion: @escaping (Bool) -> Void) {
     CloseWarnings.confirmDownloads(Int(count), quitting: AppController.shared.quitting, on: self, then: completion)
   }
 
   // MARK: Screen sharing
 
-  /// Ray's screen-sharing picker (`SharePicker.swift`), over the tab that asked.
   private(set) lazy var sharePicker: SharePicker = {
     let picker = SharePicker(controller: self)
     picker.onChange = { [weak self] in self?.logState("screenShare") }
     return picker
   }()
 
-  /// The note, the shared page's ring and the rows' marks while a share runs (`ScreenShare.swift`).
   private(set) lazy var shareIndicators: ShareIndicators = {
     let indicators = ShareIndicators(controller: self)
     indicators.onChange = { [weak self] in self?.logState("screenShare") }
     return indicators
   }()
 
-  /// The engine says whether a tab captures a tab, a window or a screen (`screen`); camera and microphone too.
   func tab(_ tab: RayCoreTab, didChangeMediaAccess access: [String: NSNumber]) {
     ScreenShares.shared.accessChanged(tab, screen: access["screen"]?.boolValue == true)
   }
 
-  /// The ring goes right over the page card (above a crashed page's view), under the toolbar, panels and notes.
   func placeSharedPageRing(_ ring: SharedPageRing) {
     if ring.superview !== root { root.addSubview(ring, positioned: .above, relativeTo: crashedPages.view?.superview === root ? crashedPages.view : pages) }
     ring.frame = pages.frame
@@ -1263,17 +1192,14 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     ring.needsLayout = true
   }
 
-  /// The ⌃Tab switcher's picture of a tab, for the picker's cards.
   func tabPicture(of entry: SidebarEntry) -> CGImage? { tabPictures.picture(of: entry) }
 
   func refreshRow(_ entry: SidebarEntry) { sidebar.refresh(entry) }
 
-  /// For tests: a click on the share mark of an entry's row; false when the row shows none.
   func pressShareMark(of id: UUID) -> Bool { sidebar.pressShareMark(of: id) }
 
   // MARK: Panels
 
-  /// This window's panel over the page (`Panels.swift`): one at a time, from a button.
   private(set) lazy var panels: Panels = {
     let panels = Panels(host: root) { [weak self] in self?.floating }
     panels.onChange = { [weak self] in
@@ -1295,8 +1221,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return panels
   }()
 
-  /// Where a question drops from (an install prompt, a warning): the page's top centre, under the address bar, as a
-  /// sheet would.
+  /// Where a question drops from (an install prompt, a warning): the page's top centre, under the address bar.
   var questionAnchor: PanelAnchor {
     PanelAnchor(rect: { [weak self] in
       guard let self else { return .zero }
@@ -1306,7 +1231,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Notes
 
-  /// This window's notes over the page (`Notes.swift`): `notes.show(Note(…))` from any feature.
   private(set) lazy var notes: Notes = {
     let notes = Notes(host: root)
     notes.onChange = { [weak self] in
@@ -1316,7 +1240,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return notes
   }()
 
-  /// Six spots on the page card; the top-right one keeps below the find bar while that's open.
   private func layoutNotes() {
     let clearance = findBar.map { $0.frame.height + 12 - Notes.inset + 8 } ?? 0
     notes.layout(in: pages.frame, topTrailingClearance: max(0, clearance))
@@ -1326,8 +1249,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Link preview
 
-  /// The address of the link under the pointer, at the page's bottom left (`LinkPreview.swift`), over a download's
-  /// note in that corner rather than under it.
+  /// The link under the pointer, at the page's bottom left, over a download's note in that corner rather than under it.
   private(set) lazy var linkPreview: LinkPreview = {
     let preview = LinkPreview(host: root, below: { [weak self] in self?.floating }) { [weak self] trailing in
       self?.notes.settledFrame(at: trailing ? .bottomTrailing : .bottomLeading)
@@ -1343,7 +1265,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Swipe indicator
 
-  /// The back/forward swipe's chip over the page (`SwipeIndicator.swift`), fed by Chrome's swiper.
   private(set) lazy var swipeIndicator: SwipeIndicator = {
     let indicator = SwipeIndicator(host: root) { [weak self] in self?.floating }
     indicator.onChange = { [weak self] in self?.logState("swipeIndicator") }
@@ -1352,7 +1273,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   }()
 
   #if RAY_TEST_HOOKS
-  /// The active tab's page view, where Chrome's swiper puts its overlay.
   var activePageView: NSView? { activeTab?.view }
   #endif
 
@@ -1404,8 +1324,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   private var siteControls: SiteControlsView?
   private var siteControlsPanel: PanelHandle?
-  /// Where popovers from the panel's actions (share, an extension's popup) hang once the panel has gone: the
-  /// panel's top right, under the sliders button.
+  /// Where popovers from the panel's actions (share, an extension's popup) hang once the panel has gone: the panel's
+  /// top right, under the sliders button.
   private let siteAnchor = NSView()
 
   func toggleSiteControls() {
@@ -1437,8 +1357,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if siteAnchor.superview !== root { root.addSubview(siteAnchor) }
     siteControls = panel
     layoutSiteControls()
-    // Under the sliders button: the page address bar's right end, or the sidebar's address field (the panel opens to
-    // its right, over the page); with neither on screen, the page's top right.
+    // Under the sliders button: the page address bar's right end, or the sidebar's address field; with neither on
+    // screen, the page's top right.
     let inSidebar = siteControlsInSidebar
     let button: HoverIconButton = inSidebar ? sidebar.siteButton : toolbar.siteButton
     let anchor = PanelAnchor(rect: { [weak self] in self?.siteControlsAnchor ?? .zero }, below: true,
@@ -1468,7 +1388,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     siteControlsPanel?.close()
   }
 
-  /// Site controls hang from the sidebar's address field: the page address bar is off and the sidebar is out.
   private var siteControlsInSidebar: Bool {
     !toolbarShown && sidebar.showsAddress && (!state.sidebarHidden || peeking) && !sidebar.siteButton.isHidden
   }
@@ -1485,7 +1404,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return NSRect(x: right - 28, y: top, width: 28, height: 1)
   }
 
-  /// Where things the panel opens hang (share's menu, an extension's popup) once it has gone; panels follow too.
   private func layoutSiteControls() {
     let anchor = siteControlsAnchor
     siteAnchor.frame = NSRect(x: anchor.minX, y: anchor.minY - Panels.gap - 1, width: anchor.width, height: 1)
@@ -1506,12 +1424,10 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     case .addExtension: openToday("https://chromewebstore.google.com/category/extensions", after: nil, foreground: true)
     case .runExtension(let id): extensions.run(id, on: tab, anchor: siteAnchor)
     case .siteSettings:
-      // Settings › Privacy (Chrome's site details page stands for it), at this site; a private window's sites aren't there.
       SettingsWindowController.shared.show(pane: SettingPane.privacy.rawValue)
       if let origin, !isPrivate { (SettingsPanes.content(for: .privacy) as? PrivacyPaneContent)?.reveal(origin) }
     case .developerTools: toggleDevTools()
     case .clearData:
-      // Already confirmed on the panel's own page (SiteControlsView.confirmClearData).
       guard let origin, URLComponents(string: origin)?.host != nil else { return }
       EngineCalls.call("ac_site_data_clear", profile: profile, args: ["origin": origin, "offTheRecord": isPrivate]) { [weak self, weak tab] _ in
         tab?.userReload()
@@ -1520,7 +1436,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     }
   }
 
-  /// For tests: presses one of the panel's tiles, or sets a permission through it.
   func siteControlsCommand(_ words: [String]) -> Bool {
     guard let panel = siteControls else { return false }
     switch words.first {
@@ -1535,7 +1450,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     }
   }
 
-  /// For tests: draws the open panel into PNGs (light and dark), to look at its design.
   func snapshotSiteControls(to path: String) -> Bool {
     guard let panel = siteControls else { return false }
     for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
@@ -1568,7 +1482,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     _ = downloads
     window.center()
     if background {
-      // Test instances never go full screen: it would take over a Space in front of the user.
       coreWindow.showInactive()
     } else {
       window.makeKeyAndOrderFront(nil)
@@ -1582,7 +1495,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     layout()
   }
 
-  /// `fresh`: Settings › When Ray quits › Start fresh, so a new tab (or the start page) rather than a pinned one.
   func restore(startURL: String?, fresh: Bool = false) {
     // A Space on a profile of its own: its tabs open once the engine has that profile.
     if !isPrivate, let directory = state.current.profile, spaceProfiles[directory] == nil {
@@ -1634,8 +1546,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       if !peeking { beginPeek() }
     } else if peeking, peekForced {
       peekForced = false
-      // An empty Space held the sidebar out; now a tab shows, the pointer decides as it does for any peek (it stays
-      // while the pointer is on it).
+      // An empty Space held the sidebar out; now a tab shows, the pointer decides as for any peek.
       if TestEnvironment.isTestBuild, let point = testPointer { pointer(at: point, appActive: true) } else {
         pointerMoved(screenPoint: NSEvent.mouseLocation)
       }
@@ -1645,9 +1556,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   }
 
   private var peekForced = false
-  /// Test builds: where `pointer` last put the pointer (window coordinates), since a hidden instance has none.
   private var testPointer: NSPoint?
-  /// The pointer is where a peeking sidebar stays out.
   private var pointerHoldsPeek: Bool {
     let point: NSPoint
     if TestEnvironment.isTestBuild {
@@ -1672,7 +1581,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if !isPrivate { NotificationCenter.default.post(name: Self.spacesDidChange, object: self) }
   }
 
-  /// Posted after the normal window's sidebar changed (Settings › Spaces and the data panes' profile chooser follow).
   static let spacesDidChange = Notification.Name("RaySpacesDidChange")
 
   @discardableResult
@@ -1687,8 +1595,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   private func insertToday(_ entry: SidebarEntry, after opener: SidebarEntry?, in chosen: Space? = nil) {
     // A tab a page opened goes into its opener's Space (a tab left playing in another Space can open one there).
     let space = chosen ?? opener.flatMap(state.space(of:)) ?? state.current
-    // A tab opened from a tab in a Today folder joins that folder, as Chrome's tab groups do. New Tab in Folder's tab
-    // joins its folder.
+    // A tab opened from a tab in a Today folder joins that folder, as Chrome's tab groups do (so does New Tab in Folder's).
     if let opener, opener.kind == .today, let parent = opener.parentID {
       entry.parentID = parent
     } else if opener == nil, let folder = newTabFolder.flatMap({ id in space.today.first { $0.isFolder && $0.id == id } }) {
@@ -1698,8 +1605,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       return
     }
     var opener = opener
-    // Settings › Open new tabs next to the active tab: one with no opener goes right after the active one (when
-    // that is in Today; otherwise at the top as usual). Not into its folder: past the folder's tabs instead.
+    // Settings › Open new tabs next to the active tab: one with no opener goes right after the active one (when that is
+    // in Today; otherwise at the top as usual). Not into its folder: past the folder's tabs instead.
     if opener == nil, RaySettings.shared[.newTabNextToActive], let active = activeEntry, active.kind == .today {
       opener = active.parentID.flatMap { id in space.today.filter { $0.parentID == id }.last } ?? active
     }
@@ -1726,13 +1633,14 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   }
 
   /// `fromEngine`: the engine already made it its active tab (its `didActivate`): it isn't told again. Two tabs opened
-  /// in front at once leave a stale activation of each in flight, and echoing them made the two flip forever.
+  /// in
+  /// front at once leave a stale activation of each in flight, and echoing them made the two flip forever.
   func select(_ entry: SidebarEntry, fromEngine: Bool = false) {
     if entry.isFolder {
       perform(.toggleFolder, on: entry)
       return
     }
-    // A tab in another Space (Switch to Tab, ⌃Tab, Recently Closed): its Space comes first, as Arc's.
+    // A tab in another Space (Switch to Tab, ⌃Tab, Recently Closed): its Space comes first.
     if let space = state.space(of: entry), space !== state.current {
       guard enterSpace(space, then: { [weak self, weak entry] in
         if let self, let entry { self.select(entry) }
@@ -1752,7 +1660,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if switched, findTab != nil, findTab !== tab { closeFind() }
     if switched { panels.tabSwitched() }
     if switched, let full = pageFullscreenTab, full !== tab { full.exitFullscreen() }
-    // A click on another tab while the bar is open (the sidebar takes clicks through it, as Arc's) closes it.
+    // A click on another tab while the bar is open (the sidebar takes clicks through it) closes it.
     if switched, commandBar != nil { closeCommandBar(focus: false) }
     if switched { iconPicker?.close() }
     // An extension's popup belongs to the tab it opened over.
@@ -1781,9 +1689,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     changed("activate")
   }
 
-  /// The tab to show when the active one closes: Back's "Close Tab and Go Back" target, else the tab used before it,
-  /// as Arc and Ardia do: never one asleep while one is awake, one opened behind and never shown only when nothing
-  /// else is open, and never one closing with it; the nearest neighbour breaks ties.
+  /// The tab to show when the active one closes: Back's "Close Tab and Go Back" target, else the tab used before it:
+  /// never one asleep while one is awake, one opened behind and never shown only when nothing else is open, and never
+  /// one closing with it; the nearest neighbour breaks ties.
   private func successor(closing entry: SidebarEntry) -> SidebarEntry? {
     let preferred = closingTo
     closingTo = nil
@@ -1805,13 +1713,12 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Closing
 
-  /// ⌘W: closes the active tab, or every selected tab (as Arc does); with no tab open, the window (as Chrome and Arc
-  /// do).
+  /// ⌘W: closes the active tab, or every selected tab; with no tab open, the window.
   func closeActive() {
     if sidebar.selection.count > 1 { return performOnSelection(.close) }
     guard let entry = activeEntry else {
-      // An empty Space while the window has others, or tabs it isn't showing: nothing to close (Circa's). Only a
-      // window with nothing left closes, as Chrome's does.
+      // An empty Space while the window has others, or tabs it isn't showing: nothing to close. Only a window with nothing
+      // left closes.
       if isPrivate || (state.spaces.count == 1 && state.shownEntries.isEmpty) { window.performClose(nil) }
       return
     }
@@ -1826,8 +1733,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Row actions
 
-  /// What a row's menu item (or its close button, or a test's `rowaction`) does to an entry. Changes to the sidebar's
-  /// organisation are one ⌘Z each (`SidebarUndo`).
+  /// What a row's menu item (or its close button) does to an entry. Changes to the sidebar's organisation are one ⌘Z each.
   func perform(_ action: SidebarRowAction, on entry: SidebarEntry) {
     guard let name = Self.undoName(action, entry) else { return performNow(action, on: entry) }
     sidebarUndo.edit(name, state: state) { performNow(action, on: entry) }
@@ -1978,7 +1884,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       move(entry, to: .pinned(end, parent: parent.parentID))
       return
     case .deleteFolder:
-      // As in Crest: the folder goes, what was inside moves up a level. A Today folder's group is taken apart.
+      // The folder goes, what was inside moves up a level. A Today folder's group is taken apart.
       guard entry.isFolder else { return }
       if state.isTodayFolder(entry) {
         groups.release(entry)
@@ -2124,8 +2030,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     perform(.backToPinned, on: entry)
   }
 
-  /// Clear Today (⇧⌘K), as Arc's: every Today tab but the one you're on and those playing sound; ⇧⌘T (or ⌘Z) brings
-  /// the whole clear back.
+  /// Clear Today (⇧⌘K): every Today tab but the one you're on and those playing sound; ⇧⌘T (or ⌘Z) brings the whole clear
+  /// back.
   func clearToday() {
     let batch = UUID()
     for entry in state.today where !entry.isFolder {
@@ -2141,7 +2047,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   }
 
   func cycleTab(by step: Int) {
-    // The Space on screen only (Arc's): ⇧⌘] never walks into another Space.
+    // The Space on screen only: ⇧⌘] never walks into another Space.
     let live = state.shownEntries.filter { $0.isLive && !$0.isFolder }
     guard !live.isEmpty else { return }
     let index = live.firstIndex { $0.id == state.activeEntryID } ?? 0
@@ -2149,7 +2055,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   }
 
   func selectTab(number: Int) {
-    // ⌘1–9 count the shown Space's favorites, pinned and Today (Arc's), never another Space's.
+    // ⌘1–9 count the shown Space's favorites, pinned and Today, never another Space's.
     let entries = state.shownEntries.filter { !$0.isFolder }
     guard !entries.isEmpty else { return }
     select(number >= 9 ? entries[entries.count - 1] : entries[min(number, entries.count) - 1])
@@ -2157,9 +2063,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Tab switcher
 
-  /// ⌃Tab and ⌃⇧Tab. With Settings › Switch tabs in recently used order on, Arc's switcher (`TabSwitcher`): the
-  /// recently used tabs as cards while Control is held, switching when it's let go. Off, it's the sidebar's order,
-  /// like ⇧⌘] and ⇧⌘[, with no switcher.
+  /// ⌃Tab and ⌃⇧Tab. With Settings › Switch tabs in recently used order on, the switcher (`TabSwitcher`): the recently used
+  /// tabs as cards while Control is held, switching when it's let go. Off, it's the sidebar's order, like ⇧⌘] and ⇧⌘[.
   func cycleTabWithControl(by step: Int) {
     guard RaySettings.shared[.recentTabCycling] else { return cycleTab(by: step) }
     if tabSwitcher.isOpen { return tabSwitcher.step(step, order: [], cards: 0, held: true) }
@@ -2173,10 +2078,10 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     tabSwitcher.step(step, order: order, cards: TabSwitcherView.cards(fitting: root.bounds.width), held: held)
   }
 
-  /// ⌃Tab's order, Ardia's `recentTabIds`: the current tab, then the tabs used before it, most recent first (ties keep
+  /// ⌃Tab's order (Ardia's `recentTabIds`): the current tab, then the tabs used before it, most recent first (ties keep
   /// the sidebar's order). A tab opened behind and never shown comes right after the tab that opened it, newest first,
-  /// so one ⌃Tab after a ⌘-click goes to it, as in Arc and Ardia (a close and the command bar still pass it over); one
-  /// whose opener is gone comes after the used tabs.
+  /// so one ⌃Tab after a ⌘-click goes to it (a close and the command bar still pass it over); one whose opener is gone
+  /// comes after the used tabs.
   func switcherOrder(_ live: [SidebarEntry]) -> [SidebarEntry] {
     let place = Dictionary(live.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
     let newer = { (a: SidebarEntry, b: SidebarEntry) in (a.lastActive, place[a.id] ?? 0) > (b.lastActive, place[b.id] ?? 0) }
@@ -2211,7 +2116,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return order
   }
 
-  /// Control was let go: the switcher switches to the card it reached.
   func endTabCycle() { tabSwitcher.commit("release") }
 
   @objc private func windowResignedKey() { tabSwitcher.cancel("resigned") }
@@ -2224,7 +2128,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     }
     switcher.onShow = { [weak self, weak switcher] in
       guard let self, let view = switcher?.view else { return }
-      // Over the page and the docked sidebar, under a peeking one, centred on the whole window as Arc's.
+      // Over the page and the docked sidebar, under a peeking one, centred on the whole window.
       self.root.addSubview(view, positioned: .below, relativeTo: self.floating)
       self.layoutTabSwitcher()
     }
@@ -2258,11 +2162,10 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Sidebar undo
 
-  /// The sidebar's organisation edits, for ⌘Z and ⇧⌘Z (`UndoCloseTab` routes them here outside text).
   let sidebarUndo = SidebarUndo()
 
-  /// Edit › Undo's name for a row action that reorganises the sidebar; nil for one that doesn't (closing, copying,
-  /// muting: closed tabs come back through Recently Closed).
+  /// Edit › Undo's name for a row action that reorganises the sidebar; nil for one that doesn't (closed tabs come back
+  /// through Recently Closed).
   static func undoName(_ action: SidebarRowAction, _ entry: SidebarEntry) -> String? {
     let thing = entry.isFolder ? "Folder" : "Tab"
     switch action {
@@ -2279,8 +2182,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     }
   }
 
-  /// What ⌘Z undoes outside text: the newest of the last sidebar edit, a Clear Today and (with Reopen closed tabs
-  /// with ⌘Z on) any closed tab; for Edit › Undo's title, "Pin Tab", "Clear Today" or "Close Tab".
+  /// What ⌘Z undoes outside text: the newest of the last sidebar edit, a Clear Today and (with Reopen closed tabs with
+  /// ⌘Z on) any closed tab.
   enum UndoStep { case edit(String), reopen(String) }
 
   func nextUndo(reopeningClosedTabs: Bool) -> UndoStep? {
@@ -2322,12 +2225,12 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   // MARK: Recently closed
 
   /// The user closes a live tab. In a normal window its back/forward list goes to the engine's tab restore service
-  /// (as Chrome's own closes do) under a key of its own, so ⇧⌘T can ask for exactly that tab back; it's remembered
-  /// once the engine has removed it (`window(_:didRemove:)`), at the place it had then.
+  /// under a key of its own, so ⇧⌘T can ask for exactly that tab back; it's remembered once the engine has removed it
+  /// (`window(_:didRemove:)`), at the place it had then.
   private func closeByUser(_ entry: SidebarEntry, batch: UUID? = nil) {
     guard let tab = entry.tab, !tab.closed else { return }
-    // The tab to show is picked and shown first: closed while active, Chrome would show its own pick (the opener or
-    // the next tab in its strip) before Ray hears of the close.
+    // The tab to show is picked and shown first: closed while active, Chrome would show its own pick (the opener or the
+    // next tab in its strip) before Ray hears of the close.
     if entry.id == state.activeEntryID, let next = successor(closing: entry) { select(next) }
     var key: String?
     if !isPrivate, Self.isReopenable(entry.currentURL) {
@@ -2339,8 +2242,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     tab.close()
   }
 
-  /// A blank tab leaves nothing to reopen (Chrome keeps no entry for one either). The address is the engine's own
-  /// for the tab (never one a page reported); `javascript:` can't be one, and is never loaded anyway.
+  /// A blank tab leaves nothing to reopen (Chrome keeps no entry for one either). The address is the engine's own for
+  /// the tab (never one a page reported); `javascript:` can't be one.
   private static func isReopenable(_ url: String) -> Bool {
     !url.isEmpty && url != "about:blank" && !url.lowercased().hasPrefix("javascript:")
   }
@@ -2360,8 +2263,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   }
 
   /// Settings › General › When Ray quits › Start fresh, as the launch's first window opens: last time's Today tabs
-  /// close as if closed by hand (⇧⌘T and History › Recently Closed bring them back, on their last page), pinned tabs
-  /// and favorites stay, and nothing is active. Ardia's "Start fresh" keeps them in Recently Closed too.
+  /// close as if closed by hand (⇧⌘T and Recently Closed bring them back, on their last page), pinned tabs and
+  /// favorites stay, and nothing is active.
   func startFresh() {
     let closing = state.allToday.filter { !$0.isFolder }
     guard !closing.isEmpty || state.spaces.contains(where: { $0.activeEntryID != nil }) else { return }
@@ -2374,8 +2277,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   }
 
   /// ⇧⌘T, or a History › Recently Closed item: the newest closed tab (or that one) back where it was, with its
-  /// back/forward list, and active. A pinned or favorite row that's open again by now has nothing to bring back, so
-  /// ⇧⌘T goes on to the tab closed before it.
+  /// back/forward list, and active. A pinned or favorite row that's open again by now has nothing to bring back, so ⇧⌘T
+  /// goes on to the tab closed before it.
   func reopenClosedTab(_ id: UUID? = nil) {
     while let closed = closedTabs.take(id) {
       // A whole Clear Today comes back at once, each tab to its place, behind the tab you're on (which it kept).
@@ -2389,7 +2292,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     }
   }
 
-  /// `shows`: the reopened tab becomes the active one (all but the rest of a Clear Today's tabs).
   private func reopen(_ closed: ClosedTab, shows: Bool = true) -> Bool {
     let entry: SidebarEntry
     if let existing = state.entry(id: closed.entryID) {
@@ -2442,9 +2344,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Tab names
 
-  /// A tab's own name, from its row's Rename… or a double click on its title: shown in place of the page's title in
-  /// the sidebar, the command bar and Recently Closed, kept across navigations and relaunches. An empty name, or the
-  /// page's own title, clears it (the page's title shows again).
+  /// A tab's own name, from its row's Rename… or a double click on its title: shown in place of the page's title in the
+  /// sidebar, the command bar and Recently Closed. An empty name, or the page's own title, clears it.
   func setName(_ entry: SidebarEntry, to text: String) {
     guard !entry.isFolder, state.entry(id: entry.id) === entry else { return }
     var name = SidebarEntry.name(from: text)
@@ -2456,21 +2357,19 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   func sidebar(_ sidebar: SidebarView, name entry: SidebarEntry, as name: String) { setName(entry, to: name) }
 
-  /// For tests: `rename <id> <text>` commits what the inline field would, for a folder or a tab.
   func renameEntry(_ entry: SidebarEntry, to text: String) {
     // As typing it into the open field and pressing Return would: the field closes without committing its own text.
     sidebar.cancelRename(entry)
     if entry.isFolder { rename(entry, to: text) } else { setName(entry, to: text) }
   }
 
-  /// For tests: an entry's context menu, as its titles.
   func menuTitles(for entry: SidebarEntry) -> [String] { sidebar.debugMenuTitles(for: entry) }
 
 
   // MARK: Row menus
 
-  /// Duplicate: a copy right after it in the same place. A live tab's copy is the engine's duplicate (its history
-  /// too, as Chrome's Duplicate) and becomes the active tab; an unloaded one's opens on its page when clicked.
+  /// Duplicate: a copy right after it in the same place. A live tab's copy is the engine's duplicate (history kept) and
+  /// becomes the active tab; an unloaded one's opens on its page when clicked.
   @discardableResult
   func duplicate(_ entry: SidebarEntry, select: Bool = true) -> SidebarEntry? {
     guard state.entry(id: entry.id) === entry else { return nil }
@@ -2499,7 +2398,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return copy
   }
 
-  /// A folder's copy, right after it: the same name, look and tabs (unloaded), nested folders too.
   private func duplicateFolder(_ folder: SidebarEntry) {
     let block = state.block(of: folder)
     var ids: [UUID: UUID] = [:]
@@ -2518,7 +2416,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     changed("duplicate")
   }
 
-  /// Share Folder…: macOS's share picker with the folder's links, beside its icon.
   private func shareLinks(of folder: SidebarEntry) {
     let urls = state.block(of: folder).filter { !$0.isFolder }.compactMap { URL(string: $0.currentURL) }
     guard !urls.isEmpty, let frame = sidebar.iconFrame(of: folder, in: root) else { return }
@@ -2529,13 +2426,11 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     NSSharingServicePicker(items: urls).show(relativeTo: frame, of: root, preferredEdge: .maxX)
   }
 
-  /// For tests: how many links the last Share Folder… offered.
   private(set) var lastShared = 0
 
-  /// Edit Pinned Page ›: Replace Pinned URL with Current (the page it's on now), and Edit…, the pinned address in
-  /// the row's field. What's typed goes through `AddressInput` as the address bar's does, and only a web page or one
-  /// of the engine's own (never a file, data or script) can be pinned. A tab that was on its pinned page follows it
-  /// there; an unloaded one opens there next.
+  /// Edit Pinned Page ›: Replace Pinned URL with Current, and Edit…, the pinned address in the row's field. What's typed goes
+  /// through `AddressInput` as the address bar's does, and only a web page or one of the engine's own (never a file, data or
+  /// script) can be pinned. A tab that was on its pinned page follows it there; an unloaded one opens there next.
   private func editPinnedPage(_ entry: SidebarEntry, _ action: SidebarRowAction) {
     guard !entry.isFolder, entry.kind != .today, entry.pinnedURL != nil, state.entry(id: entry.id) === entry else { return }
     switch action {
@@ -2565,7 +2460,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return ["http", "https", "chrome", "about"].contains(scheme)
   }
 
-  /// For tests: a row menu item chosen by its title (`rowmenu <id> press <title>`).
   func pressMenuItem(_ path: String, for entry: SidebarEntry) -> Bool { sidebar.debugPressMenuItem(path, for: entry) }
 
   // MARK: Page toolbar
@@ -2578,26 +2472,23 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     updateToolbarLoading()
   }
 
-  /// The active tab's load in the reload button, and its navigation's sweep (`LoadSweeps`) in the address field;
-  /// other tabs' loads aren't drawn.
   private func updateToolbarLoading() {
     let tab = activeTab
     toolbar.showLoading(tab?.loading ?? false, sweep: tab.map { LoadSweeps.shared.sweep(for: $0) } ?? .init(),
                         progress: tab?.progress ?? 0, tab: tab.map { Int($0.tabId) } ?? -1)
   }
 
-  /// Settings › Minimal URL in the address bar, the other way round.
   var fullAddressShown: Bool { !RaySettings.shared[.minimalURL] }
 
-  /// View › Show Full Address: the same setting as Settings › Minimal URL in the address bar. Its change comes back
-  /// through `observeSettings`, in every window.
+  /// View › Show Full Address: the same setting as Settings › Minimal URL in the address bar; the change comes back
+  /// through
+  /// `observeSettings`, in every window.
   func toggleFullAddress() {
     RaySettings.shared.set(.minimalURL, !RaySettings.shared[.minimalURL])
   }
 
   /// View › Show Address Bar on Page: the same setting as Settings › Show the address bar above the page, so every
-  /// window follows (as Chrome's View menu flips its bookmarks bar and full URLs everywhere, and View › Show Full
-  /// Address does in Ray). The change comes back through `observeSettings`.
+  /// window follows; the change comes back through `observeSettings`.
   func toggleToolbar() {
     RaySettings.shared.set(.pageAddressBar, !toolbarShown)
   }
@@ -2612,30 +2503,26 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   func toolbarCopyLink(_ toolbar: PageToolbarView) { copyURL() }
   func toolbarSiteControls(_ toolbar: PageToolbarView) { toggleSiteControls() }
 
-  /// For tests: the toolbar's reload (or, while loading, stop) button.
   func pressToolbarReload() { toolbar.pressReload() }
 
   // MARK: Tab sound
 
-  /// Sound started or stopped (2 s after it goes quiet), or the tab was muted: the row's and tile's sound mark.
   func tabDidChangeAudio(_ tab: RayCoreTab) {
     guard !closing, let entry = state.entry(for: tab) else { return }
     sidebar.refresh(entry)
     logState("audio")
   }
 
-  /// For tests: a click on the sound mark of an entry's row.
   func pressSound(of id: UUID) -> Bool { sidebar.pressSound(of: id) }
 
   // MARK: Picture in picture
 
-  /// What Chrome's picture-in-picture window did for this window's tabs, newest last (the state log's
-  /// `pictureInPicture`): opened or closed, a video's or a document's, whether its tab was the one shown and whether
-  /// Chrome's automatic picture in picture (`AutoPictureInPicture`) holds it.
+  /// What Chrome's picture-in-picture window did for this window's tabs, newest last: opened or closed, a video's or a
+  /// document's, whether its tab was the one shown and whether Chrome's automatic picture in picture holds it.
   private var pictureInPictureSteps: [[String: Any]] = []
 
-  /// Chrome opened or closed a picture-in-picture window for a tab: by the page, by hand, or automatically when the
-  /// tab or the window was left (Settings › Tabs › Automatic Picture in Picture). Chrome's window is all the UI.
+  /// Chrome opened or closed a picture-in-picture window for a tab: by the page, by hand, or automatically when the tab
+  /// or the window was left. Chrome's window is all the UI.
   func tab(_ tab: RayCoreTab, didChangePictureInPicture change: [String: Any]) {
     guard !closing, let entry = state.entry(for: tab) else { return }
     let step: [String: Any] = [
@@ -2646,7 +2533,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("pictureInPicture")
   }
 
-  /// For tests: the window as the user would see it (`true`), not see it (covered, on another Space), or `nil` as it is.
   func fakeWindowSight(_ seen: Bool?) {
     pages.fakeSight = seen
     logState("windowSight")
@@ -2654,15 +2540,14 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Back and forward
 
-  /// The tab Back closes and goes back to (Ardia's "Close Tab and Go Back", PR #1401): on a Today tab a page opened,
-  /// with no history of its own, the tab that opened it, while that is still in this window.
+  /// The tab Back closes and goes back to: on a Today tab a page opened, with no history of its own, the tab that opened
+  /// it, while that is still in this window.
   private func backCloses(_ entry: SidebarEntry?) -> SidebarEntry? {
     guard let entry, entry.kind == .today, entry.isLive, entry.tab?.canGoBack == false, let id = entry.openerID,
           let opener = state.entry(id: id), opener !== entry, !opener.isFolder else { return nil }
     return opener
   }
 
-  /// Whether Back does something: the page before, or closing a tab a link opened.
   var canGoBack: Bool { activeTab?.canGoBack == true || backCloses(activeEntry) != nil }
   var canGoForward: Bool { activeTab?.canGoForward == true }
 
@@ -2679,8 +2564,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   func goForward() { activeTab?.userGoForward() }
 
-  /// ⌘-click or a middle click on Back or Forward: that page in a new tab behind this one, as Arc and Chrome do
-  /// (http(s) pages only, as the history list's ⌘-click).
+  /// ⌘-click or a middle click on Back or Forward: that page in a new tab behind this one (http(s) pages only).
   func openHistoryInNewTab(forward: Bool) {
     guard let entry = activeEntry, let tab = activeTab,
           let item = HistoryList.items(tab.navigationEntries, forward: forward).first,
@@ -2691,7 +2575,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("historyInNewTab")
   }
 
-  /// Back's tooltip says when it closes the tab, as Ardia's does.
   private var backToolTip: String { activeTab?.canGoBack == false && backCloses(activeEntry) != nil ? "Close Tab and Go Back" : "Back" }
 
   // MARK: History list
@@ -2709,8 +2592,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     toggleHistoryList(forward: forward, from: button, inSidebar: true)
   }
 
-  /// Back's or forward's history list (`HistoryList.swift`) under its button, or closed when it's already open from
-  /// that button.
+  /// Back's or forward's history list under its button, or closed when it's already open from that button.
   func toggleHistoryList(forward: Bool, from button: HistoryButton, inSidebar: Bool) {
     if historyList != nil, historyButton === button {
       historyPanel?.close()
@@ -2779,20 +2661,17 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return nil
   }
 
-  /// For tests: back's or forward's list opened as a press would open it, the toolbar's or the sidebar's.
   func openHistoryList(forward: Bool, inSidebar: Bool) -> Bool {
     guard let button = inSidebar ? sidebar.historyButton(forward: forward) : toolbar.historyButton(forward: forward) else { return false }
     toggleHistoryList(forward: forward, from: button, inSidebar: inSidebar)
     return historyList != nil
   }
 
-  /// For tests: a press on back or forward (`HistoryButton.simulatePress`).
   func pressHistoryButton(forward: Bool, inSidebar: Bool, how: String) -> Bool {
     guard let button = inSidebar ? sidebar.historyButton(forward: forward) : toolbar.historyButton(forward: forward) else { return false }
     return button.simulatePress(how)
   }
 
-  /// For tests: the open list's row `index` clicked (⌘-clicked with `newTab`), or ↑ ↓ ⏎.
   func historyListAction(_ action: String, index: Int = 0, newTab: Bool = false) -> Bool {
     guard let list = historyList else { return false }
     switch action {
@@ -2820,21 +2699,19 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Sidebar width
 
-  /// This window's width as it is now: the remembered one, a drag's (past a limit it stretches, Ardia's rubber band)
-  /// or the spring's on its way back. Whole points, as the page's frame must be.
+  /// This window's width as it is now: the remembered one, a drag's (past a limit it stretches, with a rubber band) or
+  /// the spring's on its way back. Whole points, as the page's frame must be.
   private lazy var widthSpring = Spring(value: RaySettings.shared.sidebarWidth, response: Spring.response,
                                         dampingRatio: Spring.dampingRatio) { [weak self] _ in
     self?.layout()
     self?.noteResizeFrame()
   }
-  /// The strip on the sidebar's edge that drags its width (`SidebarResize.swift`): over the sidebar and the page's
-  /// edge, under a peeking sidebar, panels and notes.
+  /// The strip on the sidebar's edge that drags its width: over the sidebar and the page's edge, under a peeking
+  /// sidebar, panels and notes.
   private let resizeHandle = SidebarResizeHandle()
-  /// The width the drag in progress started from.
   private var resizeStart: CGFloat?
   /// A peeking sidebar stays out while its edge is dragged.
   private var isResizingSidebar: Bool { resizeStart != nil }
-  /// For tests: the last drag's steps (each lays the window out), the longest one, and frames laid out off whole points.
   private var resizeSteps = 0
   private var resizeLongestStep: Double = 0
   private var resizeOffGrid = 0
@@ -2847,8 +2724,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return SidebarWidth.clamp(value, windowWidth: root.bounds.width)
   }
 
-  /// The strip sits on the edge of a docked sidebar or a peeking one (not one sliding in or out), right above it:
-  /// under the panels and notes that go over the sidebar.
+  /// The strip sits on the edge of a docked sidebar or a peeking one (not one sliding in or out), right above it: under
+  /// the panels and notes that go over the sidebar.
   private func layoutResizeHandle(docked: Bool) {
     if resizeHandle.onBegin == nil { installResizeHandle() }
     let holder: NSView = peeking ? floating : sidebar
@@ -2946,8 +2823,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   #if RAY_TEST_HOOKS
   private var sweep: SidebarResizeSweep?
 
-  /// `sidebarwidth <n> | drag <dx> [hold] | release | double | sweep <dx> <frames>`: the edge's strip, as the mouse
-  /// drives it.
   func testResize(_ argument: String) -> String {
     let parts = argument.split(separator: " ").map(String.init)
     guard !resizeHandle.isHidden else { return "no edge" }
@@ -2992,10 +2867,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Sidebar visibility
 
-  /// ⌘S on a peeking sidebar docks it in place (owner 2026-11-12): it's on its way from the floating card to the docked sidebar,
-  /// still in `floating` until the dock spring settles.
+  /// ⌘S on a peeking sidebar docks it in place: it's on its way from the floating card to the docked sidebar, still in
+  /// `floating` until the dock spring settles.
   private var dockingFromPeek = false
-  /// For tests: frames laid out during the last dock in place, and the furthest left the sidebar's edge went.
   private var dockFrames = 0
   private var dockLeftmost: CGFloat = 0
 
@@ -3088,7 +2962,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if point.x < 0 {
       let under = NSWindow.windowNumber(at: screenPoint, belowWindowWithWindowNumber: 0)
       if under != window.windowNumber, NSApp.window(withWindowNumber: under) != nil { return }
-      // Past the edge counts on this window's screen only, not a display beside it (Ardia's LeftEdgeWatcher).
+      // Past the edge counts on this window's screen only, not a display beside it.
       guard let screen = window.screen, screenPoint.x >= screen.frame.minX else {
         if peeking { schedulePeekEnd() }
         return
@@ -3141,14 +3015,13 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   /// The hidden sidebar's edge as a drop target (`SidebarDropEdge`): a drag from a page, Finder or anywhere that
   /// reaches the window's left edge brings the sidebar out, which then takes the drop and stays out while the drag is
-  /// over it (Arc's). Pointer moves never reach Ray during a drag, so the peek's own watch can't see it.
+  /// over it. Pointer moves never reach Ray during a drag, so the peek's own watch can't see it.
   private lazy var dropEdge: SidebarDropEdge = {
     let edge = SidebarDropEdge(frame: .zero)
     edge.onEnter = { [weak self] in self?.dragReachedEdge() }
     return edge
   }()
   static let dropEdgeWidth: CGFloat = 8
-  /// For tests: peeks a drag brought.
   private var dragPeeks = 0
 
   private func layoutDropEdge() {
@@ -3176,7 +3049,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     }
   }
 
-  /// For tests: which view takes a drag at a window point (top left), and the drop edge.
   func dragDestination(at point: NSPoint) -> String {
     SidebarView.debugDragDestination(in: window, at: point) ?? "none"
   }
@@ -3187,7 +3059,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Command bar
 
-  /// ⌘T (`toggles`: a second ⌘T closes the bar, as Arc's), New Tab, New Tab in Folder.
+  /// ⌘T (`toggles`: a second ⌘T closes the bar), New Tab, New Tab in Folder.
   func beginNewTab(toggles: Bool = false) {
     openCommandBar(.newTab, query: "", toggles: toggles)
   }
@@ -3197,10 +3069,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     openCommandBar(.currentTab, query: activeEntry.map { AddressInput.display(for: $0.currentURL) } ?? "", toggles: toggles)
   }
 
-  /// ⇧⌘C, as in Arc and Chrome: the current page's full URL to the clipboard, and Arc's "Copied Current URL" note
-  /// with a share button.
+  /// ⇧⌘C: the current page's full URL to the clipboard, and a "Copied Current URL" note with a share button.
   func copyURL() {
-    // With several tabs selected, all their links, as in Arc.
+    // With several tabs selected, all their links.
     if sidebar.selection.count > 1 { return copyLinks(sidebar.selection) }
     guard let url = activeEntry?.currentURL, !url.isEmpty else { return }
     let pasteboard = Self.pasteboard
@@ -3213,7 +3084,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("copyURL")
   }
 
-  /// Edit › Copy URL as Markdown (⇧⌥⌘C, Arc's): `[title](url)`.
+  /// Edit › Copy URL as Markdown (⇧⌥⌘C): `[title](url)`.
   func copyURLAsMarkdown() {
     guard let entry = activeEntry, !entry.currentURL.isEmpty else { return }
     let title = (entry.displayTitle.isEmpty ? AddressInput.display(for: entry.currentURL) : entry.displayTitle)
@@ -3228,7 +3099,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("copyURL")
   }
 
-  /// File › Paste URL as New Tab (⌥⌘V, Arc's): what's on the clipboard, as if typed in ⌘T's bar and entered.
+  /// File › Paste URL as New Tab (⌥⌘V): what's on the clipboard, as if typed in ⌘T's bar and entered.
   func pasteURLAsNewTab() {
     guard let text = Self.pasteboard.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
           !text.isEmpty, text.count <= 8_192, let url = AddressInput.url(for: text) else { return }
@@ -3237,7 +3108,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     openToday(url, after: nil, foreground: true)
   }
 
-  /// Several tabs' links, one per line, in sidebar order.
   func copyLinks(_ entries: [SidebarEntry]) {
     let links = entries.filter { !$0.isFolder }.map(\.currentURL).filter { !$0.isEmpty }
     guard !links.isEmpty else { return }
@@ -3278,7 +3148,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if !isPrivate { history.refresh(profile: profile) { [weak self] in self?.refreshSuggestions() } }
   }
 
-  /// ⌘L's bar still holding the page's own address, untouched: no rows (Ardia's), and Return reloads (Arc's).
+  /// ⌘L's bar still holding the page's own address, untouched: no rows, and Return reloads.
   private var addressUnchanged: Bool {
     guard let bar = commandBar, commandBarMode == .currentTab, bar.scope == nil, let url = activeEntry?.currentURL else { return false }
     return bar.typed == url || bar.typed == AddressInput.display(for: url)
@@ -3329,7 +3199,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("commandBar")
   }
 
-  /// For the state log: the bar's scope, its colour and the text on it.
   private static func debugScope(of bar: CommandBarView) -> [String: Any]? {
     guard let scope = bar.scope else { return nil }
     let look = bar.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) ?? .aqua
@@ -3341,7 +3210,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return logged
   }
 
-  /// A site search's front page (its template's scheme and host), whose icon gives its colour.
   private static func siteRoot(of scope: SearchScope) -> String {
     guard let components = URLComponents(string: scope.template.replacingOccurrences(of: "%s", with: "")),
           let scheme = components.scheme, let host = components.host else { return scope.template }
@@ -3371,7 +3239,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     requestSearchSuggestions()
   }
 
-  /// For tests: Return in the bar with these modifiers (`enter cmd`), as the keyboard's ⌘↩ arrives.
   func commandBarReturn(command: Bool) -> Bool {
     guard let bar = commandBar else { return false }
     bar.returnPressed(modifiers: command ? .command : [])
@@ -3445,9 +3312,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Links from other apps
 
-  /// Links and files from other apps (LinksFromApps), already through AddressInput: each a new Today tab, as if
-  /// opened one after another, the last one active. A command bar in the way closes, so the page shows and has the
-  /// focus, as Chrome's omnibox gives it up for them.
+  /// Links and files from other apps (LinksFromApps), already through AddressInput: each a new Today tab, as if opened
+  /// one after another, the last one active. A command bar in the way closes, so the page shows and has the focus.
   func openFromOtherApps(_ urls: [String]) {
     guard !urls.isEmpty else { return }
     closeCommandBar(focus: false)
@@ -3458,15 +3324,12 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Preconnect
 
-  /// Sites the open command bar has preconnected to (scheme, host and port), so each goes once per bar session.
   private var preconnected: Set<String> = []
-  /// Test builds' state log: each preconnect asked for, and whether the engine started it.
   private var preconnects: [[String: Any]] = []
 
-  /// Chrome's omnibox preconnects its default match while you type (a search above all: Chrome preconnects only search
-  /// matches by default), so DNS, connect and TLS are done by Enter. The bar's top row does the same when it's a
-  /// search, a page or a typed address (`ac_preconnect`, engine-ray fixup 0006, gated on network prediction as Chrome's
-  /// is); never in a private window, as Chrome has no loading predictor there.
+  /// Chrome's omnibox preconnects its default match while you type (only searches by default), so DNS, connect and TLS
+  /// are done by Enter. The bar's top row does the same when it's a search, a page or a typed address (`ac_preconnect`,
+  /// gated on network prediction as Chrome's is); never in a private window, as Chrome has no loading predictor there.
   private func preconnect(to row: Suggestion?) {
     guard !isPrivate, let row else { return }
     let address: String
@@ -3502,7 +3365,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if tab.devToolsView == nil { tab.showDevTools() } else { tab.closeDevTools() }
   }
 
-  /// For tests: the sidebar's list scrolled (`sidebarlist`), and a double click on its empty space.
   func scrollSidebarList(to y: Double) { sidebar.debugScroll(to: CGFloat(y)) }
   func doubleClickSidebarSpace() -> Bool { sidebar.debugDoubleClickEmpty() }
   func dropOnSidebar(_ items: [SidebarDroppedItem], at point: NSPoint) -> Bool { sidebar.debugDrop(items, atWindowPoint: point) }
@@ -3521,7 +3383,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Pop-up windows
 
-  /// Tabs on their way here from a pop-up window, by tab: the entry each binds to when the engine inserts it.
   private var popupAdoptions: [ObjectIdentifier: SidebarEntry] = [:]
 
   /// A pop-up window's page as a Today tab (its Open as Tab, or a tab it opened), right after `openerID`'s tab.
@@ -3547,8 +3408,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Sidebar drops
 
-  /// ⌥-drag (Arc's): a copy, with the tab's history, goes where the tab was dropped; the tab stays where it was. The
-  /// target was measured without the dragged tab in its list, so a place below it in the same list moves one on.
+  /// ⌥-drag: a copy, with the tab's history, goes where the tab was dropped; the tab stays where it was. The target was
+  /// measured without the dragged tab in its list, so a place below it in the same list moves one on.
   func sidebar(_ sidebar: SidebarView, duplicate entry: SidebarEntry, to target: SidebarDropTarget) {
     func after(_ list: [SidebarEntry], _ index: Int) -> Int {
       (list.firstIndex { $0 === entry }).map { $0 < index ? index + 1 : index } ?? index
@@ -3566,9 +3427,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("dropCopy")
   }
 
-  /// Links, files and text dropped on the sidebar (Arc's): each a tab where it landed, the first one shown. Links
-  /// only http(s) (`AddressInput.link(fromOtherApp:)`), files only the documents Ray opens from Finder, text as
-  /// typed in the command bar but only an http(s) page or a search: never `javascript:`, `data:` or `file:`.
+  /// Links, files and text dropped on the sidebar: each a tab where it landed, the first one shown. Links only http(s)
+  /// (`AddressInput.link(fromOtherApp:)`), files only the documents Ray opens from Finder, text as typed in the command
+  /// bar but only an http(s) page or a search: never `javascript:`, `data:` or `file:`.
   func sidebar(_ sidebar: SidebarView, drop items: [SidebarDroppedItem], to target: SidebarDropTarget) -> Bool {
     let urls: [String] = items.compactMap { item in
       switch item {
@@ -3673,7 +3534,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   func sidebarSelectionChanged(_ sidebar: SidebarView) { logState("selection") }
 
-  /// For tests: the selected tabs, and a selection menu item pressed.
   var selectedEntries: [SidebarEntry] { sidebar.selection }
   func performOnSelection(_ action: SidebarRowAction) {
     let entries = sidebar.selection
@@ -3681,7 +3541,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     sidebar(sidebar, perform: action, onAll: entries)
   }
 
-  /// For tests: a click on a row with modifier keys, as the sidebar takes one (a plain one selects the tab).
   func clickRow(_ entry: SidebarEntry, flags: NSEvent.ModifierFlags) -> Bool {
     if sidebar.select(entry, with: flags) { return true }
     guard !entry.isFolder else { return false }
@@ -3696,10 +3555,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Folder icon
 
-  /// Change Icon…'s panel, while it's open.
   private(set) var iconPicker: FolderIconPicker?
 
-  /// Right-click a folder, tab or favorite › Change Icon…: Arc's icon panel under its icon, over the sidebar and page.
+  /// Right-click a folder, tab or favorite › Change Icon…: the icon panel under its icon, over the sidebar and page.
   func showIconPicker(for folder: SidebarEntry) {
     iconPicker?.close()
     guard sidebar.iconFrame(of: folder, in: root) != nil else { return }
@@ -3708,7 +3566,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       guard let self, let folder else { return }
       self.perform(.setIcon(icon), on: folder)
     }
-    // Its leading edge a little left of the icon, as Arc's hangs.
+    // Its leading edge a little left of the icon.
     let anchor = PanelAnchor(rect: { [weak self, weak folder] in
       guard let self, let folder, let frame = self.sidebar.iconFrame(of: folder, in: self.root) else { return .zero }
       return frame.offsetBy(dx: -12, dy: 0)
@@ -3789,7 +3647,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       // Not used until it's shown: ⌃Tab and a close go to the tabs you were on first.
       entry.unseen = true
       changed("insert")
-      // A link the page opened behind it (⌘-click, a middle click) says so, as Crest does; another one updates the note.
+      // A link the page opened behind it (⌘-click, a middle click) says so; another one updates the note.
       if opener != nil {
         notes.show(Note("Opened in Background Tab", icon: .symbol("plus.square.on.square"), key: "backgroundTab"))
       }
@@ -3798,7 +3656,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     }
   }
 
-  /// Tabs a page in another Space opened, left there (state log).
   private var offSpaceOpens = 0
 
   /// Rows whose tab Ray closes only to open it again elsewhere (another profile): they stay, unloaded.
@@ -3824,8 +3681,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if let closing = userClosing.removeValue(forKey: entry.id) {
       rememberClosed(entry, key: closing.key, favicon: closing.favicon, batch: closing.batch)
     }
-    // Still active: closed without Ray picking first (by its page, an extension, Chrome), so pick now, while the
-    // entry still has its place for the nearest-neighbour tie.
+    // Still active: closed without Ray picking first (by its page, an extension, Chrome), so pick now, while the entry
+    // still has its place for the nearest-neighbour tie.
     let next = state.activeEntryID == entry.id ? successor(closing: entry) : nil
     let wasActive = state.activeEntryID == entry.id
     if entry.kind == .today, keepOnRemove.remove(entry.id) == nil {
@@ -3946,10 +3803,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if tab === activeTab { logState("loading") }
   }
 
-  /// A navigation's address shows from its start, as Chrome's omnibox shows it (a typed address, a new tab's first
-  /// page; a link in the same tab keeps the old address until it commits, as the engine's visible URL does): the
-  /// engine says the URL changed only when a navigation finishes. A load starting or its progress (reset when another
-  /// navigation starts mid-load) is when to look.
+  /// A navigation's address shows from its start, as Chrome's omnibox shows it (a typed address, a new tab's first page; a
+  /// link in the same tab keeps the old address until it commits): the engine says the URL changed only when a navigation
+  /// finishes. A load starting or its progress (reset when another navigation starts mid-load) is when to look.
   private func showPendingAddress(of tab: RayCoreTab) {
     guard tab.loading, let entry = state.entry(for: tab), !tab.url.isEmpty, tab.url != entry.url else { return }
     tabChanged(tab, event: "url")
@@ -3979,8 +3835,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Settings
 
-  /// An older Sidebar.json kept View › Show Full Address and View › Show Address Bar on Page; they're Settings ›
-  /// Minimal URL and Settings › Show the address bar above the page now. Moved once, then cleared.
+  /// An older Sidebar.json kept View › Show Full Address and View › Show Address Bar on Page; they're settings now.
+  /// Moved once, then cleared.
   private func migrateLegacySettings() {
     guard !isPrivate, state.fullAddress != nil || state.pageToolbar != nil else { return }
     if state.fullAddress == false { RaySettings.shared.set(.minimalURL, true) }
@@ -3992,7 +3848,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   private var settingObservations: [SettingsObservation] = []
 
-  /// Every window follows the one set of settings.
   private func observeSettings() {
     let settings = RaySettings.shared
     PasswordPrompts.followSetting()
@@ -4019,14 +3874,12 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     applySidebarButton()
   }
 
-  /// Settings › Show the sidebar button, in the sidebar's top row and the page's address bar.
   private func applySidebarButton() {
     let shown = RaySettings.shared[.showSidebarButton]
     sidebar.showsToggle = shown
     toolbar.showsSidebarButton = shown
   }
 
-  /// The profile's colour changed: everything drawn with it takes the new one at once.
   @objc private func profileColorChanged() {
     root.setNeedsDisplayRecursively()
     pages.refreshAccent()
@@ -4035,7 +3888,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("theme")
   }
 
-  /// ray://settings/appearance (or chrome://) is Ray's Settings window, not a page.
   private func showNativeSettings(for url: String) -> Bool {
     guard let pane = AddressInput.nativeSettingsPane(for: url) else { return false }
     SettingsWindowController.shared.show(pane: pane)
@@ -4057,9 +3909,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Page zoom
 
-  /// Settings › Page zoom is Ray's own: the engine keeps zoom per host, so Ray sets the default when a navigation
-  /// commits on a host the user hasn't zoomed, and remembers the hosts they did zoom (⌘+ / ⌘−) so those keep their
-  /// level. Hosts are never logged in a normal run.
+  /// Settings › Page zoom is Ray's own: the engine keeps zoom per host, so Ray sets the default when a navigation commits on
+  /// a host the user hasn't zoomed, and remembers the hosts they did zoom (⌘+ / ⌘−) so those keep their level.
   private func zoomHost(of tab: RayCoreTab) -> String? {
     guard let origin = tab.committedOrigin, let components = URLComponents(string: origin),
           let scheme = components.scheme?.lowercased(), scheme == "http" || scheme == "https",
@@ -4078,8 +3929,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     applyingZoom = false
   }
 
-  /// A tab's page just committed, or the default changed: a host the user zoomed keeps its own level, any other
-  /// gets the default.
+  /// A tab's page just committed, or the default changed: a host the user zoomed keeps its own level, any other gets the
+  /// default.
   private func settleZoom(of tab: RayCoreTab) {
     guard !closing, !tab.closed, let host = zoomHost(of: tab) else {
       zoomHosts[tab.tabId] = nil
@@ -4100,7 +3951,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("zoom")
   }
 
-  /// A site's Reset in the site controls: back to following the default.
   func resetZoom(of tab: RayCoreTab) {
     guard let host = zoomHost(of: tab) else {
       tab.zoomFactor = 1
@@ -4111,8 +3961,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("zoom")
   }
 
-  /// View › Zoom In, Zoom Out and Actual Size (⌘+ ⌘− ⌘0), also the test command `zoom in|out|reset`: a step as the
-  /// engine takes it, or back to the default, with Arc's "110%" at the top right.
+  /// View › Zoom In, Zoom Out and Actual Size: a step as the engine takes it, or back to the default, with a "110%" note.
   func zoomCommand(_ word: String) -> Bool {
     guard let tab = activeTab else { return false }
     switch word {
@@ -4135,7 +3984,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return true
   }
 
-  /// The tab a zoom command is waiting to hear back from.
   private weak var zoomIndicatorTab: RayCoreTab?
 
   private func showZoomIndicator(for tab: RayCoreTab) {
@@ -4146,12 +3994,11 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Page commands
 
-  /// Chrome's own commands Ray's menus run (chrome/app/chrome_command_ids.h), as Chrome's menus do.
+  /// Chrome's own commands Ray's menus run (chrome/app/chrome_command_ids.h).
   enum ChromeCommand: Int32 {
     case print = 35003, savePage = 35004, systemPrint = 35007, taskManager = 40006
   }
 
-  /// For tests: the last command run and whether the engine took it.
   private(set) var lastChromeCommand: (name: String, ran: Bool)?
 
   func runChromeCommand(_ command: ChromeCommand) {
@@ -4168,20 +4015,18 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("chromeCommand")
   }
 
-  /// View Source's address for the active page: `view-source:` before a web or file page's own, as in Chrome.
   var viewSourceURL: String? {
     guard let entry = activeEntry, entry.isLive, let scheme = URLComponents(string: entry.currentURL)?.scheme?.lowercased(),
           ["http", "https", "file"].contains(scheme) else { return nil }
     return "view-source:" + entry.currentURL
   }
 
-  /// View › View Source (⌥⌘U): the source in a new tab after the page, as Chrome and Ardia open it.
+  /// View › View Source (⌥⌘U): the source in a new tab after the page.
   func viewSource() {
     guard let url = viewSourceURL else { return }
     openToday(url, after: activeEntry, foreground: true)
   }
 
-  /// An engine page (History, Clear Browsing Data): the tab already showing it, else a new one after the active tab.
   func showPage(_ url: String) {
     let wanted = url.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()
     if let open = state.allEntries.first(where: {
@@ -4195,10 +4040,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Spaces
 
-  /// Profiles other Spaces load in, by directory, once the engine has them.
   private var spaceProfiles: [String: RayCoreProfile] = [:]
   private var loadingProfiles: [String: [(RayCoreProfile?) -> Void]] = [:]
-  /// The form New Space and Edit Space… show over the sidebar, and what Cancel puts back.
   private var spaceEditor: SpaceCreateView?
   private var spaceSubPanel: PanelHandle?
   private weak var spaceTheme: SpaceThemePanel?
@@ -4214,7 +4057,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     }
   }
   private var spaceEditing: (space: Space, original: SpaceDraft, previous: UUID?)?
-  /// For the state log: Space switches, and the last Space question.
   private var spaceSwitches = 0
   private var spaceQuestion: PanelQuestion?
   private var lastSpaceQuestion: [String: Any]?
@@ -4248,7 +4090,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
         let fade = CABasicAnimation(keyPath: "backgroundColor")
         fade.fromValue = old
         fade.toValue = resolved
-        // The recording's colour changes with the page's first frame: a short fade, not a slow blend.
         fade.duration = 0.1
         fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
         layer.add(fade, forKey: "spaceColor")
@@ -4264,7 +4105,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   private var spaceLookAnimates = false
 
-  /// The window's colour under everything, refreshed when the appearance changes (it's resolved, a layer colour).
   private func refreshBackdrop() {
     guard !isPrivate else { return }
     spaceLookChanged()
@@ -4275,7 +4115,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
                  template: space.icon?.hasPrefix("sf:") == true)
   }
 
-  /// The engine profile an entry's page loads in: its Space's (or its favorites' profile).
   func coreProfile(for entry: SidebarEntry) -> RayCoreProfile {
     guard !isPrivate, let directory = state.profileDirectory(of: entry) else { return isPrivate ? profile : mainProfile }
     return spaceProfiles[directory] ?? mainProfile
@@ -4286,7 +4125,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return spaceProfiles[directory]
   }
 
-  /// A Space's own profile, loaded (made, the first time) by the engine; nil if it couldn't be.
   private func withProfile(_ directory: String, _ done: @escaping (RayCoreProfile?) -> Void) {
     if let loaded = spaceProfiles[directory] { return done(loaded) }
     if loadingProfiles[directory] != nil {
@@ -4344,7 +4182,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return true
   }
 
-  /// Goes to a Space and shows the tab it was on (none: nothing, as an empty Space in Arc).
+  /// Goes to a Space and shows the tab it was on (none: nothing, as for an empty Space).
   func switchSpace(to space: Space) {
     guard !isPrivate, space !== state.current else { return }
     if enterSpace(space, then: { [weak self] in self?.showSpaceTab() }) { showSpaceTab() }
@@ -4355,8 +4193,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     let shown = state.shownEntries
     let remembered = space.activeEntryID.flatMap { id in shown.first { $0.id == id && !$0.isFolder } }
     space.activeEntryID = nil
-    // Never a pinned tab it wasn't on (the owner, 2026-12-01: an empty Space opened its first pin): a Space with no tab
-    // to come back to shows nothing until you pick one, as Arc's does.
+    // Never a pinned tab it wasn't on (an empty Space opened its first pin): a Space with no tab to come back to shows
+    // nothing until you pick one.
     if let entry = remembered ?? space.today.first(where: { !$0.isFolder }) {
       select(entry)
     } else {
@@ -4372,7 +4210,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     switchSpace(to: state.spaces[index])
   }
 
-  /// ⌥⌘→ / ⌥⌘←: the next or previous Space, stopping at the ends (Arc's).
+  /// ⌥⌘→ / ⌥⌘←: the next or previous Space, stopping at the ends.
   func cycleSpace(by step: Int) {
     let index = currentSpaceIndex + step
     guard state.spaces.indices.contains(index) else { return }
@@ -4398,7 +4236,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
                              active: active)
   }
 
-  /// A swipe on its way: the window's colour follows the fingers from one Space's to the other's.
   func sidebar(_ sidebar: SidebarView, slideFrom from: Int, to: Int, progress: CGFloat) {
     guard state.spaces.indices.contains(from), state.spaces.indices.contains(to), let layer = themeBackdrop.layer else { return }
     var a: CGColor?, b: CGColor?
@@ -4419,7 +4256,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     CATransaction.commit()
   }
 
-  // Menus: the footer's icons and the Space's name.
   func sidebarSpaceMenu(_ sidebar: SidebarView, index: Int) -> NSMenu? {
     guard state.spaces.indices.contains(index) else { return nil }
     let space = state.spaces[index]
@@ -4467,7 +4303,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Space editor
 
-  /// New Space (Arc's): a Space made at once and gone to, its sidebar the form; Cancel takes it away again.
+  /// New Space: a Space made at once and gone to, its sidebar the form; Cancel takes it away again.
   func newSpace() {
     guard !isPrivate, spaceEditor == nil else { return }
     let previous = state.current.id
@@ -4492,7 +4328,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     showSpaceEditor(space, draft: draft, original: draft, isNew: false, previous: nil)
   }
 
-  /// Every profile a Space uses, Default first, each named by its Spaces.
   func profileChoices() -> [SpaceProfileChoice] {
     state.tidyProfiles()
     return state.profiles.map { SpaceProfileChoice(directory: $0.directory, title: $0.name) }
@@ -4515,14 +4350,13 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       self.finishSpaceEditor(keep: true)
       self.askDeleteSpace(space)
     }
-    // A hidden sidebar comes out for it (Arc's form lives in the sidebar).
+    // A hidden sidebar comes out for it (the form lives in the sidebar).
     if state.sidebarHidden, !peeking { beginPeek() }
     sidebar.spaceForm = editor
     editor.focusName()
     logState("spaceEditor")
   }
 
-  /// The icon picker, under the form's icon button.
   private func openSpaceIconPicker(from button: NSView) {
     guard let editor = spaceEditor else { return }
     let picker = SpaceIconPicker(chosen: editor.draft.icon)
@@ -4539,7 +4373,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("spaceEditor")
   }
 
-  /// The theme panel, beside the sidebar at the Theme row.
   private func openSpaceTheme(from row: NSView) {
     guard let editor = spaceEditor else { return }
     let draft = editor.draft
@@ -4565,7 +4398,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("spaceEditor")
   }
 
-  /// New Profile…: a card at the top centre that names it; Create Profile makes it and chooses it for the Space.
   private func openNewProfileCard() {
     let card = NewProfileCard(frame: .zero)
     card.onFinish = { [weak self] name in
@@ -4583,7 +4415,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     logState("spaceEditor")
   }
 
-  /// The draft on the window at once: name, icon and both colours (its profile changes only on Create).
   private func preview(_ draft: SpaceDraft, on space: Space) {
     space.name = Space.name(from: draft.name) ?? (spaceEditing?.original.name.isEmpty == false ? spaceEditing!.original.name : "New Space")
     space.icon = draft.icon
@@ -4784,7 +4615,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Spaces in Settings
 
-  /// Settings › Spaces' editor: every change applies at once (name, icon, colours, profile).
   func applyFromSettings(_ draft: SpaceDraft, to space: Space) {
     guard !isPrivate, state.spaces.contains(where: { $0 === space }) else { return }
     if let name = Space.name(from: draft.name) { space.name = name }
@@ -4801,7 +4631,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     changed("spaceSettings")
   }
 
-  /// Settings › Spaces' New Space: made with the next theme, after the others; the window stays where it is.
   func addSpaceFromSettings(profile directory: String? = nil) -> Space? {
     guard !isPrivate else { return nil }
     let used = Set(state.spaces.compactMap(\.color))
@@ -4817,8 +4646,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Profiles
 
-  /// Settings' New Profile…: a profile with a Space of its own (a profile lives while a Space uses it), named
-  /// "New Profile" until renamed.
+  /// Settings' New Profile…: a profile with a Space of its own (a profile lives while a Space uses it), named "New Profile"
+  /// until renamed.
   func addProfileFromSettings() -> String? {
     guard !isPrivate else { return nil }
     let directory = Space.newProfileDirectory()
@@ -4827,13 +4656,11 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     return directory
   }
 
-  /// A profile's engine object, loaded (nil: Default's, the main profile).
   func loadedProfile(_ directory: String?) -> RayCoreProfile? {
     guard let directory else { return mainProfile }
     return spaceProfiles[directory]
   }
 
-  /// Loads a profile for Settings (a data pane showing it) and answers when it has.
   func loadProfile(_ directory: String?, _ done: @escaping (RayCoreProfile?) -> Void) {
     guard let directory else { return done(mainProfile) }
     withProfile(directory, done)
@@ -4852,9 +4679,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     changed("profileColor")
   }
 
-  /// Settings › Spaces' Delete Profile… (owner's pick 2A): the profile's data goes from disk (its cookies, history,
-  /// passwords, autofill, extensions, its favorites); its Spaces stay, on Default, their open tabs closed (they open
-  /// there, signed out, on their next use). Default can't go.
+  /// Settings › Spaces' Delete Profile…: the profile's data goes from disk (cookies, history, passwords, autofill,
+  /// extensions, favorites); its Spaces stay, on Default, their open tabs closed (they open there, signed out, on next
+  /// use). Default can't go.
   func deleteProfile(_ directory: String) {
     guard !isPrivate, state.profileInfo(directory) != nil else { return }
     for space in state.spaces(on: directory) { changeProfile(of: space, to: nil) }
@@ -4883,11 +4710,10 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     changed("profileDeleted")
   }
 
-  /// For the state log: profiles deleted this run.
   private var deletedProfiles: [[String: Any]] = []
 
-  /// The Ray profile an imported browser's profile goes into (owner's pick 4A): Arc's Default is Ray's Default, any
-  /// other Arc profile one of Ray's own, named after it and found again on the next import (`ProfileInfo.source`).
+  /// The Ray profile an imported browser's profile goes into: Arc's Default is Ray's Default, any other Arc profile one
+  /// of Ray's own, named after it and found again on the next import (`ProfileInfo.source`).
   func importProfile(source key: String, name: String, _ done: @escaping (_ directory: String?, RayCoreProfile?) -> Void) {
     guard !isPrivate else { return done(nil, profile) }
     let directory: String
@@ -4944,7 +4770,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     ]
   }
 
-  /// Test command `space …` (see TestCommands).
   func spaceCommand(_ words: [String]) -> String {
     let rest = words.dropFirst()
     switch words.first {
@@ -4977,7 +4802,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
         guard let n = rest.dropFirst().first.flatMap(Int.init), editor.chooseProfile(n) else { return "no profile" }
       case "confirm": editor.confirmButton.onClick?()
       case "iconpicker":
-        // iconpicker: open; iconpicker search <words>; iconpicker pick <n> (0-based among those shown)
         let arg = Array(rest.dropFirst())
         if arg.isEmpty { editor.iconButton.onClick?() }
         guard let picker = panels.content as? SpaceIconPicker else { return "no picker" }
@@ -5210,7 +5034,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
 final class FloatingSidebarFrame: NSView {
   private static let radius: CGFloat = 12
-  /// 0 as the floating card, 1 flat against the window (a peeking sidebar being docked): the corners, edge and shadow go.
   var flatten: CGFloat = 0 {
     didSet {
       guard oldValue != flatten else { return }
@@ -5245,8 +5068,8 @@ final class FloatingSidebarFrame: NSView {
     layer?.cornerCurve = .continuous
     layer?.masksToBounds = false
     layer?.borderWidth = 1
-    // Arc's peek shadow, measured from a recording (2026-10-27): about 9 % darker at the panel's edge, gone within
-    // about 8 pt, a little deeper below. Ardia's (black 0.5, radius 20) read as too heavy.
+    // About 9 % darker at the panel's edge, gone within about 8 pt, a little deeper below (measured from a recording of
+    // Arc's peek; Ardia's black 0.5, radius 20 read as too heavy).
     layer?.shadowColor = NSColor.black.cgColor
     layer?.shadowRadius = 8
     layer?.shadowOffset = CGSize(width: 0, height: -2)

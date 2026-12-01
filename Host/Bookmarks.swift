@@ -1,20 +1,14 @@
 import AppKit
 
-// Chrome's bookmarks, as Ray shows them: the engine keeps them in Chrome's model (imports write there, and so do
-// extensions through `chrome.bookmarks`), and Ray reads the whole tree (`ac_bookmarks_tree`), changes it with ops
-// (`ac_bookmarks_apply`: add, move, update, remove) and reloads on the engine's `bookmarks.changed` (`ac_bookmarks_watch`).
-// Always the normal profile's: Chrome has none for a private window, which shows the same ones.
-//
-// Shown in three places: the Bookmarks panel from the sidebar's footer (`BookmarksPanel.swift`, ⌥⌘B), the Bookmarks
-// menu in the menu bar (`BookmarksMenu`, below) and the command bar's page rows ("Bookmark" on the right).
+// Chrome's bookmarks: the engine keeps them in Chrome's model (imports and `chrome.bookmarks` write there too); Ray
+// reads the whole tree (`ac_bookmarks_tree`), changes it with ops (`ac_bookmarks_apply`) and reloads on
+// `bookmarks.changed`. Always the normal profile's: Chrome has none for a private window, which shows the same ones.
 
 // MARK: Store
 
 final class Bookmark {
-  /// The engine's id: a lowercase UUID, or "bar" / "other" for the two roots.
   let id: String
   let title: String
-  /// nil for a folder.
   let url: String?
   let added: Double
   fileprivate(set) var children: [Bookmark] = []
@@ -29,9 +23,7 @@ final class Bookmark {
 
   var isFolder: Bool { url == nil }
   var isRoot: Bool { id == Bookmarks.barID || id == Bookmarks.otherID }
-  /// What a row shows: the title, else the address.
   var shownTitle: String { title.isEmpty ? (url.map(AddressInput.display(for:)) ?? "") : title }
-  /// Every page in it, folders inside included, in order.
   var links: [Bookmark] { children.flatMap { $0.isFolder ? $0.links : [$0] } }
   var index: Int { parent?.children.firstIndex { $0 === self } ?? 0 }
   /// Only these open or pin, as Ray opens any address: never `javascript:` (bookmarklets), `data:` or `file:`.
@@ -44,7 +36,6 @@ final class Bookmarks {
   static let barID = "bar"
   static let otherID = "other"
 
-  /// The bookmarks bar's folder (Chrome's; "Imported from …" lands here) and Other Bookmarks.
   private(set) var bar: Bookmark?
   private(set) var other: Bookmark?
   private(set) var loaded = false
@@ -59,7 +50,6 @@ final class Bookmarks {
 
   var profile: RayCoreProfile? { RayCoreEngine.shared?.defaultProfile }
 
-  /// Reads the tree and follows the engine's changes from now on (once; the first window starts it).
   func start() {
     guard !started, let profile else { return }
     started = true
@@ -119,13 +109,11 @@ final class Bookmarks {
   }
 
   func node(_ id: String) -> Bookmark? { byID[id] }
-  /// The first bookmark of a page (an exact address).
   func bookmark(for url: String) -> Bookmark? { byURL[url] }
-  /// Every page bookmarked, the bar's first, then Other Bookmarks'.
   var allLinks: [Bookmark] { (bar?.links ?? []) + (other?.links ?? []) }
 
   /// The pages the command bar matches (only ones Ray opens), made once per change. Private windows too, as Chrome's
-  /// incognito omnibox offers bookmarks (not history).
+  /// incognito omnibox offers bookmarks.
   var barItems: [BookmarkItem] {
     if barItemsVersion != version {
       barItemsVersion = version
@@ -138,7 +126,6 @@ final class Bookmarks {
 
   // MARK: Changes
 
-  /// Sends ops to the engine, then reads the tree again (`done` after that, with the new tree in place).
   func apply(_ ops: [[String: Any]], then done: (() -> Void)? = nil) {
     guard let profile, !ops.isEmpty else { return }
     EngineCalls.call("ac_bookmarks_apply", profile: profile, args: ["ops": ops]) { [weak self] _ in
@@ -158,7 +145,6 @@ final class Bookmarks {
     return id
   }
 
-  /// A folder, with pages in it (`links`: address and title).
   @discardableResult
   func addFolder(_ title: String, in parent: String = Bookmarks.barID, links: [(url: String, title: String)] = [],
                  then done: ((String) -> Void)? = nil) -> String {
@@ -180,7 +166,6 @@ final class Bookmarks {
     apply([["op": "move", "id": id, "parent": parent, "index": index]])
   }
 
-  /// What a delete took away, to put back (same ids, same place) for Undo.
   struct Removed {
     let ops: [[String: Any]]
     let title: String
@@ -207,12 +192,10 @@ final class Bookmarks {
 
 // MARK: Menu
 
-/// The menu bar's Bookmarks menu: its commands (AppController's, so Settings › Shortcuts and the command bar list
-/// them), then the bookmarks bar's pages and folders and Other Bookmarks, each folder a submenu ending with "Open All"
-/// and "Add to Pinned". Filled when it opens, rebuilt only after the bookmarks change.
+/// The menu bar's Bookmarks menu: its commands (AppController's), then the bar's pages and folders and Other Bookmarks,
+/// each folder a submenu ending with "Open All" and "Add to Pinned". Rebuilt only after the bookmarks change.
 final class BookmarksMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
   static let shared = BookmarksMenu()
-  /// The menu bar's Bookmarks menu, and how many commands at its top stay.
   private weak var top: NSMenu?
   private var fixedCount = 0
   private var builtVersion = -1
@@ -234,8 +217,8 @@ final class BookmarksMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
     }
   }
 
-  /// Keys: only the commands at the top have any. Answering here keeps AppKit from filling every folder's submenu to
-  /// look for keys on each key press that reaches the menu.
+  /// Only the commands at the top have keys. Answering here keeps AppKit from filling every folder's submenu to look for
+  /// keys on each key press that reaches the menu.
   func menuHasKeyEquivalent(_ menu: NSMenu, for event: NSEvent, target: AutoreleasingUnsafeMutablePointer<AnyObject?>,
                             action: UnsafeMutablePointer<Selector?>) -> Bool {
     guard menu === top, let pressed = KeyCombo(event: event) else { return false }
@@ -312,7 +295,6 @@ final class BookmarksMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
     return entry
   }
 
-  /// Favicons for the pages shown; items already in the menu take theirs when they come.
   private func loadIcons(_ nodes: [Bookmark]) {
     guard let profile = Bookmarks.shared.profile else { return }
     let pages = nodes.compactMap(\.url)
@@ -339,13 +321,11 @@ final class BookmarksMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
   private static let folderImage: NSImage? = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)?
     .withSymbolConfiguration(.init(pointSize: 13, weight: .regular))
 
-  /// One line, at most 60 characters (Chrome's menu cuts titles near there).
   static func menuTitle(_ title: String) -> String {
     let line = title.components(separatedBy: .newlines).joined(separator: " ")
     return line.count > 60 ? String(line.prefix(59)) + "…" : line
   }
 
-  /// A bookmarklet (or any address Ray never opens) stays greyed.
   func validateMenuItem(_ item: NSMenuItem) -> Bool {
     guard item.action == #selector(open(_:)) else { return true }
     return (item.representedObject as? String).flatMap(Bookmarks.shared.node)?.opens ?? false
@@ -369,7 +349,6 @@ final class BookmarksMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
     current?.pinBookmark(node)
   }
 
-  /// For tests: the menu's titles as the user would see them ("~" greyed, "Title > a|b" for a submenu, one level).
   func debugItems() -> [String] {
     guard let menu = top else { return [] }
     menuNeedsUpdate(menu)
@@ -386,7 +365,6 @@ final class BookmarksMenu: NSObject, NSMenuDelegate, NSMenuItemValidation {
     }
   }
 
-  /// For tests: chooses a bookmark item by its path ("Imported from Chrome > Linear").
   func debugPress(_ path: String) -> Bool {
     guard var menu = top else { return false }
     menuNeedsUpdate(menu)
