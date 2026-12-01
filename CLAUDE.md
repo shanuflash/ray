@@ -107,7 +107,8 @@ Never post publicly or create accounts.
 - **Known noise.** Spring checks skip while the display sleeps. `switch-back-latency` fails when the hidden window
   lands on the visible desktop (on older commits too) and then breaks `private-window`, `arc-import` and
   `close-last-window`. `pin-unload-restore` leaves its tab pinned, so `favorites` and `reopen-closed-tab` fail right
-  after it: run those alone. `link-preview` fails right after `reopen-closed-tab`. A Chrome log line can land inside
+  after it: run those alone. `link-preview` fails right after `reopen-closed-tab`. In a full run, `page-commands` once hung for an hour
+  (it passes alone in 10 s), and `sidebar-undo` failed right after `row-menus` (passes alone). A Chrome log line can land inside
   a long `[ray-state]` line and kill the runner on `JSON.parse`: rerun the checks it didn't reach. Before blaming a
   change, run the same command on the previous commit and compare.
 
