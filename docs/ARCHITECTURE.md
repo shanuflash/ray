@@ -88,7 +88,7 @@ Tests: state log `sidebar.dockFromPeek` (`docking`, `frames`, `leftmost`); check
 
 ### Sidebar width
 
-Files: `Host/SidebarResize.swift`, `BrowserWindowController` (MARK Sidebar width). Design: `docs/mocks/sidebar-resize.html`
+Files: `Host/SidebarResize.swift`, `BrowserWindowController+SidebarLayout.swift` (MARK Sidebar width). Design: `docs/mocks/sidebar-resize.html`
 (2026-11-12), Arc's look with nothing drawn and Ardia's rubber band.
 
 `SidebarResizeHandle` is an 8 pt strip, 6 pt of the sidebar's gutter and 2 pt of the page's edge, right above the
@@ -145,7 +145,7 @@ change and on load: a Today folder with no tab goes, as Chrome's group does. Eac
 ### Row menus
 
 Built at right-click through the rows' and tiles' `menuProvider` (`SidebarView`, MARK Row menus). Actions live in
-`BrowserWindowController` (MARK Row actions, MARK Row menus). Order and words follow Arc.
+`BrowserWindowController+SidebarRows.swift` (MARK Row actions, MARK Row menus). Order and words follow Arc.
 
 - Tab: Copy Link (Copy URL's live key, ⇧⌘C by default), Share (`standardShareMenuItem`) | Change Icon…, Rename…,
   Use Page Title (once named), Mute or Unmute (`tab.muted`, greyed while silent), Edit Pinned Page (for favorites,
@@ -240,12 +240,12 @@ Tests: `sidebarlist scroll <y>|doubleclick`; state log `sidebar.activeInView`, `
 ### Drops from elsewhere
 
 A link dragged from a page, a file from Finder or text from anywhere opens as a tab where it lands, with the gap a
-dragged tab opens (a placeholder `SidebarDrag`). `SidebarView` (MARK Drops from elsewhere) and `BrowserWindowController`
+dragged tab opens (a placeholder `SidebarDrag`). `SidebarView` (MARK Drops from elsewhere) and `BrowserWindowController+SidebarRows.swift`
 (MARK Sidebar drops) handle it. Links must be http(s) (`AddressInput.link(fromOtherApp:)`), files go through
 `document(fromOtherApp:)`, and text goes through `url(for:)` but only to an http(s) page or a search. At most 20
 items. ⌥-drag on a row leaves it and drops a copy with its history (`sidebar(_:duplicate:to:)`).
 
-Drag to peek (`BrowserWindowController`, MARK Drag to peek; `SidebarView`, MARK Drop edge): Ray gets no pointer moves
+Drag to peek (`BrowserWindowController+SidebarLayout.swift`, MARK Drag to peek; `SidebarView`, MARK Drop edge): Ray gets no pointer moves
 during a drag. So with the sidebar hidden, `SidebarDropEdge` (the window's left 8 pt, a drop target, only while
 hidden and not peeking) brings the sidebar out when such a drag reaches it. The peek stays while the drag is over
 the sidebar (`hasExternalDrag`), and the pointer decides after.
@@ -256,7 +256,7 @@ Tests: `sidebarlist drop <x> <y> link|text|file <value>`, `release x y opt`, `si
 
 ### Sidebar undo
 
-⌘Z, after Circa's `SidebarUndoRouter`. Files: `Host/SidebarUndo.swift`, `BrowserWindowController` (MARK Sidebar undo).
+⌘Z, after Circa's `SidebarUndoRouter`. Files: `Host/SidebarUndo.swift`, `BrowserWindowController+TabHistory.swift` (MARK Sidebar undo).
 Each organisation edit (pin and unpin, favorites, moves and drags, Move to including a Space, new, nested and
 deleted folders, tab and folder names, icons, colours) runs in `sidebarUndo.edit(name, state:)`. It keeps a
 `SidebarSnapshot` before and after: every Space's pinned and Today and each profile's favorites, by key, with each
@@ -274,7 +274,7 @@ Tests: `sidebarundo clear`; state log `sidebarUndo` (`undo`, `redo`, `steps`) an
 
 ### Closing, Back and recently closed
 
-`BrowserWindowController` (MARK Closing, MARK Back and forward). The tab shown after the active one closes is the
+`BrowserWindowController` (MARK Closing), `BrowserWindowController+TabHistory.swift` (MARK Back and forward). The tab shown after the active one closes is the
 one used before it (Ardia PR #416). `successor(closing:)` takes Back's opener first, else the most recently used
 awake tab. It never takes a tab closing with it (`closingTogether`). A tab opened behind and never shown
 (`SidebarEntry.unseen`, which `lastUsed` ranks last for the command bar) is taken only if nothing else is open. Ties
@@ -330,7 +330,7 @@ Tests: `pixelscale 1|2|off`; state log `sidebarFrames.tileRing`, `sidebarFrames.
 
 ### Tab switcher
 
-Arc's ⌃Tab switcher (`Host/TabSwitcher.swift`, `BrowserWindowController` MARK Tab switcher). Sizes are from Cra's
+Arc's ⌃Tab switcher (`Host/TabSwitcher.swift`, `BrowserWindowController+TabHistory.swift` MARK Tab switcher). Sizes are from Cra's
 measurements of Arc 1.170 and the owner's recording. Design: look B of the mocks (2026-11-04).
 
 With `recentTabCycling` on, ⌃Tab opens a walk over the 5 most recent tabs (current first, as many as fit the
@@ -369,7 +369,7 @@ Tests: `key ctrltap`, `key left|right|return`, `key w ctrl keywin` (⌃W), `tabs
 ### Spaces
 
 Files: `Host/Spaces.swift`, `Host/SpaceSlide.swift`, `Host/SpaceCreate.swift`, `Host/SpaceEditor.swift`,
-`BrowserWindowController` (MARK Spaces and the sections after it), `SidebarView` (MARK Spaces). Design: picks 1A, 2C,
+`BrowserWindowController+Spaces.swift` (MARK Spaces and the sections after it), `SidebarView` (MARK Spaces). Design: picks 1A, 2C,
 4B and 5A of `docs/mocks/spaces.html` (2026-11-24), and `docs/mocks/spaces-create.html`.
 
 **Model.** `SidebarState.spaces` is never empty (Sidebar.json `spaces`; a file from before Spaces loads as one
@@ -433,7 +433,7 @@ Tests: `space switch|click|next|previous|new|delete|deletenow|swipe <dx> [steps]
 
 ### Profiles
 
-Files: `ProfileInfo` in `Host/Spaces.swift`, `BrowserWindowController` (MARK Profiles, MARK Spaces in Settings),
+Files: `ProfileInfo` in `Host/Spaces.swift`, `BrowserWindowController+Spaces.swift` (MARK Profiles, MARK Spaces in Settings),
 `Host/SettingsSpaces.swift`, `Host/SettingsProfiles.swift`. Design: picks from `docs/mocks/profiles.html` and
 pick C of `docs/mocks/settings-spaces.html` (2026-11-25).
 
@@ -546,7 +546,7 @@ Reduce Motion. The colour (`scopeFill`) is `SearchScope.brand` (Arc's table), el
 Delete with nothing typed leaves the scope with what you typed back. The field is one line tall, centred on the
 icon, as are the chip and hint.
 
-**Preconnect** (`BrowserWindowController`, MARK Preconnect). The top row, when it is a search (the engine's site; Chrome
+**Preconnect** (`BrowserWindowController+CommandBar.swift`, MARK Preconnect). The top row, when it is a search (the engine's site; Chrome
 preconnects only search matches by default), a page, a bookmark or a typed http(s) address, gets `ac_preconnect`
 (fixup 0006) once per origin per bar session, never in a private window. DNS, connect and TLS are then done by
 Enter. It is off with Preload pages off (fixup 0007 makes that on by default), and the engine replies `started`
@@ -638,7 +638,7 @@ Tests: checks `load-sweep-once`, `new-tab-sweep`, `pending-address`, `pending-se
 
 ### Link preview
 
-`Host/LinkPreview.swift`, `BrowserWindowController` (MARK Link preview). The hovered link's address
+`Host/LinkPreview.swift`, `BrowserWindowController+Overlays.swift` (MARK Link preview). The hovered link's address
 (`tab:didChangeStatusText:`, active tab only) shows in a pill at the page's bottom left. Design: `docs/mocks/tab-details.html`.
 Ardia's size: 6 pt in, 22 pt tall, 12 pt text, 8 pt corners and the surfaces' shadow, on `SurfaceBackdrop`.
 
@@ -657,7 +657,7 @@ hover through DevTools).
 
 ### Swipe indicator
 
-`Host/SwipeIndicator.swift`, `BrowserWindowController` (MARK Swipe indicator). It is the back and forward swipe's
+`Host/SwipeIndicator.swift`, `BrowserWindowController+Overlays.swift` (MARK Swipe indicator). It is the back and forward swipe's
 chip, Dia's. Design: pick A of `docs/mocks/swipe-indicator.html`; sizes from Ardia's `SwipeOverlay.tsx`.
 
 It is the panels' frosted surface as a 72 pt circle with a bold chevron at half strength. It slides in from the
@@ -678,7 +678,7 @@ settled frame, `steps`, `haptics`, `chromeHidden`); check `swipe-indicator`.
 
 ### Back and forward lists
 
-`Host/HistoryList.swift`, `BrowserWindowController` (MARK History list). Design: owner's pick of a `Panels` panel.
+`Host/HistoryList.swift`, `BrowserWindowController+TabHistory.swift` (MARK History list). Design: owner's pick of a `Panels` panel.
 `HistoryButton.onHistory` (page bar and sidebar back and forward) opens it by right-click, ⌃-click, a 0.5 s hold (its
 own tracking loop; a quick click still goes) or a drag down 5 pt. `HistoryButton` is its own class because overriding
 `mouseDown` on every `HoverIconButton` changed AppKit's tracking and hung synthetic presses.
@@ -773,14 +773,14 @@ size, style, truncated; `steps` entered, reshaped, rolled, madeWay, left; `press
 
 `PermissionPrompt` handles site permissions, only over their own tab.
 
-`PasswordPrompts` (`Host/PasswordPrompt.swift`, `BrowserWindowController` MARK Password prompts) shows the engine's
+`PasswordPrompts` (`Host/PasswordPrompt.swift`, `BrowserWindowController+Overlays.swift` MARK Password prompts) shows the engine's
 `passwordPrompt` as a `Panels` panel at the page's top right (Ardia's spot). There is one per tab. It is put away on
 a tab switch or another panel and shown again on return. Escape or a click outside is "not now", the buttons are dead
 for 0.5 s, and Return does nothing. "Saved" is a note. The fill dropdown and password generation are Chrome's own
 popups. `PromptCardView` in that file is what all the save prompts share: a `PanelQuestion` (icon tile, title over
 the full origin, answers) whose accessory is a line, a well or a footnote.
 
-`AutofillPrompts` (`Host/AutofillPrompt.swift`, `BrowserWindowController` MARK Autofill prompts) shows the engine's
+`AutofillPrompts` (`Host/AutofillPrompt.swift`, `BrowserWindowController+Overlays.swift` MARK Autofill prompts) shows the engine's
 `autofillPrompt` (`saveAddress`, `updateAddress`, `saveCard`) as the same card in the same spot. It handles local
 cards only: the engine skips Payments upload, IBAN and offers. The title, lines and accept label are Chrome's. "Not
 Now" is `decline`, and Escape or a click outside is `dismiss`. Chrome closes the prompt when its tab is hidden
@@ -792,7 +792,7 @@ Tests: `pwprompt press save|never|notnow|update|nope|close`, `afprompt press acc
 
 ### Page prompts
 
-`Host/PagePrompts.swift`, `Host/CrashedPage.swift`, `BrowserWindowController` (MARK Page prompts). Design: look A of
+`Host/PagePrompts.swift`, `Host/CrashedPage.swift`, `BrowserWindowController+Overlays.swift` (MARK Page prompts). Design: look A of
 `docs/mocks/page-prompts.html`.
 
 `PageQuestions` shows the engine's `externalAppRequest` as Ray's "Open “App”?" (the app's icon and name from macOS,
@@ -820,7 +820,7 @@ for the engine's 15 s), `quit-with-downloads`.
 
 ### Screen sharing
 
-`Host/ScreenShare.swift`, `Host/SharePicker.swift`, `BrowserWindowController` (MARK Screen sharing). Design:
+`Host/ScreenShare.swift`, `Host/SharePicker.swift`, `BrowserWindowController+Overlays.swift` (MARK Screen sharing). Design:
 `docs/mocks/screen-share.html`, picker B, note B, marks A.
 
 The page script wraps `getDisplayMedia` in every frame and posts `displayMedia`. It refuses without a click or the
@@ -852,7 +852,7 @@ with `SNAP_DIR`).
 
 `FindBar` (⌘F) sits on `SurfaceBackdrop` and drops in on the panels' spring.
 
-**Library** (`Host/Library.swift`, `BrowserWindowController` MARK Library). Design: owner's picks, 2026-11-27 and
+**Library** (`Host/Library.swift`, `BrowserWindowController+Library.swift` MARK Library). Design: owner's picks, 2026-11-27 and
 2026-11-28, with the footer's `archivebox` icon picked 2026-12-01. It is Arc's Library spot. One footer button
 (with the download ring on it) takes the place Downloads and Bookmarks had, so the Space icons sit centred between
 it and the +, each 13 pt in.
@@ -905,7 +905,7 @@ spec leaves Escape out of `closesOn`). Rows use Ray's folder icon. A click opens
 sheet, and ⌘-click opens behind. Row menus: Open in New Tab, Copy Link, Add to Pinned, Rename… (in the row), Delete
 with an Undo note. Folder menus: Open All (which asks past 15) and Add to Pinned.
 
-`BrowserWindowController` (MARK Bookmarks) has the panel, `bookmarkTab` (a page already bookmarked is revealed, else
+`BrowserWindowController+Library.swift` (MARK Bookmarks) has the panel, `bookmarkTab` (a page already bookmarked is revealed, else
 added to the bar with its name field open), `bookmarkAllTabs`, `openBookmark(s)` and `pinBookmark` (it skips pages
 already pinned or favorites, but not open Today tabs). The command bar's `.bookmark` rows say "Bookmark" on the
 right, and a bookmark's frecency lift equals an open tab's. Leftovers: MISSING Known limitations 48.
@@ -938,7 +938,7 @@ signed CRX3 itself).
 
 ### Page commands
 
-`BrowserWindowController` (MARK Page commands). Print, Save Page As and Task Manager run Chrome's own commands
+`BrowserWindowController+Page.swift` (MARK Page commands). Print, Save Page As and Task Manager run Chrome's own commands
 (`executeChromeCommand`, ids from `chrome_command_ids.h`). View Source opens a `view-source:` tab. History and Clear
 Browsing Data open, or switch to, Chrome's pages. Tab-modal dialogs such as print preview are centred on the page
 with rounded corners (`engine-ray/fixups/0004`: raycore's `DialogPositionInHostView` and
@@ -970,7 +970,7 @@ fixture: `--mute-audio` keeps the video route from firing).
 
 ### Pop-up windows
 
-`PopupWindow` (`Host/PopupWindow.swift`, `BrowserWindowController` MARK Pop-up windows). A page's sized pop-up (the
+`PopupWindow` (`Host/PopupWindow.swift`, `BrowserWindowController+Page.swift` MARK Pop-up windows). A page's sized pop-up (the
 engine's `popup` disposition with an opener, as in OAuth sign-ins) gets a small window of its own at the size and
 place it asked for (`popupFeatures`, kept on the opener's screen), never a tab. Design: pick B of
 `docs/mocks/popup-window.html` (2026-11-23). It has Ray's sidebar colour and one 38 pt row with Ray's
