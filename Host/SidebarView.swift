@@ -178,7 +178,7 @@ final class SidebarView: NSView {
   private let reloadButton = HoverIconButton.make("arrow.clockwise", label: "Reload", size: 15)
   /// Arc's Library spot (owner's pick A, 2026-11-27): one button for Downloads and Bookmarks, so the Space icons sit
   /// centred between it and the +.
-  private let downloadsButton = HoverIconButton.make("books.vertical", label: "Library", size: 15)
+  private let downloadsButton = HoverIconButton.make("archivebox", label: "Library", size: 15)
   private let privateBadge = PrivateBadge()
   /// Settings › Show the sidebar button: off, the top row has none (⌘S still toggles the sidebar).
   var showsToggle = true {

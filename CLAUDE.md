@@ -364,7 +364,7 @@ publicly or create accounts.
   theme, Settings › Spaces, Appearance, profile colours, the welcome) instead of macOS's colour window. Test command
   `colorpad state|hue <h>|pick <s> <b>|close`; state log `sidebar.spaces.colorPad`.
 - Library (`Host/Library.swift`, `BrowserWindowController` `// MARK: Library`; owner's picks 2026-11-27/28, Arc's
-  Library spot): one footer button (`books.vertical`, the download ring on it) where Downloads and Bookmarks were, so
+  Library spot): one footer button (`archivebox`, owner's pick 2026-12-01; the download ring on it) where Downloads and Bookmarks were, so
   the Space icons sit centred between it and the + (both 13 pt in). It slides `LibrarySheetView` up out of the footer (look B, part
   of the sidebar: `SpaceLook.background` edge to edge, rounded top corners with a hairline (`LibraryTopEdge`), the
   bottom ones tucked behind the footer; `SidebarView.librarySheet` in a clipping `LibraryClipView` at `libraryFrame`,
