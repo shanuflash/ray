@@ -32,6 +32,23 @@ for (const [key, value] of Object.entries(areas)) {
   }
 }
 
+// Every key must name a file (or a folder, ending in "/") that exists, and a "file#Section" key a real "MARK: Section"
+// line in it, so a renamed file or section can't leave an entry that silently never matches.
+for (const key of Object.keys(areas)) {
+  const [file, section] = key.split("#");
+  const path = join(root, file);
+  if (!existsSync(path)) {
+    console.error(`tests/affected.mjs: ${key} names a file that doesn't exist`);
+    process.exit(2);
+  }
+  if (section === undefined || file.endsWith("/")) continue;
+  const marks = readFileSync(path, "utf8").split("\n").map((l) => l.match(/(?:\/\/|#) MARK: (.+)$/)?.[1]?.trim());
+  if (!marks.includes(section)) {
+    console.error(`tests/affected.mjs: ${key} names a section with no "MARK: ${section}" line in ${file}`);
+    process.exit(2);
+  }
+}
+
 /** Line numbers (1-based, in the current file) that the diff touches; every line for a new file. */
 function changedLines(file) {
   const path = join(root, file);

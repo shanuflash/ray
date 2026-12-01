@@ -2079,7 +2079,6 @@ const checks = {
     const chromeGroups = () => run(`return Promise.all((await chrome.tabGroups.query({})).map(async (g) => ({ ...g, tabs: (await chrome.tabs.query({ groupId: g.id })).map((t) => t.id) })))`);
     const today = () => state().sidebar.today;
     const byId = (eid) => [...state().sidebar.pinned, ...today()].find((e) => e.id === eid);
-    const folderTitled = (title) => [...state().sidebar.pinned, ...today()].find((e) => e.kind === "folder" && e.title === title);
     const live = async () => { await command("state"); return state(); };
 
     await todayTabs(state().sidebar.today.length + 3);

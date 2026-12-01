@@ -70,13 +70,12 @@ export const areas = {
   "Host/SettingsShortcutEditor.swift": ["settings-shortcut-editor", "settings-shortcuts", "settings-panes", "settings-window",
     "settings-search", "settings-catalog", "settings-persist"],
   "Host/SidebarModel.swift": "all",
-  "Host/SidebarModel.swift#Names and saved fields": ["sidebar-undo", "tab-rename", "folder-rename", "folders", "favorites", "reopen-closed-tab", "row-menus"],
   "Host/SidebarUndo.swift": ["sidebar-undo", "spaces"],
   "Host/BrowserWindowController.swift#Sidebar undo": ["sidebar-undo", "settings-undo-reopens", "spaces"],
   // What Sidebar.json keeps of an entry, its name and titles, and what the sidebar shows of it.
   "Host/SidebarModel.swift#Names and saved fields": [...pages, ...drag, ...commandBar, "tab-rename", "folder-create",
     "folder-rename", "favorites", "pin-unload-restore", "tile-hover", "clear", "reopen-closed-tab", "arc-import",
-    "import-browser", "private-window", "close-last-window"],
+    "import-browser", "private-window", "close-last-window", "sidebar-undo", "folders", "row-menus"],
   // A tab opened behind (unseen), its opener, and when it was last used.
   "Host/SidebarModel.swift#Tab use": ["close-shows-last-used", "tab-switcher", "back-closes-link-tab", "background-tab", "bar-ranking"],
   // When a pinned tab or favorite counts as away from its page.
