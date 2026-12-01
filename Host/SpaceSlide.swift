@@ -224,15 +224,19 @@ private final class SpaceDockCell: NSView {
 
 // MARK: Switch motion
 
-/// The switch between two Spaces' lists (owner's pick 2C of `docs/mocks/spaces.html`): Arc's slide, the list
-/// following the fingers 1:1 and springing onto a Space, with the rows trailing a little behind each other and the
-/// Space's name moving at half speed. Favorites stay put: they're shared. Both lists are pictures of the real rows,
+/// The switch between two Spaces' lists (the owner's recording, 2026-12-01; replaces pick 2C's trail): the two lists
+/// are pages side by side, the old one leaving as the new one comes in, everything (name and rows) moving together,
+/// following the fingers 1:1 and springing onto a Space with no bounce (`spring`). Favorites stay put: they're shared. Both lists are pictures of the real rows,
 /// cut into one layer per row, over the hidden list while it moves, so nothing is laid out per frame.
 final class SpaceSlide: NSView {
-  /// How far each row lags the one above it at a full Space's distance.
-  static let trail: CGFloat = 7
-  /// The name's speed against the rows'.
-  static let headerSpeed: CGFloat = 0.55
+  /// How far each row lags the one above it at a full Space's distance (none: one page).
+  static let trail: CGFloat = 0
+  /// The name's speed against the rows' (the same: it's on the page).
+  static let headerSpeed: CGFloat = 1
+  /// The page's spring: quick and critically damped, as the recording settles (most of the way in ~0.12 s, at rest
+  /// by ~0.35 s, no overshoot).
+  static let response: CGFloat = 0.3
+  static let damping: CGFloat = 1
 
   struct Shot {
     let image: CGImage
@@ -254,7 +258,7 @@ final class SpaceSlide: NSView {
 
   override init(frame: NSRect) {
     super.init(frame: frame)
-    let host = CALayer()
+    let host = StillLayer()
     host.masksToBounds = true
     layer = host
     wantsLayer = true
@@ -263,6 +267,36 @@ final class SpaceSlide: NSView {
   required init?(coder: NSCoder) { fatalError() }
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  /// A Space's page: each part (the favorites, the list's visible part) pictured from its own layers into one image of
+  /// `size`, at its place (top-left, flipped), as one band. Rendering the sidebar's own layer instead left the rows'
+  /// icons out.
+  static func page(_ parts: [(view: NSView, at: NSPoint, visible: NSRect)], size: NSSize, scale: CGFloat) -> Shot? {
+    guard size.width > 0, size.height > 0,
+          let context = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale),
+                                  bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+    context.scaleBy(x: scale, y: scale)
+    for part in parts {
+      guard let layer = part.view.layer, part.visible.width > 0, part.visible.height > 0 else { continue }
+      context.saveGState()
+      // The context counts up from the bottom: the part's box, from its top-left place.
+      context.translateBy(x: part.at.x, y: size.height - part.at.y - part.visible.height)
+      context.clip(to: CGRect(origin: .zero, size: part.visible.size))
+      part.view.effectiveAppearance.performAsCurrentDrawingAppearance {
+        // As `shot` does for one view.
+        if part.view.isFlipped {
+          context.translateBy(x: 0, y: part.visible.height)
+          context.scaleBy(x: 1, y: -1)
+        }
+        context.translateBy(x: -part.visible.minX, y: -part.visible.minY)
+        layer.render(in: context)
+      }
+      context.restoreGState()
+    }
+    guard let image = context.makeImage() else { return nil }
+    return Shot(image: image, bands: [(rect: NSRect(origin: .zero, size: size), header: false)], size: size, scale: scale)
+  }
 
   /// The visible part of a list, pictured from its layers (the rows draw with layers, which `cacheDisplay` misses).
   static func shot(of content: NSView, visible: NSRect, header: NSView?, scale: CGFloat) -> Shot? {
@@ -319,9 +353,14 @@ final class SpaceSlide: NSView {
   func begin(from old: Shot, to new: Shot?, direction: CGFloat) {
     self.direction = direction
     steps = 0
+    // No implicit actions: a sublayer added in an open transaction fades in over 0.25 s by default, which left the
+    // leaving page nearly invisible for its first frames (the owner's recording, 2026-12-01).
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
     layer?.sublayers?.forEach { $0.removeFromSuperlayer() }
     oldLayers = layers(for: old)
     newLayers = new.map(layers(for:)) ?? []
+    CATransaction.commit()
     set(progress: 0)
   }
 
@@ -332,7 +371,7 @@ final class SpaceSlide: NSView {
       let crop = CGRect(x: band.rect.minX * shot.scale, y: band.rect.minY * shot.scale,
                         width: band.rect.width * shot.scale, height: band.rect.height * shot.scale).integral
       guard let piece = shot.image.cropping(to: crop) else { continue }
-      let slice = CALayer()
+      let slice = StillLayer()
       slice.contents = piece
       slice.contentsScale = shot.scale
       slice.contentsGravity = .resize
@@ -358,7 +397,7 @@ final class SpaceSlide: NSView {
       for (slice, index, header) in list {
         let x = header ? distance * width * Self.headerSpeed : distance * width + distance * CGFloat(index) * Self.trail
         slice.transform = CATransform3DMakeTranslation(x, 0, 0)
-        slice.opacity = header ? Float(max(0, 1 - abs(distance) * 1.3)) : 1
+        slice.opacity = 1
       }
     }
     place(oldLayers, distance: -value * direction)
@@ -367,8 +406,18 @@ final class SpaceSlide: NSView {
   }
 
   func clear() {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
     layer?.sublayers?.forEach { $0.removeFromSuperlayer() }
+    CATransaction.commit()
     oldLayers = []
     newLayers = []
   }
+}
+
+/// A layer with no implicit animations at all: the slide's host (it hosts its own layer, so AppKit's showing and hiding
+/// it, its frame and the pages added to it all faded by Core Animation's defaults: the leaving page came in nearly
+/// invisible over its first frames, the owner's recordings 2026-12-01) and its pages. Only what's set explicitly moves.
+final class StillLayer: CALayer {
+  override func action(forKey event: String) -> CAAction? { nil }
 }

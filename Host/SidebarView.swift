@@ -178,7 +178,7 @@ final class SidebarView: NSView {
   private let reloadButton = HoverIconButton.make("arrow.clockwise", label: "Reload", size: 15)
   /// Arc's Library spot (owner's pick A, 2026-11-27): one button for Downloads and Bookmarks, so the Space icons sit
   /// centred between it and the +.
-  private let downloadsButton = HoverIconButton.make("books.vertical", label: "Library", size: 15)
+  private let downloadsButton = HoverIconButton.make("archivebox", label: "Library", size: 15)
   private let privateBadge = PrivateBadge()
   /// Settings › Show the sidebar button: off, the top row has none (⌘S still toggles the sidebar).
   var showsToggle = true {
@@ -260,6 +260,10 @@ final class SidebarView: NSView {
 
   override init(frame: NSRect) {
     super.init(frame: frame)
+    // Nothing of the sidebar's draws past its edges: a Space switch moves the favorites and rows a whole width
+    // sideways, and they showed over the page (the owner's recording, 2026-12-01).
+    wantsLayer = true
+    layer?.masksToBounds = true
     toggleButton.target = self
     toggleButton.action = #selector(toggle)
     backButton.target = self
@@ -647,7 +651,7 @@ final class SidebarView: NSView {
       place(spaceHeader, NSRect(x: inset, y: 0, width: width, height: SpaceHeaderView.height), entry: nil)
       rowY += SpaceHeaderView.height + 2
     }
-    if !slideView.isHidden { slideView.frame = scrollView.frame }
+    if !slideView.isHidden { slideView.frame = pageRegion }
     var placed: [UUID: NSRect] = [:]
     let byID = Dictionary((pinned + today).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     // Where a row that isn't (or wasn't) showing sits: folded into its nearest visible folder.
@@ -724,8 +728,9 @@ final class SidebarView: NSView {
     landing = [:]
     revealActiveIfNeeded()
     // A layout during a slide put the incoming rows home: they land there, and the slide goes on from it.
-    if !incomingRows.isEmpty {
+    if !incomingRows.isEmpty || incomingTiles != nil {
       incomingRows = incomingRows.map { ($0.view, $0.view.frame.origin, $0.index, $0.header) }
+      if incomingTiles != nil { incomingTiles = tilesView.frame.origin }
       moveIncoming(progress: slideSpring.value)
     }
   }
@@ -1939,6 +1944,9 @@ final class SidebarView: NSView {
       libraryClip.isHidden = false
       libraryClip.frame = libraryFrame
       if let librarySheet {
+        // Rows and tiles lit under the pointer stay lit under the sheet otherwise.
+        (pinnedRows + todayRows).forEach { $0.setHovered(false) }
+        tiles.forEach { $0.setHovered(false) }
         leavingSheet?.removeFromSuperview()
         leavingSheet = nil
         libraryClip.addSubview(librarySheet)
@@ -2017,7 +2025,7 @@ final class SidebarView: NSView {
   private var previousSpaceIndex: Int?
   /// A swipe ended on another Space and already shows it: the switch that follows doesn't slide again.
   private var swipeLanded = false
-  private lazy var slideSpring = Spring(value: 0, response: Spring.response, dampingRatio: Spring.dampingRatio) {
+  private lazy var slideSpring = Spring(value: 0, response: SpaceSlide.response, dampingRatio: SpaceSlide.damping) {
     [weak self] value in self?.slideMoved(value)
   }
   private var slideTarget: (from: Int, to: Int)?
@@ -2047,8 +2055,16 @@ final class SidebarView: NSView {
       layer.sublayers?.forEach(draw)
     }
     content.layer.map(draw)
-    let shot = SpaceSlide.shot(of: content, visible: scrollView.documentVisibleRect, header: spaceHeader,
-                               scale: PixelGrid.scale(of: self))
+    // The whole page: the favorites and the list's visible part, as they are on screen (the owner's recording: the
+    // favorites popped and the old list sat at the wrong height while only the list slid).
+    let region = pageRegion
+    var parts: [(view: NSView, at: NSPoint, visible: NSRect)] = []
+    if !tilesView.isHidden, tilesView.frame.height > 0 {
+      parts.append((tilesView, NSPoint(x: tilesView.frame.minX, y: tilesView.frame.minY - region.minY), tilesView.bounds))
+    }
+    parts.append((content, NSPoint(x: scrollView.frame.minX, y: scrollView.frame.minY - region.minY),
+                  scrollView.documentVisibleRect))
+    let shot = SpaceSlide.page(parts, size: region.size, scale: PixelGrid.scale(of: self))
     if let shot { lastBlankBands = shot.blankBands }
     return shot
   }
@@ -2074,10 +2090,11 @@ final class SidebarView: NSView {
   private func startSlide(_ old: SpaceSlide.Shot, incoming: Bool, direction: CGFloat) {
     restoreIncoming()
     slideCount += 1
-    slideView.frame = scrollView.frame
+    slideView.frame = pageRegion
     slideView.isHidden = false
     slideView.begin(from: old, to: nil, direction: direction)
     scrollView.alphaValue = incoming ? 1 : 0
+    tilesView.alphaValue = incoming ? 1 : 0
     guard incoming else { return }
     layoutSubtreeIfNeeded()
     let visible = scrollView.documentVisibleRect
@@ -2090,25 +2107,39 @@ final class SidebarView: NSView {
         if !header { index += 1 }
         return (view, view.frame.origin, header ? 0 : index, header)
       }
+    incomingTiles = tilesView.isHidden ? nil : tilesView.frame.origin
     moveIncoming(progress: 0)
   }
 
   /// The incoming list's rows while a slide runs: each with where it lands, its place below the name, and the name.
   private var incomingRows: [(view: NSView, home: NSPoint, index: Int, header: Bool)] = []
 
+  /// Where the incoming favorites land, while a slide moves them with the rows (nil: not sliding).
+  private var incomingTiles: NSPoint?
+
+  /// The page a Space switch slides: from the favorites' top to the list's bottom, the sidebar's width.
+  private var pageRegion: NSRect {
+    NSRect(x: 0, y: contentTop, width: bounds.width, height: max(0, scrollView.frame.maxY - contentTop))
+  }
+
   private func moveIncoming(progress value: CGFloat) {
-    guard !incomingRows.isEmpty else { return }
+    guard !incomingRows.isEmpty || incomingTiles != nil else { return }
     let width = slideView.bounds.width
     let distance = (1 - value) * slideView.direction
+    if let home = incomingTiles {
+      tilesView.setFrameOrigin(NSPoint(x: (home.x + distance * width).rounded(), y: home.y))
+    }
     for row in incomingRows {
       let x = row.header ? distance * width * SpaceSlide.headerSpeed
         : distance * width + distance * CGFloat(row.index) * SpaceSlide.trail
       row.view.setFrameOrigin(NSPoint(x: (row.home.x + x).rounded(), y: row.home.y))
-      if row.header { row.view.alphaValue = max(0, 1 - abs(distance) * 1.3) }
+
     }
   }
 
   private func restoreIncoming() {
+    if let home = incomingTiles { tilesView.setFrameOrigin(home) }
+    incomingTiles = nil
     for row in incomingRows {
       row.view.setFrameOrigin(row.home)
       if row.header { row.view.alphaValue = 1 }
@@ -2141,6 +2172,7 @@ final class SidebarView: NSView {
     restoreIncoming()
     slideView.isHidden = true
     slideView.clear()
+    tilesView.alphaValue = 1
     scrollView.alphaValue = 1
     let done = slideDone
     slideDone = nil
@@ -2831,7 +2863,7 @@ final class FavoriteTileView: NSView, Liftable {
     Self.fadesStarted += 1
   }
 
-  override func mouseEntered(with event: NSEvent) { setHovered(true) }
+  override func mouseEntered(with event: NSEvent) { setHovered(isTopmost(at: event)) }
   override func mouseExited(with event: NSEvent) { setHovered(false) }
 
   func setLifted(_ lifted: Bool) {
@@ -3085,7 +3117,7 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
 
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-  override func mouseEntered(with event: NSEvent) { setHovered(true) }
+  override func mouseEntered(with event: NSEvent) { setHovered(isTopmost(at: event)) }
   override func mouseExited(with event: NSEvent) { setHovered(false) }
 
   /// The pointer over the row (tests hover through here too).
@@ -3722,5 +3754,16 @@ final class SpaceSwipeScrollView: NSScrollView {
   override func scrollWheel(with event: NSEvent) {
     if onSwipe?(event) == true { return }
     super.scrollWheel(with: event)
+  }
+}
+
+extension NSView {
+  /// Whether this view is what the pointer is over, not covered by something on top of it (the Library sheet over
+  /// the tab list: a tracking area fires by geometry alone, so rows under the sheet lit up, the owner 2026-12-01).
+  func isTopmost(at event: NSEvent) -> Bool {
+    guard let window, event.window === window, let root = window.contentView,
+          let hit = root.hitTest(root.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow)
+    else { return true }
+    return hit === self || hit.isDescendant(of: self)
   }
 }

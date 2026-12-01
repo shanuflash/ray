@@ -301,8 +301,11 @@ publicly or create accounts.
   its list (`SpaceHeaderView`), its icons sit in the footer (`SpaceDockView`, Arc's 26 pt cells, dots past what fits,
   hidden with one Space) with a + (New Space); a switch or a two-finger swipe (`SpaceSwipeScrollView` hands a
   sideways gesture to `spaceSwipe`, decided at its start) slides a picture of the leaving list cut per row and the incoming list's own rows by their frames
-  (a picture of rows made for the switch came out blank, and AppKit undoes layer transforms; `SpaceSlide`; state log `blankBands`, the
-  rows trailing 7 pt each, the name at 0.55 speed) on the sidebar's spring, the window colour following. A switch
+  (a picture of rows made for the switch came out blank, and AppKit undoes layer transforms; `SpaceSlide`; state log
+  `blankBands`) as two pages side by side, favorites, name and rows together (the old page pictured from the
+  favorites' and the list's own layers, `SpaceSlide.page`, its layers added and removed with no implicit fade; the incoming favorites move with the rows; the sidebar
+  clips to its bounds so nothing shows over the page) (the owner's recording, 2026-12-01: no trail, no
+  fade), on `SpaceSlide.response`/`damping` (0.3 s, critically damped), the window colour changing in 0.1 s. A switch
   during a slide lands it first (`settleSlideNow`, state log `settledEarly`), so each switch animates. The footer's +
   is a menu (New Space…, New Folder, New Tab). New Space makes the Space and goes there, its sidebar Arc's "Create a
   Space" form in Ray's look (`Host/SpaceCreate.swift`, `SpaceCreateView` in `SidebarView.spaceForm`, the owner's
@@ -312,8 +315,8 @@ publicly or create accounts.
   Dark as `Space.mode`, applied by `applySpaceMode`; the Window colour and its `strength`; the Accent); live preview;
   Cancel or Escape removes a new one (tabs opened meanwhile go to Recently Closed); leaving the Space or deleting
   it ends the form as Done; Create pops its icon (`SpacePop`). ⌘1–9 and ⇧⌘]/[ stay in the Space on screen
-  (`state.shownEntries`); ⌘W in an empty Space closes nothing while the window has more; a Space with only pinned
-  tabs shows its first; Today rows whose tab closes to change profile stay (`keepOnRemove`); Delete Space tags live
+  (`state.shownEntries`); ⌘W in an empty Space closes nothing while the window has more; a Space with no tab to
+  come back to shows nothing (never its first pin); Today rows whose tab closes to change profile stay (`keepOnRemove`); Delete Space tags live
   tabs so ⇧⌘T keeps their history and lands on a loaded neighbour first, and is a sidebar edit: ⌘Z brings the Space
   back with its pinned and Today (unloaded; `SidebarSnapshot.spaces`), ⇧⌘Z deletes it again. A switch ends a rename
   (Done) and puts a dragged row back (`endInteractionsForSpaceSwitch`). A tab a page in another Space opens stays
@@ -361,7 +364,7 @@ publicly or create accounts.
   theme, Settings › Spaces, Appearance, profile colours, the welcome) instead of macOS's colour window. Test command
   `colorpad state|hue <h>|pick <s> <b>|close`; state log `sidebar.spaces.colorPad`.
 - Library (`Host/Library.swift`, `BrowserWindowController` `// MARK: Library`; owner's picks 2026-11-27/28, Arc's
-  Library spot): one footer button (`books.vertical`, the download ring on it) where Downloads and Bookmarks were, so
+  Library spot): one footer button (`archivebox`, owner's pick 2026-12-01; the download ring on it) where Downloads and Bookmarks were, so
   the Space icons sit centred between it and the + (both 13 pt in). It slides `LibrarySheetView` up out of the footer (look B, part
   of the sidebar: `SpaceLook.background` edge to edge, rounded top corners with a hairline (`LibraryTopEdge`), the
   bottom ones tucked behind the footer; `SidebarView.librarySheet` in a clipping `LibraryClipView` at `libraryFrame`,
@@ -370,7 +373,9 @@ publicly or create accounts.
   downloads folder, Bookmarks' +), then `DownloadsListView` (`showsHeader` off, in a scroll view) or
   `BookmarksPanelView` (`inSheet`: its width, exactly the body's height, no title or +). Switching tabs crossfades the
   list; the sheet never changes size. It closes on the button, Escape outside a text field, a click on the page or the
-  tab list, and keeps a peeking sidebar out (`libraryOpen`). The button opens Downloads while a file comes in, else
+  tab list, and keeps a peeking sidebar out (`libraryOpen`; closing it leaves a peek out while the pointer is on the
+  sidebar, `pointerHoldsPeek`). Rows and tiles under it don't light up: their hover asks `NSView.isTopmost(at:)`
+  (a tracking area fires by geometry alone), and opening it clears any lit one. The button opens Downloads while a file comes in, else
   the tab it was on last (`libraryTab`). Test command `library toggle|tab downloads|bookmarks`; state log `library`
   (`open`, `last`, `dockOffset`, `sheet`); check `library`.
 - `TileSelection` (`Host/TileSelection.swift`, from Ardia's `DockSelection`, Apache-2.0): Arc's selected favorite, a

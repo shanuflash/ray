@@ -518,7 +518,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if let tab = activeTab, window.firstResponder === window || window.firstResponder == nil { focusPage(tab) }
     logState("downloads")
     logState("bookmarks")
-    if state.sidebarHidden, peeking { schedulePeekEnd() }
+    // A peeking sidebar stays out while the pointer is on it (closing the Library from its own button closed the
+    // sidebar too, the owner 2026-12-01); away from it, it goes as any peek does.
+    if state.sidebarHidden, peeking, !pointerHoldsPeek { schedulePeekEnd() }
   }
 
   /// The footer's Library button: closes it when open, else opens Downloads while a file comes in or one waits for
@@ -4267,8 +4269,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
         let fade = CABasicAnimation(keyPath: "backgroundColor")
         fade.fromValue = old
         fade.toValue = resolved
-        fade.duration = 0.3
-        fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        // The recording's colour changes with the page's first frame: a short fade, not a slow blend.
+        fade.duration = 0.1
+        fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
         layer.add(fade, forKey: "spaceColor")
       }
       layer.backgroundColor = resolved
@@ -4373,7 +4376,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     let shown = state.shownEntries
     let remembered = space.activeEntryID.flatMap { id in shown.first { $0.id == id && !$0.isFolder } }
     space.activeEntryID = nil
-    if let entry = remembered ?? space.today.first(where: { !$0.isFolder }) ?? space.pinned.first(where: { !$0.isFolder }) {
+    // Never a pinned tab it wasn't on (the owner, 2026-12-01: an empty Space opened its first pin): a Space with no tab
+    // to come back to shows nothing until you pick one, as Arc's does.
+    if let entry = remembered ?? space.today.first(where: { !$0.isFolder }) {
       select(entry)
     } else {
       pages.showNothing()
