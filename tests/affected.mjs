@@ -23,6 +23,18 @@ const folders = ["folders", "folders-relaunch", "multi-select", "folder-create",
   "folder-drag-in", "folder-drag-folder", "folder-out-and-delete"];
 // Spaces (Spaces.swift, SpaceSlide.swift, SpaceEditor.swift, `// MARK: Spaces` and the sections after it).
 const spaceChecks = ["spaces", "spaces-migrate", "profiles", "space-background-open"];
+// SidebarView's rows, tiles, the address field and the top row, and its sections (by their checks).
+const sidebarRows = [...drag, ...folders, "screen-share", "tile-hover", "row-hover-close", "favorites", "pin-unload-restore",
+  "sidebar-toggle", "peek-zones", "window-lights", "page-toolbar", "clear", "downloads", "address-fragment", "tab-rename",
+  "settings-sidebar-button", "settings-fade-unloaded", "row-menus", "icons-on-pixels", "tab-sound", "back-forward-list", "bookmarks", "tab-switch-cheap"];
+const sidebarSpaces = [...spaceChecks, "row-menus", "sidebar-follows-active", "sidebar-resize"];
+const sidebarFolderFold = ["folder-animation", "folder-toggle", "folder-rename", ...drag];
+const sidebarFolderMotion = [...folders, ...drag, "tab-rename", "row-menus"];
+const sidebarRowMenus = ["row-menus", "folders", "multi-select", "tab-rename"];
+const sidebarSelection = [...folders, ...drag, "copy-url", "row-menus"];
+const sidebarDragDrop = [...drag, "folder-drag-in", "folder-drag-folder", "folder-rename", "tab-rename", "settings-reorder-haptics"];
+const sidebarDropsFrom = ["sidebar-drops", "drag-to-peek"];
+const sidebarDropEdge = ["drag-to-peek"];
 // The data panes' profile pop-up reaches every data pane.
 const dataPanes = ["settings-passwords", "settings-autofill", "settings-extensions", "settings-privacy", "profiles"];
 const sidebarMotion = ["sidebar-toggle", "peek-zones", "window-lights", "toggle-keeps-page-still", "sidebar-resize", "peek-dock",
@@ -103,7 +115,9 @@ export const areas = {
   "Host/BrowserWindowController+Spaces.swift#Deleting a Space": [...spaceChecks, "reopen-closed-tab"],
   "Host/BrowserWindowController+Spaces.swift#Move to Space": [...spaceChecks, "row-menus"],
   "Host/BrowserWindowController+Testing.swift#Space tests": spaceChecks,
-  "Host/SidebarView.swift#Spaces": [...spaceChecks, "row-menus", "sidebar-follows-active", "sidebar-resize"],
+  "Host/SidebarView+Spaces.swift#Spaces": sidebarSpaces,
+  "Host/SidebarView+Spaces.swift": sidebarSpaces,
+  "Host/SidebarView.swift#Spaces state": sidebarSpaces,
   "Host/TabGroups.swift": [...spaceChecks, ...folders, "extensions", "clear", "reopen-closed-tab"],
   // The folder icon's layers and Change Icon's panel.
   "Host/FolderIcon.swift": [...folders, ...drag, "row-menus"],
@@ -157,11 +171,12 @@ export const areas = {
   "Host/BrowserWindowController+Page.swift#Pop-up windows": ["popup-window"],
   "Host/BrowserWindowController.swift#Pop-up windows state": ["popup-window"],
   // Links, files and text dropped on the sidebar, and ⌥-drag's copy.
-  "Host/SidebarView.swift#Drops from elsewhere": ["sidebar-drops", "drag-to-peek"],
-  "Host/SidebarView.swift#Drop edge": ["drag-to-peek"],
   "Host/BrowserWindowController+SidebarLayout.swift#Drag to peek": ["drag-to-peek", "peek-zones", "peek-dock"],
   "Host/BrowserWindowController.swift#Drag to peek state": ["drag-to-peek", "peek-zones", "peek-dock"],
   "Host/BrowserWindowController+SidebarRows.swift#Sidebar drops": ["sidebar-undo", "sidebar-drops", "row-menus"],
+  "Host/SidebarView+Drag.swift#Drops from elsewhere": sidebarDropsFrom,
+  "Host/SidebarView.swift#Drops from elsewhere state": sidebarDropsFrom,
+  "Host/SidebarView+Drag.swift#Drop edge": sidebarDropEdge,
   // Back closing a tab a link opened; ⌘-click and a middle click on Back and Forward.
   "Host/BrowserWindowController+TabHistory.swift#Back and forward": ["back-closes-link-tab", "back-forward-list", "navigate", "reopen-closed-tab"],
   "Host/SidebarView.swift#Active tab in view": ["sidebar-follows-active", "tab-switcher", "bar-switch-to-tab"],
@@ -259,21 +274,30 @@ export const areas = {
   "Host/BrowserWindowController+Testing.swift#State log": ["tab-pictures-dropped"],
 
   // The rest of SidebarView (rows, tiles, the address field, the top row): the sidebar's own checks.
-  "Host/SidebarView.swift": [...drag, ...folders, "screen-share", "tile-hover", "row-hover-close", "favorites", "pin-unload-restore",
-    "sidebar-toggle", "peek-zones", "window-lights", "page-toolbar", "clear", "downloads", "address-fragment", "tab-rename",
-    "settings-sidebar-button", "settings-fade-unloaded", "row-menus", "icons-on-pixels", "tab-sound", "back-forward-list", "bookmarks", "tab-switch-cheap"],
-  "Host/SidebarView.swift#Folder fold": ["folder-animation", "folder-toggle", "folder-rename", ...drag],
+  "Host/SidebarView.swift": sidebarRows,
+  "Host/SidebarRowView.swift": sidebarRows,
+  "Host/FavoriteTileView.swift": sidebarRows,
+  "Host/SidebarChrome.swift": sidebarRows,
+  "Host/SidebarSupport.swift": sidebarRows,
+  "Host/SidebarView+FolderMotion.swift": [...new Set([...sidebarFolderMotion, ...sidebarFolderFold])],
+  "Host/SidebarView+Drag.swift": [...new Set([...sidebarDragDrop, ...sidebarDropsFrom, ...sidebarDropEdge])],
+  "Host/SidebarView+RowMenus.swift": [...new Set([...sidebarRowMenus, ...sidebarSelection])],
+  "Host/SidebarView+FolderMotion.swift#Folder fold": sidebarFolderFold,
+  "Host/SidebarView.swift#Folder fold state": sidebarFolderFold,
   // Also where Change Icon… points, and the inline field for Rename… and Edit Pinned Page › Edit….
-  "Host/SidebarView.swift#Folder motion": [...folders, ...drag, "tab-rename", "row-menus"],
+  "Host/SidebarView+FolderMotion.swift#Folder motion": sidebarFolderMotion,
+  "Host/SidebarView.swift#Folder motion state": sidebarFolderMotion,
   // Tabs', favorites' and folders' context menus (Arc's), and the test hooks that read and press them.
-  "Host/SidebarView.swift#Row menus": ["row-menus", "folders", "multi-select", "tab-rename"],
   "Host/BrowserWindowController+SidebarRows.swift#Folder icon": folders,
   "Host/BrowserWindowController.swift#Folder icon state": folders,
-  "Host/SidebarView.swift#Selection": [...folders, ...drag, "copy-url", "row-menus"],
   "Host/BrowserWindowController+SidebarRows.swift#Selection": [...folders, ...drag, "copy-url", "row-menus"],
+  "Host/SidebarView+RowMenus.swift#Row menus": sidebarRowMenus,
+  "Host/SidebarView.swift#Row menus state": sidebarRowMenus,
+  "Host/SidebarView+RowMenus.swift#Selection": sidebarSelection,
+  "Host/SidebarView.swift#Selection state": sidebarSelection,
   // Also the rows' menus and the test hooks for renaming (the field, its Done button).
-  "Host/SidebarView.swift#Drag and drop": [...drag, "folder-drag-in", "folder-drag-folder", "folder-rename", "tab-rename",
-    "settings-reorder-haptics"],
+  "Host/SidebarView+Drag.swift#Drag and drop": sidebarDragDrop,
+  "Host/SidebarView.swift#Drag and drop state": sidebarDragDrop,
 
   "Host/AddressInput.swift": ["pending-security", "pending-address", ...commandBar, "page-toolbar", "site-controls", "settings-routes", "settings-trimmed",
     "address-fragment", "settings-privacy", "settings-extensions"],
