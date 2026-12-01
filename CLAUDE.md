@@ -302,7 +302,9 @@ publicly or create accounts.
   hidden with one Space) with a + (New Space); a switch or a two-finger swipe (`SpaceSwipeScrollView` hands a
   sideways gesture to `spaceSwipe`, decided at its start) slides a picture of the leaving list cut per row and the incoming list's own rows by their frames
   (a picture of rows made for the switch came out blank, and AppKit undoes layer transforms; `SpaceSlide`; state log
-  `blankBands`) as two pages side by side, name and rows together (the owner's recording, 2026-12-01: no trail, no
+  `blankBands`) as two pages side by side, favorites, name and rows together (the old page pictured from the
+  favorites' and the list's own layers, `SpaceSlide.page`; the incoming favorites move with the rows; the sidebar
+  clips to its bounds so nothing shows over the page) (the owner's recording, 2026-12-01: no trail, no
   fade), on `SpaceSlide.response`/`damping` (0.3 s, critically damped), the window colour changing in 0.1 s. A switch
   during a slide lands it first (`settleSlideNow`, state log `settledEarly`), so each switch animates. The footer's +
   is a menu (New Space…, New Folder, New Tab). New Space makes the Space and goes there, its sidebar Arc's "Create a

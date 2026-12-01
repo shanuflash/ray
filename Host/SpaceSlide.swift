@@ -268,6 +268,36 @@ final class SpaceSlide: NSView {
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
+  /// A Space's page: each part (the favorites, the list's visible part) pictured from its own layers into one image of
+  /// `size`, at its place (top-left, flipped), as one band. Rendering the sidebar's own layer instead left the rows'
+  /// icons out.
+  static func page(_ parts: [(view: NSView, at: NSPoint, visible: NSRect)], size: NSSize, scale: CGFloat) -> Shot? {
+    guard size.width > 0, size.height > 0,
+          let context = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale),
+                                  bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+    context.scaleBy(x: scale, y: scale)
+    for part in parts {
+      guard let layer = part.view.layer, part.visible.width > 0, part.visible.height > 0 else { continue }
+      context.saveGState()
+      // The context counts up from the bottom: the part's box, from its top-left place.
+      context.translateBy(x: part.at.x, y: size.height - part.at.y - part.visible.height)
+      context.clip(to: CGRect(origin: .zero, size: part.visible.size))
+      part.view.effectiveAppearance.performAsCurrentDrawingAppearance {
+        // As `shot` does for one view.
+        if part.view.isFlipped {
+          context.translateBy(x: 0, y: part.visible.height)
+          context.scaleBy(x: 1, y: -1)
+        }
+        context.translateBy(x: -part.visible.minX, y: -part.visible.minY)
+        layer.render(in: context)
+      }
+      context.restoreGState()
+    }
+    guard let image = context.makeImage() else { return nil }
+    return Shot(image: image, bands: [(rect: NSRect(origin: .zero, size: size), header: false)], size: size, scale: scale)
+  }
+
   /// The visible part of a list, pictured from its layers (the rows draw with layers, which `cacheDisplay` misses).
   static func shot(of content: NSView, visible: NSRect, header: NSView?, scale: CGFloat) -> Shot? {
     guard let layer = content.layer, visible.width > 0, visible.height > 0,
