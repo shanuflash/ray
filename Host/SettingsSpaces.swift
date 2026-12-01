@@ -190,21 +190,21 @@ final class ProfileGroupsView: NSView, SettingsSizing, NSTextFieldDelegate {
       return item
     }
     menu.addItem(item("Rename…") { [weak self] in self?.beginRename(info.directory) })
-    let colour = NSMenuItem(title: "Colour", action: nil, keyEquivalent: "")
-    let colours = NSMenu()
+    let color = NSMenuItem(title: "Colour", action: nil, keyEquivalent: "")
+    let colors = NSMenu()
     for (name, hex) in [("Lavender", nil as String?)] + ProfileColor.presets.map({ ($0.name, $0.hex as String?) }) {
       let entry = item(name) { SettingsDataProfile.window?.setProfileColor(info.directory, hex) }
       entry.state = info.color == hex ? .on : .off
       entry.image = ProfileInfo.avatar(ProfileInfo(directory: info.directory, name: " ", color: hex, source: nil), size: 12)
-      colours.addItem(entry)
+      colors.addItem(entry)
     }
-    colours.addItem(.separator())
-    colours.addItem(item("Custom…") { [weak self] in
+    colors.addItem(.separator())
+    colors.addItem(item("Custom…") { [weak self] in
       guard let self, let button = self.moreButtons[Self.key(info.directory)] else { return }
       ColorPadPopup.show(from: button, hex: info.color) { hex in SettingsDataProfile.window?.setProfileColor(info.directory, hex) }
     })
-    colour.submenu = colours
-    menu.addItem(colour)
+    color.submenu = colors
+    menu.addItem(color)
     if infos.count > 1 {
       menu.addItem(.separator())
       menu.addItem(item("Copy to Another Profile…") { ProfileCopy.ask(from: info.directory) })
@@ -290,7 +290,7 @@ final class ProfileGroupsView: NSView, SettingsSizing, NSTextFieldDelegate {
     return true
   }
 
-  func chooseColour(_ index: Int, _ swatch: Int) -> Bool {
+  func chooseColor(_ index: Int, _ swatch: Int) -> Bool {
     guard infos.indices.contains(index), swatch >= 0, swatch <= ProfileColor.presets.count else { return false }
     SettingsDataProfile.window?.setProfileColor(infos[index].directory, swatch == 0 ? nil : ProfileColor.presets[swatch - 1].hex)
     return true
@@ -392,7 +392,7 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
     windowSwatches.selection = space.color
     windowSwatches.onChoose = { [weak self] hex in self?.change { $0.color = hex } }
     windowSwatches.onCustomHex = { [weak self] hex in self?.change { $0.color = hex } }
-    let windowColour = SettingsRowView(title: "Window", detail: "", control: windowSwatches)
+    let windowColor = SettingsRowView(title: "Window", detail: "", control: windowSwatches)
 
     let accentSwatches = SwatchRow(entries: [(nil, "Profile colour")] + SpaceTheme.accents.map { ($0 as String?, $0) })
     accentSwatches.compact = true
@@ -411,7 +411,7 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
     deleteButton = delete
     let remove = SettingsRowView(title: "", detail: "", control: delete)
 
-    let made = SettingsRowList(rows: [name, icon, windowColour, accent, profile, remove])
+    let made = SettingsRowList(rows: [name, icon, windowColor, accent, profile, remove])
     addSubview(made)
     list = made
     settingsSectionResized()
@@ -511,7 +511,7 @@ extension SpacesPaneContent {
     case "profilerename":
       guard let number, content.groups.rename(number, rest) else { return "no profile" }
     case "profilecolour":
-      guard let number, words.count > 2, let swatch = Int(words[2]), content.groups.chooseColour(number, swatch)
+      guard let number, words.count > 2, let swatch = Int(words[2]), content.groups.chooseColor(number, swatch)
       else { return "no swatch" }
     case "profiledelete":
       guard let number, content.groups.pressDelete(number) else { return "can't delete" }

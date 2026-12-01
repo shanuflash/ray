@@ -207,7 +207,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
       if pane.isShown { rows[pane.rawValue] = view.anchors }
       if !view.hiddenRows.isEmpty { hidden[pane.rawValue] = view.hiddenRows }
     }
-    let colours: [String: Any] = [
+    let colors: [String: Any] = [
       "fill": ProfileColor.hex(of: SettingsColors.selectedFill),
       "fillDark": ProfileColor.hex(of: SettingsColors.selectedFill, appearance: .darkAqua),
       "ink": ProfileColor.hex(of: SettingsColors.selectedInk),
@@ -227,7 +227,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
       "search": root?.sidebar.searchDebug ?? NSNull(),
       "flashing": flashing ?? NSNull(), "lastFlash": lastFlash ?? NSNull(),
       "flashVisible": lastFlash.map(anchorVisible) ?? false,
-      "selectedRow": colours, "looksLikeRayApp": AnySettingKey.looksLikeRayApp,
+      "selectedRow": colors, "looksLikeRayApp": AnySettingKey.looksLikeRayApp,
     ]
   }
 

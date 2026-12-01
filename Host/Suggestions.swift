@@ -172,7 +172,7 @@ enum IconAccent {
     NSGraphicsContext.restoreGraphicsState()
     guard let data = bitmap.bitmapData else { return nil }
     var bins = [(weight: Double, r: Double, g: Double, b: Double)](repeating: (0, 0, 0, 0), count: 24)
-    var opaque = 0.0, colourful = 0.0
+    var opaque = 0.0, colorful = 0.0
     for i in 0..<(side * side) {
       let a = Double(data[i * 4 + 3]) / 255
       guard a > 0.5 else { continue }
@@ -181,7 +181,7 @@ enum IconAccent {
       opaque += 1
       let high = max(r, g, b), low = min(r, g, b)
       guard high > 0.35, high - low > 0.35 * high else { continue }
-      colourful += 1
+      colorful += 1
       var hue: Double
       if high == r { hue = (g - b) / (high - low) } else if high == g { hue = 2 + (b - r) / (high - low) } else { hue = 4 + (r - g) / (high - low) }
       hue = (hue / 6).truncatingRemainder(dividingBy: 1)
@@ -192,7 +192,7 @@ enum IconAccent {
       bins[bin].g += g
       bins[bin].b += b
     }
-    guard opaque > 0, colourful / opaque >= 0.08 else { return nil }
+    guard opaque > 0, colorful / opaque >= 0.08 else { return nil }
     let window = { (i: Int) in bins[(i + 23) % 24].weight + bins[i].weight + bins[(i + 1) % 24].weight }
     guard let best = (0..<24).max(by: { window($0) < window($1) }) else { return nil }
     var total = (w: 0.0, r: 0.0, g: 0.0, b: 0.0)

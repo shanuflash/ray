@@ -15,7 +15,7 @@ enum AppIconSet {
     ("vice", "Vice Nights"), ("blocks", "Blocks"), ("beach", "Beach"), ("christmas", "Christmas"),
     ("halloween", "Halloween"), ("space", "Deep Space"), ("sakura", "Sakura"),
   ]
-  static let colours: [(name: String, title: String, hex: String)] = [
+  static let colors: [(name: String, title: String, hex: String)] = [
     ("lavender", "Lavender", "#8257E5"), ("blue", "Blue", "#2F6BEA"), ("teal", "Teal", "#12A594"),
     ("green", "Green", "#3EA64A"), ("amber", "Amber", "#F2B01E"), ("coral", "Coral", "#F0654A"),
     ("pink", "Pink", "#E5589D"), ("graphite", "Graphite", "#6B7280"),
@@ -23,7 +23,7 @@ enum AppIconSet {
   static let matching = "colour"
   static let fallback = "crt"
 
-  static var allNames: [String] { styles.map(\.name) + colours.map { "space-\($0.name)" } }
+  static var allNames: [String] { styles.map(\.name) + colors.map { "space-\($0.name)" } }
 
   /// The setting's validation: an icon's name or `colour`; the old unbuilt row's `default` is the Neon CRT.
   static func validated(_ value: String) -> String? {
@@ -34,8 +34,8 @@ enum AppIconSet {
   /// The icon a setting value shows: itself, or for `colour` the one nearest the theme colour.
   static func resolve(_ value: String) -> String {
     guard value == matching else { return value }
-    let mine = rgb(ProfileColor.customHex ?? colours[0].hex)
-    let nearest = colours.min { distance(rgb($0.hex), mine) < distance(rgb($1.hex), mine) }
+    let mine = rgb(ProfileColor.customHex ?? colors[0].hex)
+    let nearest = colors.min { distance(rgb($0.hex), mine) < distance(rgb($1.hex), mine) }
     return "space-\(nearest?.name ?? "lavender")"
   }
 
@@ -56,7 +56,7 @@ enum AppIconSet {
   // MARK: Applying
 
   private static var observation: SettingsObservation?
-  private static var colourObserver: NSObjectProtocol?
+  private static var colorObserver: NSObjectProtocol?
   private static var lastResolved: String?
   private static var applied = "bundle"
   private static var posts = 0
@@ -66,7 +66,7 @@ enum AppIconSet {
   static func start() {
     apply()
     observation = RaySettings.shared.observe(.appIcon) { _ in apply() }
-    colourObserver = NotificationCenter.default.addObserver(forName: ProfileColor.didChange, object: nil, queue: .main) { _ in
+    colorObserver = NotificationCenter.default.addObserver(forName: ProfileColor.didChange, object: nil, queue: .main) { _ in
       if RaySettings.shared[.appIcon] == matching { apply() }
     }
   }
@@ -123,7 +123,7 @@ enum AppIconSet {
       return control.press(words[1]) ? "ok" : "no such card"
     case "colour":
       guard words.count == 2, let control = AppIconControl.current else { return "no pane" }
-      return control.pressColour(words[1]) ? "ok" : "no such colour"
+      return control.pressColor(words[1]) ? "ok" : "no such colour"
     default: return "usage: appicon state|press <value>|colour <name|match>"
     }
   }
@@ -137,16 +137,16 @@ final class AppIconControl: NSView, SettingsWideControl {
   static weak var current: AppIconControl?
   private static let columns = 4
   private static let rowGap: CGFloat = 8
-  private static let colourBlock: CGFloat = 1 + 14 + 28 + 2
+  private static let colorBlock: CGFloat = 1 + 14 + 28 + 2
 
   private var cards: [PictureCard] = []
   private var pictures: [String: IconPicture] = [:]
   private let line = Hairline()
-  private let colourLabel = settingsLabel("Icon colour", size: 13)
+  private let colorLabel = settingsLabel("Icon colour", size: 13)
   private var swatches: [IconSwatch] = []
   private var observation: SettingsObservation?
-  private var colourObserver: NSObjectProtocol?
-  private var showsColours = false
+  private var colorObserver: NSObjectProtocol?
+  private var showsColors = false
 
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -161,9 +161,9 @@ final class AppIconControl: NSView, SettingsWideControl {
       addSubview(card)
     }
     addSubview(line)
-    addSubview(colourLabel)
+    addSubview(colorLabel)
     let entries: [(String, String, String?)] = [(AppIconSet.matching, "Match theme colour", nil)]
-      + AppIconSet.colours.map { ("space-\($0.name)", $0.title, $0.hex) }
+      + AppIconSet.colors.map { ("space-\($0.name)", $0.title, $0.hex) }
     for (value, name, hex) in entries {
       let swatch = IconSwatch(value: value, name: name, hex: hex)
       swatch.onClick = { _ = RaySettings.shared.set(.appIcon, value) }
@@ -174,7 +174,7 @@ final class AppIconControl: NSView, SettingsWideControl {
     setAccessibilityLabel("App icon")
     AppIconControl.current = self
     observation = RaySettings.shared.observe(.appIcon) { [weak self] _ in self?.refresh() }
-    colourObserver = NotificationCenter.default.addObserver(forName: ProfileColor.didChange, object: nil, queue: .main) { [weak self] _ in
+    colorObserver = NotificationCenter.default.addObserver(forName: ProfileColor.didChange, object: nil, queue: .main) { [weak self] _ in
       self?.refresh()
     }
     refresh()
@@ -182,7 +182,7 @@ final class AppIconControl: NSView, SettingsWideControl {
 
   required init?(coder: NSCoder) { fatalError() }
 
-  deinit { if let colourObserver { NotificationCenter.default.removeObserver(colourObserver) } }
+  deinit { if let colorObserver { NotificationCenter.default.removeObserver(colorObserver) } }
 
   override var isFlipped: Bool { true }
 
@@ -208,10 +208,10 @@ final class AppIconControl: NSView, SettingsWideControl {
     }
     for swatch in swatches { swatch.isSelected = swatch.value == value }
     let shows = selected == AppIconSet.matching
-    guard shows != showsColours else { return }
-    showsColours = shows
+    guard shows != showsColors else { return }
+    showsColors = shows
     line.isHidden = !shows
-    colourLabel.isHidden = !shows
+    colorLabel.isHidden = !shows
     for swatch in swatches { swatch.isHidden = !shows }
     needsLayout = true
     settingsPaneChanged()
@@ -220,7 +220,7 @@ final class AppIconControl: NSView, SettingsWideControl {
   private var rows: Int { (cards.count + Self.columns - 1) / Self.columns }
 
   func height(forWidth width: CGFloat) -> CGFloat {
-    CGFloat(rows) * PictureCard.height + CGFloat(rows - 1) * Self.rowGap + (showsColours ? Self.colourBlock + 4 : 0)
+    CGFloat(rows) * PictureCard.height + CGFloat(rows - 1) * Self.rowGap + (showsColors ? Self.colorBlock + 4 : 0)
   }
 
   override func layout() {
@@ -230,11 +230,11 @@ final class AppIconControl: NSView, SettingsWideControl {
       card.frame = NSRect(x: CGFloat(index % Self.columns) * cell, y: CGFloat(index / Self.columns) * (PictureCard.height + Self.rowGap),
                           width: PictureChoiceControl.pictureSize.width + 8, height: PictureCard.height)
     }
-    guard showsColours else { return }
+    guard showsColors else { return }
     let top = CGFloat(rows) * (PictureCard.height + Self.rowGap) + 2
     line.frame = NSRect(x: 0, y: top, width: bounds.width, height: 1)
-    let label = colourLabel.intrinsicContentSize
-    colourLabel.frame = NSRect(x: 0, y: top + 15 + ((28 - label.height) / 2).rounded(), width: label.width, height: label.height)
+    let label = colorLabel.intrinsicContentSize
+    colorLabel.frame = NSRect(x: 0, y: top + 15 + ((28 - label.height) / 2).rounded(), width: label.width, height: label.height)
     let size: CGFloat = 24, gap: CGFloat = 5
     var x = bounds.width - CGFloat(swatches.count) * (size + gap) + gap
     for swatch in swatches {
@@ -251,8 +251,8 @@ final class AppIconControl: NSView, SettingsWideControl {
     return true
   }
 
-  func pressColour(_ name: String) -> Bool {
-    guard showsColours, let swatch = swatches.first(where: { $0.value == (name == "match" ? AppIconSet.matching : "space-\(name)") })
+  func pressColor(_ name: String) -> Bool {
+    guard showsColors, let swatch = swatches.first(where: { $0.value == (name == "match" ? AppIconSet.matching : "space-\(name)") })
     else { return false }
     swatch.onClick?()
     return true
@@ -261,7 +261,7 @@ final class AppIconControl: NSView, SettingsWideControl {
   var debug: [String: Any] {
     [
       "cards": cards.map(\.value), "selected": cards.first(where: \.isSelected)?.value ?? "",
-      "coloursShown": showsColours, "swatches": swatches.count,
+      "coloursShown": showsColors, "swatches": swatches.count,
       "colourSelected": swatches.first(where: \.isSelected)?.value ?? "",
       "pictures": pictures.filter { $0.value.image != nil }.count,
       "height": height(forWidth: 572),
@@ -329,8 +329,8 @@ private final class IconSwatch: NSControl {
 
   override func draw(_ dirtyRect: NSRect) {
     let dot = bounds.insetBy(dx: 4, dy: 4)
-    let colour = hex.flatMap { ProfileColor.parse($0) }.map { NSColor(srgbRed: $0.r, green: $0.g, blue: $0.b, alpha: 1) } ?? ProfileColor.accent
-    colour.setFill()
+    let color = hex.flatMap { ProfileColor.parse($0) }.map { NSColor(srgbRed: $0.r, green: $0.g, blue: $0.b, alpha: 1) } ?? ProfileColor.accent
+    color.setFill()
     NSBezierPath(ovalIn: dot).fill()
     if hex == nil {
       NSColor.white.withAlphaComponent(0.9).setStroke()

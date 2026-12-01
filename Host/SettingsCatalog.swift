@@ -46,7 +46,7 @@ extension AnySettingKey {
     ui: SettingUI(
       pane: .appearance, group: .theme, title: "Theme colour",
       detail: "", about: "Ray's highlights: loading, selection, drop targets and switches.",
-      keywords: ["colour", "color", "accent", "highlight", "theme"], control: .colour),
+      keywords: ["colour", "color", "accent", "highlight", "theme"], control: .color),
     log: { hex in
       let accent = ProfileColor.accent
       return [
@@ -358,7 +358,7 @@ enum SettingControl {
   /// Options as pictures under the row, each drawn by `picture(value)`; the selected one has a ring in the profile's colour
   /// and a check before its caption. The setting accepts only these.
   case picture([SettingChoice], picture: (String) -> NSView)
-  case colour
+  case color
   case custom(String)
 
   var kind: String {
@@ -367,7 +367,7 @@ enum SettingControl {
     case .choice: return "choice"
     case .segmented: return "segmented"
     case .picture: return "picture"
-    case .colour: return "colour"
+    case .color: return "colour"
     case .custom(let name): return "custom:\(name)"
     }
   }
@@ -568,7 +568,7 @@ extension AnySettingKey {
     case .toggle: return ["on", "off"]
     case .choice(let options), .segmented(let options), .picture(let options, _):
       return [options.first, options.last].compactMap { $0?.value }
-    case .colour: return [ProfileColor.presets[0].hex, ProfileColor.presets[1].hex, "default"]
+    case .color: return [ProfileColor.presets[0].hex, ProfileColor.presets[1].hex, "default"]
     case .custom: return customTests?.samples ?? []
     }
   }
@@ -577,7 +577,7 @@ extension AnySettingKey {
     switch ui.control {
     case .toggle: return ["maybe", "2"]
     case .choice, .segmented, .picture: return ["nonsense", "999"]
-    case .colour: return ["red", "#12345G", "#1234567"]
+    case .color: return ["red", "#12345G", "#1234567"]
     case .custom: return customTests?.rejects ?? ["nonsense"]
     }
   }

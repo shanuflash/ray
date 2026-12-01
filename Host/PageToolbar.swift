@@ -461,7 +461,7 @@ private final class LoadingWash {
   private var size = CGSize.zero
   private var scale: CGFloat = 2
   private var generation = 0
-  private var lineColours: [CGColor] = []
+  private var lineColors: [CGColor] = []
 
   init() {
     host.masksToBounds = true
@@ -497,32 +497,32 @@ private final class LoadingWash {
   }
 
   var lineColor: String {
-    guard let cg = lineColours.last, let color = NSColor(cgColor: cg) else { return "" }
+    guard let cg = lineColors.last, let color = NSColor(cgColor: cg) else { return "" }
     return ProfileColor.hex(of: color.withAlphaComponent(1))
   }
 
   func applyTint(for appearance: NSAppearance) {
     let tint = LoadingTint.current
-    var colours = (wash: [CGColor](), line: [CGColor]())
+    var colors = (wash: [CGColor](), line: [CGColor]())
     appearance.performAsCurrentDrawingAppearance {
-      colours = (tint.wash.map(\.cgColor), tint.line.map(\.cgColor))
+      colors = (tint.wash.map(\.cgColor), tint.line.map(\.cgColor))
     }
-    lineColours = colours.line
-    washColours = colours.wash
+    lineColors = colors.line
+    washColors = colors.wash
     // The picture is a bitmap computed point by point at the field's size: drawn only for a sweep that shows, since the
     // field changes size on every frame of ⌘S and a sidebar resize, mostly with no page loading.
     if active || finishing { drawPicture() } else { pictureStale = true }
   }
 
   /// The colours `applyTint` last resolved, and whether the picture still has to be drawn from them at this size.
-  private var washColours: [CGColor] = []
+  private var washColors: [CGColor] = []
   private var pictureStale = true
   private(set) var picturesDrawn = 0
 
   private func drawPicture() {
     pictureStale = false
     guard size.width > 0, size.height > 0 else { return }
-    let image = Self.draw(width: size.width, height: size.height, scale: scale, wash: washColours, line: lineColours)
+    let image = Self.draw(width: size.width, height: size.height, scale: scale, wash: washColors, line: lineColors)
     picturesDrawn += 1
     quietly { sweep.contents = image }
   }
@@ -672,18 +672,18 @@ private final class LoadingWash {
   }
 
   /// RGBA (sRGB) of a ramp of colours at 0...1 along it.
-  private static func ramp(_ colours: [[CGFloat]], at t: CGFloat) -> [CGFloat] {
-    guard colours.count > 1 else { return colours.first ?? [0, 0, 0, 0] }
-    let at = min(1, max(0, t)) * CGFloat(colours.count - 1)
-    let i = min(colours.count - 2, Int(at))
+  private static func ramp(_ colors: [[CGFloat]], at t: CGFloat) -> [CGFloat] {
+    guard colors.count > 1 else { return colors.first ?? [0, 0, 0, 0] }
+    let at = min(1, max(0, t)) * CGFloat(colors.count - 1)
+    let i = min(colors.count - 2, Int(at))
     let f = at - CGFloat(i)
-    return (0..<4).map { colours[i][$0] + (colours[i + 1][$0] - colours[i][$0]) * f }
+    return (0..<4).map { colors[i][$0] + (colors[i + 1][$0] - colors[i][$0]) * f }
   }
 
-  private static func components(_ colours: [CGColor]) -> [[CGFloat]] {
+  private static func components(_ colors: [CGColor]) -> [[CGFloat]] {
     let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
-    return colours.map { colour in
-      let c = colour.converted(to: srgb, intent: .defaultIntent, options: nil)?.components ?? [0, 0, 0, 0]
+    return colors.map { color in
+      let c = color.converted(to: srgb, intent: .defaultIntent, options: nil)?.components ?? [0, 0, 0, 0]
       return c.count >= 4 ? Array(c.prefix(4)) : [c[0], c[0], c[0], c.last ?? 1]
     }
   }

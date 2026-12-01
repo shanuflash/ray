@@ -19,7 +19,7 @@ final class SettingsPaneView: NSView {
     case choice(NSPopUpButton)
     case segmented(RaySegmentedControl, [SettingChoice])
     case picture(PictureChoiceControl)
-    case colour(SwatchRow)
+    case color(SwatchRow)
     case custom(NSView)
   }
 
@@ -157,12 +157,12 @@ final class SettingsPaneView: NSView {
       controls.append((key, .picture(control)))
       // The pictures and their captions say it: no title over them.
       made = SettingsRowView(title: "", detail: ui.detail, accessory: control)
-    case .colour:
+    case .color:
       let swatches = SwatchRow()
       swatches.compact = true
       swatches.onChoose = { hex in settings.apply(key, hex ?? "default") }
       swatches.onCustomHex = { hex in settings.apply(key, hex) }
-      controls.append((key, .colour(swatches)))
+      controls.append((key, .color(swatches)))
       made = SettingsRowView(title: ui.title, detail: ui.detail, control: swatches)
     case .custom(let name):
       let control = content?.control(named: name, for: key)
@@ -185,7 +185,7 @@ final class SettingsPaneView: NSView {
         if let index = popup.itemArray.firstIndex(where: { $0.representedObject as? String == text }) { popup.selectItem(at: index) }
       case .segmented(let segmented, let options): segmented.selectedIndex = options.firstIndex { $0.value == text } ?? -1
       case .picture(let pictures): pictures.selection = text
-      case .colour(let swatches): swatches.selection = text == "default" ? nil : text
+      case .color(let swatches): swatches.selection = text == "default" ? nil : text
       case .custom: break
       }
     }
@@ -245,7 +245,7 @@ final class SettingsPaneView: NSView {
     case .picture(let pictures):
       guard let index else { return false }
       return pictures.press(index: index)
-    case .colour(let swatches):
+    case .color(let swatches):
       guard let index else { return false }
       return swatches.press(index: index)
     case .custom: return false
@@ -268,7 +268,7 @@ final class SettingsPaneView: NSView {
       case .picture(let pictures):
         out[key.id] = pictures.selection ?? ""
         out["\(key.id)Selected"] = pictures.selectedIndex
-      case .colour(let swatches):
+      case .color(let swatches):
         out[key.id] = swatches.selection ?? "default"
         out["\(key.id)Swatches"] = swatches.count
         out["\(key.id)Selected"] = swatches.selectedIndex
