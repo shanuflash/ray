@@ -353,9 +353,14 @@ final class SpaceSlide: NSView {
   func begin(from old: Shot, to new: Shot?, direction: CGFloat) {
     self.direction = direction
     steps = 0
+    // No implicit actions: a sublayer added in an open transaction fades in over 0.25 s by default, which left the
+    // leaving page nearly invisible for its first frames (the owner's recording, 2026-12-01).
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
     layer?.sublayers?.forEach { $0.removeFromSuperlayer() }
     oldLayers = layers(for: old)
     newLayers = new.map(layers(for:)) ?? []
+    CATransaction.commit()
     set(progress: 0)
   }
 
@@ -401,7 +406,10 @@ final class SpaceSlide: NSView {
   }
 
   func clear() {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
     layer?.sublayers?.forEach { $0.removeFromSuperlayer() }
+    CATransaction.commit()
     oldLayers = []
     newLayers = []
   }

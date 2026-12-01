@@ -315,8 +315,8 @@ publicly or create accounts.
   Dark as `Space.mode`, applied by `applySpaceMode`; the Window colour and its `strength`; the Accent); live preview;
   Cancel or Escape removes a new one (tabs opened meanwhile go to Recently Closed); leaving the Space or deleting
   it ends the form as Done; Create pops its icon (`SpacePop`). ⌘1–9 and ⇧⌘]/[ stay in the Space on screen
-  (`state.shownEntries`); ⌘W in an empty Space closes nothing while the window has more; a Space with only pinned
-  tabs shows its first; Today rows whose tab closes to change profile stay (`keepOnRemove`); Delete Space tags live
+  (`state.shownEntries`); ⌘W in an empty Space closes nothing while the window has more; a Space with no tab to
+  come back to shows nothing (never its first pin); Today rows whose tab closes to change profile stay (`keepOnRemove`); Delete Space tags live
   tabs so ⇧⌘T keeps their history and lands on a loaded neighbour first, and is a sidebar edit: ⌘Z brings the Space
   back with its pinned and Today (unloaded; `SidebarSnapshot.spaces`), ⇧⌘Z deletes it again. A switch ends a rename
   (Done) and puts a dragged row back (`endInteractionsForSpaceSwitch`). A tab a page in another Space opens stays

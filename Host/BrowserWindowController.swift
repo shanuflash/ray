@@ -4374,7 +4374,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     let shown = state.shownEntries
     let remembered = space.activeEntryID.flatMap { id in shown.first { $0.id == id && !$0.isFolder } }
     space.activeEntryID = nil
-    if let entry = remembered ?? space.today.first(where: { !$0.isFolder }) ?? space.pinned.first(where: { !$0.isFolder }) {
+    // Never a pinned tab it wasn't on (the owner, 2026-12-01: an empty Space opened its first pin): a Space with no tab
+    // to come back to shows nothing until you pick one, as Arc's does.
+    if let entry = remembered ?? space.today.first(where: { !$0.isFolder }) {
       select(entry)
     } else {
       pages.showNothing()
