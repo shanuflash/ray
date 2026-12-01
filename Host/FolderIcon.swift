@@ -459,8 +459,6 @@ final class FolderIconView: NSView {
   var debug: [String: Any] {
     [
       "color": colorName ?? NSNull(), "icon": icon ?? NSNull(), "open": isOpen, "hovered": isHovered,
-      "dropTarget": isDropTarget, "pulsing": root.animation(forKey: "pulse") != nil,
-      "glyphShown": !symbol.isHidden || !emoji.isHidden,
     ]
   }
 

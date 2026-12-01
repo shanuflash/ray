@@ -123,14 +123,6 @@ final class SpaceDockView: NSView {
     }
   }
 
-  /// For tests: the cell a Space's icon sits in, in window coordinates.
-  func cellFrame(_ index: Int) -> NSRect? {
-    guard cells.indices.contains(index) else { return nil }
-    return cells[index].convert(cells[index].bounds, to: nil)
-  }
-
-  func cell(_ index: Int) -> NSView? { cells.indices.contains(index) ? cells[index] : nil }
-
   func press(_ index: Int) -> Bool {
     guard cells.indices.contains(index) else { return false }
     onSelect?(index)
@@ -253,8 +245,6 @@ final class SpaceSlide: NSView {
   /// +1: the new Space comes in from the right (a Space to the right of this one in the footer).
   private(set) var direction: CGFloat = 1
   private(set) var progress: CGFloat = 0
-  /// For the state log: frames drawn part way.
-  private(set) var steps = 0
 
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -352,7 +342,6 @@ final class SpaceSlide: NSView {
   /// band.
   func begin(from old: Shot, to new: Shot?, direction: CGFloat) {
     self.direction = direction
-    steps = 0
     // No implicit actions: a sublayer added in an open transaction fades in over 0.25 s by default, which left the
     // leaving page nearly invisible for its first frames (the owner's recording, 2026-12-01).
     CATransaction.begin()
@@ -389,7 +378,6 @@ final class SpaceSlide: NSView {
   /// 0 shows the old list, 1 the new one; between, both, offset Arc's way with the trail.
   func set(progress value: CGFloat) {
     progress = value
-    if value > 0.01 && value < 0.99 { steps += 1 }
     let width = bounds.width
     CATransaction.begin()
     CATransaction.setDisableActions(true)

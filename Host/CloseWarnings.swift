@@ -203,8 +203,7 @@ enum CloseWarnings {
       showing.question.check?.state = .on
       confirmButton?.performClick(nil)
     case "cancel": cancelButton?.performClick(nil)
-    case "ready": return showing.question.buttons.allSatisfy(\.isEnabled) ? "ok" : "not ready"
-    default: return "usage: warning confirm|suppress|cancel|ready"
+    default: return "usage: warning confirm|suppress|cancel"
     }
     return "ok"
   }

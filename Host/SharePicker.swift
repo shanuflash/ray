@@ -429,7 +429,7 @@ final class SharePicker {
     return ["open": open, "waiting": waiting.count, "last": last ?? NSNull()]
   }
 
-  /// `share segment <n>|pick <n>|double <n>|audio|press share|cancel|settings|escape`, as the controls would.
+  /// `share segment <n>|pick <n>|press share|cancel|settings|escape`, as the controls would.
   func test(_ argument: String) -> String {
     let words = argument.split(separator: " ").map(String.init)
     guard let shown else { return "no picker" }
@@ -437,8 +437,6 @@ final class SharePicker {
     switch (words.first, words.count > 1 ? Int(words[1]) : nil) {
     case ("segment", let n?) where SharePicker.segments.indices.contains(n): view.pressSegment(n)
     case ("pick", let n?) where shownSources.indices.contains(n): view.pressCard(n, double: false)
-    case ("double", let n?) where shownSources.indices.contains(n): view.pressCard(n, double: true)
-    case ("audio", _): return view.pressAudio() ? "ok" : "no audio box"
     case ("press", _) where words.count == 2:
       switch words[1] {
       case "share": return view.pressShare()
@@ -450,7 +448,7 @@ final class SharePicker {
     #if RAY_TEST_HOOKS
     case ("snap", _) where words.count == 2: return ShareSnapshot.draw(view, to: words[1]) ? "ok" : "no picture"
     #endif
-    default: return "usage: share segment|pick|double <n>, share audio, share press share|cancel|settings, share escape"
+    default: return "usage: share segment|pick <n>, share press share|cancel|settings, share escape"
     }
     return "ok"
   }
@@ -674,11 +672,6 @@ final class SharePickerView: NSView {
 
   func pressSegment(_ index: Int) { onSegment?(index) }
   func pressCard(_ index: Int, double: Bool) { cards[index].onClick?(double) }
-  func pressAudio() -> Bool {
-    guard !audioBox.isHidden else { return false }
-    audioBox.performClick(nil)
-    return true
-  }
   func pressShare() -> String {
     guard shareButton.isEnabled else { return ready ? "nothing chosen" : "not ready" }
     shareButton.performClick(nil)

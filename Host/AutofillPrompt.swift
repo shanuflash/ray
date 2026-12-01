@@ -216,7 +216,6 @@ final class AutofillPrompts {
 /// The prompt's content: a pin or a card, Chrome's title and the site, then what's saved (an update's new values over
 /// the old ones, each under its label), the footnote and the answers.
 final class AutofillPromptView: PromptCardView {
-  private var labels: [NSTextField] = []
   private var rows: [(label: NSTextField?, lines: [NSTextField])] = []
 
   init(prompt: AutofillPrompts.Prompt) {

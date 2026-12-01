@@ -49,7 +49,6 @@ final class Updater: NSObject {
     [
       "started": controller != nil, "reason": offReason ?? NSNull(),
       "feed": Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String ?? NSNull(),
-      "publicKeyValid": Self.hasRealPublicKey,
       "urlCacheBytes": URLCache.shared.diskCapacity + URLCache.shared.memoryCapacity,
     ]
   }

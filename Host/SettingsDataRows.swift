@@ -593,10 +593,10 @@ enum SettingsPages {
   }
 
   /// JSON text for a test command's answer.
-  static func json(_ value: Any) -> String {
+  static func json(_ value: Any, invalid: String = "{}") -> String {
     guard JSONSerialization.isValidJSONObject(value),
           let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]),
-          let text = String(data: data, encoding: .utf8) else { return "{}" }
+          let text = String(data: data, encoding: .utf8) else { return invalid }
     return text
   }
 }

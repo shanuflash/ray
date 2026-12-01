@@ -313,7 +313,7 @@ final class ProfileGroupsView: NSView, SettingsSizing, NSTextFieldDelegate {
     infos.map { info in
       let names = spaces.filter { $0.profile == info.directory }.map(\.name)
       return ["name": info.name, "spaces": names.joined(separator: ", "), "color": info.color ?? NSNull(),
-              "renaming": renaming == Self.key(info.directory), "deletable": info.directory != nil,
+              "renaming": renaming == Self.key(info.directory),
               "menu": moreMenu(infos.firstIndex { $0.directory == info.directory } ?? 0)?.items
                 .map { $0.isSeparatorItem ? "-" : $0.title } ?? []]
     }
@@ -364,12 +364,7 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
   private(set) var spaceID: UUID?
   private var list: SettingsRowList?
   private let nameField = EditorField(placeholder: "Space name")
-  private var iconPopUp: SettingsPopUp?
-  private var windowRow: SwatchRow?
-  private var accentRow: SwatchRow?
-  private var profilePopUp: SettingsPopUp?
   private var deleteButton: SettingsButton?
-  private var pickingColor: WritableKeyPath<SpaceDraft, String?>?
 
   override var isFlipped: Bool { true }
 
@@ -400,7 +395,6 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
       item.image = NSImage(systemSymbolName: String(value.dropFirst(3)), accessibilityDescription: nil)
     }
     icons.onChoose = { [weak self] value in self?.change { $0.icon = value.isEmpty ? nil : value } }
-    iconPopUp = icons
     let icon = SettingsRowView(title: "Icon", detail: "", control: icons)
 
     let windowSwatches = SwatchRow(entries: [(nil, "Ray's")] + SpaceTheme.windows.map { ($0 as String?, $0) },
@@ -409,7 +403,6 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
     windowSwatches.selection = space.color
     windowSwatches.onChoose = { [weak self] hex in self?.change { $0.color = hex } }
     windowSwatches.onCustomHex = { [weak self] hex in self?.change { $0.color = hex } }
-    windowRow = windowSwatches
     let windowColour = SettingsRowView(title: "Window", detail: "", control: windowSwatches)
 
     let accentSwatches = SwatchRow(entries: [(nil, "Profile colour")] + SpaceTheme.accents.map { ($0 as String?, $0) })
@@ -417,13 +410,11 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
     accentSwatches.selection = space.accent
     accentSwatches.onChoose = { [weak self] hex in self?.change { $0.accent = hex } }
     accentSwatches.onCustomHex = { [weak self] hex in self?.change { $0.accent = hex } }
-    accentRow = accentSwatches
     let accent = SettingsRowView(title: "Accent", detail: "", control: accentSwatches)
 
-    let profiles = SettingsPopUp(window.profileChoices().map { ($0.title, $0.directory ?? "") } + [("-", "-"), ("New Profile", SpaceEditorView.newProfile)],
+    let profiles = SettingsPopUp(window.profileChoices().map { ($0.title, $0.directory ?? "") } + [("-", "-"), ("New Profile", SpaceDraft.newProfile)],
                                  selected: space.profile ?? "")
     profiles.onChoose = { [weak self] value in self?.change { $0.profile = value.isEmpty ? nil : value } }
-    profilePopUp = profiles
     let profile = SettingsRowView(title: "Profile", detail: "", control: profiles)
 
     let delete = SettingsButton("Delete Space…", destructive: true) { [weak self] in self?.askDelete() }
@@ -454,21 +445,6 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
     change { $0.name = text }
   }
 
-  private func pickColor(_ path: WritableKeyPath<SpaceDraft, String?>) {
-    pickingColor = path
-    let panel = NSColorPanel.shared
-    panel.showsAlpha = false
-    panel.setTarget(self)
-    panel.setAction(#selector(colorPicked(_:)))
-    if !TestEnvironment.isTestBuild { panel.orderFront(nil) }
-  }
-
-  @objc private func colorPicked(_ panel: NSColorPanel) {
-    guard let path = pickingColor else { return }
-    let hex = ProfileColor.hex(of: panel.color)
-    change { $0[keyPath: path] = hex }
-  }
-
   private func askDelete() {
     guard let window = window_, let space, window.state.spaces.count > 1 else { return }
     let tabs = (space.pinned + space.today).filter { !$0.isFolder }.count
@@ -477,13 +453,6 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
                         confirm: "Delete") { yes in
       if yes { window.deleteSpace(space) }
     }
-  }
-
-  /// Something changed elsewhere (a profile made or renamed, a colour from the sidebar): the rows show it, unless the
-  /// name is being typed.
-  func refreshProfiles() {
-    guard nameField.field.currentEditor() == nil else { return }
-    show(spaceID)
   }
 
   var isTyping: Bool { nameField.field.currentEditor() != nil }
@@ -501,19 +470,10 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
     controlTextDidChange(Notification(name: NSControl.textDidChangeNotification))
   }
 
-  func chooseIcon(_ index: Int) -> Bool {
-    guard SpaceTheme.icons.indices.contains(index) else { return false }
-    change { $0.icon = SpaceTheme.icons[index] }
-    return true
-  }
-
-  func chooseWindow(_ index: Int) { change { $0.color = index == 0 ? nil : SpaceTheme.windows[min(index - 1, SpaceTheme.windows.count - 1)] } }
-  func chooseAccent(_ index: Int) { change { $0.accent = index == 0 ? nil : SpaceTheme.accents[min(index - 1, SpaceTheme.accents.count - 1)] } }
-
   /// The nth of the Profile pop-up's choices (the last is New Profile).
   func chooseProfile(_ index: Int) -> Bool {
     guard let window = window_ else { return false }
-    let choices = window.profileChoices().map(\.directory) + [SpaceEditorView.newProfile]
+    let choices = window.profileChoices().map(\.directory) + [SpaceDraft.newProfile]
     guard choices.indices.contains(index) else { return false }
     change { $0.profile = choices[index] }
     return true
@@ -533,7 +493,7 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
 // MARK: Tests
 
 extension SpacesPaneContent {
-  /// `spacespane state|pick <n>|new [profile]|newprofile|name <text>|icon <n>|window <n>|accent <n>|profile <n>|delete|
+  /// `spacespane state|pick <n>|new [profile]|newprofile|name <text>|profile <n>|delete|
   /// confirm accept|cancel|profilerename <n> <text>|profilecolour <n> <swatch>|profiledelete <n>|dataprofile <n>`: the pane as clicks would drive it
   /// (`<n>` from 1; `dataprofile` picks the data panes' profile, as their pop-up would). Opens the pane if it isn't.
   static func test(_ argument: String) -> String {
@@ -555,10 +515,6 @@ extension SpacesPaneContent {
       guard content.groups.pressNewSpace(number ?? 0) else { return "no profile" }
     case "newprofile": content.groups.pressNewProfile()
     case "name": content.editor.setName(words.dropFirst().joined(separator: " "))
-    case "icon":
-      guard let number, content.editor.chooseIcon(number) else { return "no icon" }
-    case "window": content.editor.chooseWindow((number ?? -1) + 1)
-    case "accent": content.editor.chooseAccent((number ?? -1) + 1)
     case "profile":
       guard let number, content.editor.chooseProfile(number) else { return "no profile" }
     case "delete":
@@ -589,7 +545,7 @@ extension SpacesPaneContent {
       guard let number, infos.indices.contains(number) else { return "no profile" }
       SettingsDataProfile.pick(infos[number].directory)
     default:
-      return "usage: spacespane state|pick|new [profile]|newprofile|name|icon|window|accent|profile|delete|confirm|profilerename|profilecolour|profiledelete|copy|copyform|copygo|dataprofile"
+      return "usage: spacespane state|pick|new [profile]|newprofile|name|profile|delete|confirm|profilerename|profilecolour|profiledelete|copy|copyform|copygo|dataprofile"
     }
     return "ok"
   }

@@ -176,7 +176,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
   }
 
   func windowWillClose(_ notification: Notification) {
-    paneViews.values.forEach { $0.closeColorPanel() }
     questionPanels?.close()
     if let window { RaySettings.shared.rememberWindowFrame(window.frame) }
     logAll("settingsWindow")
@@ -218,13 +217,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
       "fill": ProfileColor.hex(of: SettingsColors.selectedFill),
       "fillDark": ProfileColor.hex(of: SettingsColors.selectedFill, appearance: .darkAqua),
       "ink": ProfileColor.hex(of: SettingsColors.selectedInk),
-      "inkDark": ProfileColor.hex(of: SettingsColors.selectedInk, appearance: .darkAqua),
       "contrast": ProfileColor.contrast(SettingsColors.selectedInk, SettingsColors.selectedFill, appearance: .aqua),
       "contrastDark": ProfileColor.contrast(SettingsColors.selectedInk, SettingsColors.selectedFill, appearance: .darkAqua),
       "sidebar": ProfileColor.hex(of: SettingsColors.sidebar),
       "sidebarDark": ProfileColor.hex(of: SettingsColors.sidebar, appearance: .darkAqua),
       "content": ProfileColor.hex(of: SettingsColors.content),
-      "contentDark": ProfileColor.hex(of: SettingsColors.content, appearance: .darkAqua),
       "drawnFill": root?.sidebar.selectedRowFill ?? NSNull(),
     ]
     return [
@@ -258,11 +255,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
       content.layoutSubtreeIfNeeded()
       content.setNeedsDisplayRecursively()
       content.displayIfNeeded()
-      guard let rep = content.bitmapImageRepForCachingDisplay(in: content.bounds) else { return false }
-      content.cacheDisplay(in: content.bounds, to: rep)
-      guard let png = rep.representation(using: .png, properties: [:]) else { return false }
-      guard (try? png.write(to: URL(fileURLWithPath: path.replacingOccurrences(of: ".png", with: "-\(name).png")))) != nil
-      else { return false }
+      guard content.writePNG(to: path.replacingOccurrences(of: ".png", with: "-\(name).png")) else { return false }
     }
     return true
   }

@@ -198,7 +198,6 @@ final class OnboardingView: NSView {
   func close() {
     guard !closing else { return }
     closing = true
-    closeColorPanel()
     guard let layer, let cardLayer = card.layer else { return finishClose() }
     CATransaction.begin()
     CATransaction.setCompletionBlock { [weak self] in self?.finishClose() }
@@ -269,7 +268,6 @@ final class OnboardingView: NSView {
   }
 
   private func move(to next: OnboardingStep, direction: CGFloat) {
-    if step == .theme { closeColorPanel() }
     step = next
     show(next, direction: direction)
     heightSpring.animate(to: targetHeight, in: self)
@@ -633,37 +631,6 @@ final class OnboardingView: NSView {
 
   var importSourceName: String { importedFrom?.name ?? selectedSource?.name ?? "" }
 
-  // MARK: Colour panel
-
-  private var ownsColorPanel = false
-
-  fileprivate func openColorPanel() {
-    let panel = NSColorPanel.shared
-    ownsColorPanel = true
-    panel.showsAlpha = false
-    panel.setTarget(self)
-    panel.setAction(#selector(colorPanelChanged(_:)))
-    if let rgb = ProfileColor.parse(ProfileColor.hex(of: ProfileColor.accent)) {
-      panel.color = NSColor(srgbRed: rgb.r, green: rgb.g, blue: rgb.b, alpha: 1)
-    }
-    panel.orderFront(nil)
-  }
-
-  @objc private func colorPanelChanged(_ panel: NSColorPanel) {
-    guard let rgb = panel.color.usingColorSpace(.sRGB) else { return }
-    func byte(_ v: CGFloat) -> Int { Int((min(1, max(0, v)) * 255).rounded()) }
-    RaySettings.shared.apply(.theme, String(format: "#%02X%02X%02X", byte(rgb.redComponent), byte(rgb.greenComponent), byte(rgb.blueComponent)))
-  }
-
-  private func closeColorPanel() {
-    guard ownsColorPanel else { return }
-    ownsColorPanel = false
-    let panel = NSColorPanel.shared
-    panel.setTarget(nil)
-    panel.setAction(nil)
-    panel.close()
-  }
-
   // MARK: Tests
 
   /// For the state log.
@@ -698,7 +665,7 @@ final class OnboardingView: NSView {
         if case .failed(let reason) = row.state { out["reason"] = reason }
         return out
       },
-      "progress": importProgress, "running": running, "imported": imported, "askingDefault": askingDefault,
+      "progress": importProgress, "running": running, "imported": imported,
       "keys": (stepView as? KeysStepView)?.keys ?? [],
       "swatch": (stepView as? ThemeStepView)?.swatchSelection ?? NSNull(),
       "primary": card.primary.title, "primaryEnabled": card.primary.isEnabled,

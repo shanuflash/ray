@@ -79,9 +79,6 @@ final class SpaceCreateView: NSView, NSTextFieldDelegate {
   override var wantsUpdateLayer: Bool { true }
   override func updateLayer() { layer?.backgroundColor = SpaceLook.background.cgColor }
 
-  var profileTitles: [String] { profiles.map(\.title) }
-  var isTyping: Bool { nameField.field.currentEditor() != nil }
-
   func focusName() {
     window?.makeFirstResponder(nameField.field)
     nameField.field.currentEditor()?.selectAll(nil)
@@ -232,7 +229,7 @@ final class SpaceCreateView: NSView, NSTextFieldDelegate {
   /// The nth of the pop-up's choices; one past the profiles is New Profile (a new one made with the Space).
   func chooseProfile(_ index: Int) -> Bool {
     guard index >= 0, index <= profiles.count else { return false }
-    update { $0.profile = index < profiles.count ? profiles[index].directory : SpaceEditorView.newProfile }
+    update { $0.profile = index < profiles.count ? profiles[index].directory : SpaceDraft.newProfile }
     return true
   }
 
@@ -240,7 +237,7 @@ final class SpaceCreateView: NSView, NSTextFieldDelegate {
     ["new": isNew, "name": draft.name, "icon": draft.icon ?? NSNull(), "color": draft.color ?? NSNull(),
      "accent": draft.accent ?? NSNull(), "profile": draft.profile ?? NSNull(), "mode": draft.mode ?? NSNull(),
      "strength": draft.strength ?? NSNull(), "profiles": profiles.map(\.title) + ["New Profile"],
-     "canConfirm": confirmButton.isEnabled, "form": "sidebar", "emoji": EmojiCatalog.count, "emojiFromMacOS": EmojiCatalog.fromMacOS]
+     "form": "sidebar"]
   }
 }
 
@@ -680,9 +677,6 @@ enum EmojiCatalog {
     return all.filter { item in words.allSatisfy { item.name.contains($0) } }
       .sorted { $0.name.count < $1.name.count }.map(\.emoji)
   }
-
-  static var count: Int { all.count }
-  static var fromMacOS: Bool { !appleNames.isEmpty }
 }
 
 // MARK: Theme panel
@@ -701,7 +695,6 @@ final class SpaceThemePanel: NSView {
   private let accentLabel = NSTextField(labelWithString: "Accent")
   private let accentRow = SwatchRow(entries: [(nil, "Profile colour")] + SpaceTheme.accents.map { ($0 as String?, $0) })
   private var values: (mode: String?, color: String?, strength: Double?, accent: String?)
-  private var pickingAccent = false
 
   init(mode: String?, color: String?, strength: Double?, accent: String?) {
     values = (mode, color, strength, accent)
@@ -748,21 +741,6 @@ final class SpaceThemePanel: NSView {
 
   @objc private func strengthMoved() {
     values.strength = (strength.doubleValue * 100).rounded() / 100
-    changed()
-  }
-
-  private func pickColor(accent: Bool) {
-    pickingAccent = accent
-    let panel = NSColorPanel.shared
-    panel.showsAlpha = false
-    panel.setTarget(self)
-    panel.setAction(#selector(colorPicked(_:)))
-    if !TestEnvironment.isTestBuild { panel.orderFront(nil) }
-  }
-
-  @objc private func colorPicked(_ panel: NSColorPanel) {
-    let hex = ProfileColor.hex(of: panel.color)
-    if pickingAccent { values.accent = hex; accentRow.selection = hex } else { values.color = hex; windowRow.selection = hex }
     changed()
   }
 

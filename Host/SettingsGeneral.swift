@@ -330,7 +330,7 @@ final class GeneralPaneContent: SettingsPaneContent {
       "folder": folderRow?.detail ?? "", "folderEnabled": folderButton.isEnabled, "ask": askSwitch.isOn,
       "updateRows": (updateRows.content as? SettingsRowList)?.rows.compactMap { ($0 as? SettingsRowView)?.title } ?? [],
       "autoCheck": checkSwitch.isOn, "autoInstall": installSwitch.isOn, "autoInstallEnabled": installSwitch.isEnabled,
-      "checkNowShown": !checkNow.isHidden, "checkNowEnabled": checkNow.isEnabled, "versionDetail": versionRow?.detail ?? "",
+      "checkNowShown": !checkNow.isHidden, "versionDetail": versionRow?.detail ?? "",
     ]
   }
 }
@@ -659,6 +659,6 @@ final class DownloadSettings {
   }
 
   var debug: [String: Any] {
-    ["folder": folder ?? NSNull(), "ask": askWhereToSave, "managed": managed, "loaded": loaded, "error": lastError ?? NSNull()]
+    ["folder": folder ?? NSNull(), "ask": askWhereToSave, "loaded": loaded, "error": lastError ?? NSNull()]
   }
 }

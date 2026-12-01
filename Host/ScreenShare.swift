@@ -167,7 +167,7 @@ final class ScreenShares {
         return ["capturer": Int(capturer.tabId), "kind": share.kind.rawValue, "origin": share.origin,
                 "captured": share.captured.map { Int($0.tabId) } ?? NSNull()]
       },
-      "capturing": capturing.count, "last": last ?? NSNull(), "hiddenBars": ChromeShareBar.hidden,
+      "last": last ?? NSNull(), "hiddenBars": ChromeShareBar.hidden,
     ]
   }
 }
@@ -341,7 +341,7 @@ final class ShareIndicators {
   }
 
   var state: [String: Any] {
-    ["note": noteText ?? NSNull(), "ring": ringShown, "ringTag": ring?.showsTag == true && ringShown, "ringFrame": ring.map { NSStringFromRect($0.frame) } ?? NSNull()]
+    ["note": noteText ?? NSNull(), "ring": ringShown, "ringTag": ring?.showsTag == true && ringShown]
   }
 }
 

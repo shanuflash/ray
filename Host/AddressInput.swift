@@ -113,6 +113,11 @@ enum AddressInput {
     url.hasPrefix(searchTemplate.replacingOccurrences(of: "%s", with: ""))
   }
 
+  /// A host as it goes in an origin: an IPv6 address in brackets.
+  static func bracketed(host: String) -> String {
+    host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
+  }
+
   static func host(of url: String) -> String {
     let host = URLComponents(string: url)?.host?.lowercased() ?? ""
     return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host

@@ -44,7 +44,6 @@ final class ExtensionsPaneContent: SettingsPaneContent {
   private var optionButtons: [String: SettingsButton] = [:]
   private var reloadButtons: [String: SettingsButton] = [:]
   private var removeButtons: [String: SettingsButton] = [:]
-  private var storeButton: SettingsButton?
   private var linkRowShown = false
 
   static let store = "https://chromewebstore.google.com/category/extensions"
@@ -277,7 +276,6 @@ final class ExtensionsPaneContent: SettingsPaneContent {
 
   private func showAdd() {
     let store = SettingsButton("Open Web Store") { SettingsPages.open(Self.store) }
-    storeButton = store
     var rows: [NSView] = [SettingsItemRow(
       key: "store", icon: nil, title: "Chrome Web Store",
       detail: "Add to Chrome installs in Ray.", controls: [store], showsIcon: false)]
@@ -344,8 +342,8 @@ final class ExtensionsPaneContent: SettingsPaneContent {
 
   // MARK: Tests
 
-  /// `extpane list|reload|open <id>|toggle <id>|access <id> <onClick|specificSites|allSites>|private <id>|options <id>|
-  /// reload <id>|remove <id>|confirm accept|cancel|store|unpacked <path>`: the list as JSON, or a press as a click
+  /// `extpane list|reload|toggle <id>|access <id> <onClick|specificSites|allSites>|private <id>|options <id>|
+  /// reload <id>|remove <id>|confirm accept|cancel|unpacked <path>`: the list as JSON, or a press as a click
   /// would make it (`unpacked` stands for the folder picker's answer).
   static func test(_ argument: String) -> String {
     guard let pane = SettingsPanes.content(for: .extensions) as? ExtensionsPaneContent else { return "no pane" }
@@ -354,10 +352,6 @@ final class ExtensionsPaneContent: SettingsPaneContent {
     let id = words.count > 1 ? words[1] : ""
     switch words.first {
     case "list": return SettingsPages.json(pane.debug)
-    case "refresh": pane.reload()
-    case "open":
-      guard let row = pane.rows[id] else { return "no such extension" }
-      if !row.isOpen { row.toggle() }
     case "toggle":
       guard let toggle = pane.switches[id], toggle.isEnabled else { return "no such control" }
       toggle.press()
@@ -373,11 +367,10 @@ final class ExtensionsPaneContent: SettingsPaneContent {
     case "confirm":
       guard words.count == 2 else { return SettingsPages.json(SettingsConfirm.debug ?? [:]) }
       return SettingsConfirm.answer(accept: words[1] == "accept")
-    case "store": return ok(pane.storeButton?.press() ?? false)
     case "unpacked":
       guard words.count >= 2 else { return "usage: extpane unpacked <path>" }
       pane.install(words.dropFirst().joined(separator: " "))
-    default: return "usage: extpane list|refresh|open|toggle|access|private|options|reload|remove|confirm|store|unpacked"
+    default: return "usage: extpane list|toggle|access|private|options|reload|remove|confirm|unpacked"
     }
     return "ok"
   }
@@ -394,11 +387,10 @@ final class ExtensionsPaneContent: SettingsPaneContent {
           "siteAccess": item.siteAccess ?? NSNull(), "access": accessPopUps[item.id]?.selectedValue ?? NSNull(),
           "incognito": item.incognito, "options": item.optionsURL != nil, "unpacked": item.unpacked,
           "open": rows[item.id]?.isOpen ?? false, "detail": rows[item.id]?.detail ?? "",
-          "removable": removeButtons[item.id]?.isEnabled ?? false,
         ]
       },
       "empty": empty ?? NSNull(),
-      "linkRow": linkRowShown, "lastInstall": lastInstall ?? NSNull(),
+      "linkRow": linkRowShown,
       "confirm": SettingsConfirm.debug ?? NSNull(),
     ]
   }

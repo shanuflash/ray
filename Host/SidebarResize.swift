@@ -64,8 +64,6 @@ final class SidebarResizeHandle: NSView {
   var onDoubleClick: (() -> Void)?
   /// Scrolling over the strip scrolls what's under it (the sidebar's list).
   var onScroll: ((NSEvent) -> Void)?
-  /// For tests: how often the strip set its cursor.
-  private(set) var cursorSets = 0
   private var pressX: CGFloat?
   private var area: NSTrackingArea?
 
@@ -86,7 +84,6 @@ final class SidebarResizeHandle: NSView {
 
   private func setCursor() {
     NSCursor.resizeLeftRight.set()
-    cursorSets += 1
   }
 
   override func cursorUpdate(with event: NSEvent) { setCursor() }

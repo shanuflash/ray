@@ -28,7 +28,6 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
   private let address = PopupAddressView()
   private let openAsTabButton = HoverIconButton.make("plus.rectangle", label: "Open as Tab", size: 13)
   private let card = NSView()
-  private var adopted = false
   private var closeObserver: NSObjectProtocol?
   private var closed = false
   /// The window whose page opened it. The pop-up is its child window: it stays above it and on its Space, so a
@@ -134,7 +133,6 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
 
   private func takeTab() {
     guard !tab.closed else { return close() }
-    adopted = true
     coreWindow.adoptTab(tab)
     if let profile = tab.profile { coreWindow.activeProfile = profile }
     tab.delegate = self
@@ -181,11 +179,7 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
 
   /// For tests: the window's own views (Chrome's page draws nothing into it) as a PNG.
   func snapshot(to path: String) -> Bool {
-    guard let frame = window.contentView?.superview,
-          let rep = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { return false }
-    frame.cacheDisplay(in: frame.bounds, to: rep)
-    guard let data = rep.representation(using: .png, properties: [:]) else { return false }
-    return (try? data.write(to: URL(fileURLWithPath: path))) != nil
+    window.contentView?.superview?.writePNG(to: path) ?? false
   }
 
   /// For tests: the Open as Tab button's click.
@@ -275,7 +269,7 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
   /// For the state log.
   var debug: [String: Any] {
     ["url": tab.url, "address": address.text, "frame": NSStringFromRect(window.frame),
-     "card": NSStringFromRect(card.frame), "page": NSStringFromRect(tab.view.frame), "adopted": adopted,
+     "card": NSStringFromRect(card.frame), "page": NSStringFromRect(tab.view.frame),
      "pageInCard": tab.view.superview === card, "visible": window.isVisible, "title": window.title,
      "child": window.parent != nil && window.parent === parent,
      "fullScreenAuxiliary": window.collectionBehavior.contains(.fullScreenAuxiliary)]

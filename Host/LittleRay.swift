@@ -347,11 +347,7 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
 
   /// For tests: the window's own views (Chrome's page draws nothing into it) as a PNG.
   func snapshot(to path: String) -> Bool {
-    guard let frame = window.contentView?.superview,
-          let rep = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { return false }
-    frame.cacheDisplay(in: frame.bounds, to: rep)
-    guard let data = rep.representation(using: .png, properties: [:]) else { return false }
-    return (try? data.write(to: URL(fileURLWithPath: path))) != nil
+    window.contentView?.superview?.writePNG(to: path) ?? false
   }
 
   // MARK: RayCoreWindowDelegate
@@ -550,8 +546,6 @@ final class LinkActivationOrder {
   private weak var opened: NSWindow?
   private var hidden: [() -> NSWindow?] = []
   private var activation = 0
-  /// For the state log: how many times windows were put back.
-  private(set) var restores = 0
   private var observers: [NSObjectProtocol] = []
 
   private init() {
@@ -615,7 +609,6 @@ final class LinkActivationOrder {
     opened = nil
     linkAt = nil
     guard !placements.isEmpty else { return showHidden() }
-    restores += 1
     Self.restore(placements)
     front?.orderFrontRegardless()
     let scheduledIn = activation

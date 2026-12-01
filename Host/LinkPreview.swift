@@ -39,8 +39,6 @@ final class LinkPreview {
   private var hideWork: DispatchWorkItem?
   private var expandWork: DispatchWorkItem?
   private var monitor: Any?
-  /// For the state log: how many times it appeared.
-  private(set) var appearances = 0
   var onChange: (() -> Void)?
 
   init(host: NSView, below: @escaping () -> NSView?, obstacle: @escaping (_ trailing: Bool) -> NSRect?) {
@@ -120,7 +118,6 @@ final class LinkPreview {
     let appearing = !shown
     if appearing {
       shown = true
-      appearances += 1
       trailing = false
       watch()
     }
@@ -257,7 +254,7 @@ final class LinkPreview {
     let f = view.frame
     return [
       "shown": shown, "text": shown ? view.text : "", "host": shown ? view.host : "", "side": trailing ? "trailing" : "leading",
-      "expanded": expanded, "appearances": appearances, "alpha": Double(view.alphaValue),
+      "expanded": expanded, "alpha": Double(view.alphaValue),
       "frame": String(format: "%.0f,%.0f,%.0f,%.0f", f.minX, f.minY, f.width, f.height),
       "page": String(format: "%.0f,%.0f,%.0f,%.0f", page.minX, page.minY, page.width, page.height),
       "style": view.style,

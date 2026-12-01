@@ -119,7 +119,6 @@ final class SwipeIndicator {
   /// For the state log.
   private(set) var steps: [String] = []
   private(set) var haptics = 0
-  private(set) var swipes = 0
   #if RAY_TEST_HOOKS
   static var reduceMotionOverride: Bool?
   #endif
@@ -160,7 +159,6 @@ final class SwipeIndicator {
     navigatedThisSwipe = false
     grow.jump(to: 0)
     leave.jump(to: 0)
-    swipes += 1
     steps = ["began \(back ? "back" : "forward")"]
     attach()
     shown = true
@@ -302,7 +300,6 @@ final class SwipeIndicator {
       "reduceMotion": Self.reduceMotion,
       "steps": steps,
       "haptics": haptics,
-      "swipes": swipes,
     ]
   }
 }

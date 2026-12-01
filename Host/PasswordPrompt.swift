@@ -164,7 +164,7 @@ final class PasswordPrompts {
     return ["open": open, "waiting": waiting.count, "offered": offered, "last": last ?? NSNull()]
   }
 
-  /// `pwprompt press save|update|never|nope|notnow|close`, `pwprompt username <fixture>`: as clicks and typing would.
+  /// `pwprompt press save|update|never|nope|notnow|close`: as clicks would.
   func test(_ argument: String) -> String {
     let words = argument.split(separator: " ", maxSplits: 1).map(String.init)
     guard let shown else { return "no prompt" }
@@ -173,12 +173,8 @@ final class PasswordPrompts {
       guard words.count == 2 else { return "usage: pwprompt press <button>" }
       if words[1] == "close" { shown.handle.close(); return "ok" }
       return shown.view.press(words[1]) ? "ok" : "not ready"
-    case "username":
-      guard words.count == 2, let login = SettingsFixtures.item("logins", words[1]) else { return "no fixture" }
-      shown.view.username = SettingsFixtures.text(login, "username")
-      return "ok"
     default:
-      return "usage: pwprompt press <button>|username <fixture>"
+      return "usage: pwprompt press <button>"
     }
   }
 }

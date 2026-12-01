@@ -62,6 +62,20 @@ extension NSView {
     needsDisplay = true
     subviews.forEach { $0.setNeedsDisplayRecursively() }
   }
+
+  /// What the view draws now (its layers included) in `rect` (its bounds), for the test commands' pictures.
+  func displayedBitmap(in rect: NSRect? = nil) -> NSBitmapImageRep? {
+    let area = rect ?? bounds
+    guard let rep = bitmapImageRepForCachingDisplay(in: area) else { return nil }
+    cacheDisplay(in: area, to: rep)
+    return rep
+  }
+
+  /// The view's picture as a PNG file.
+  func writePNG(to path: String) -> Bool {
+    guard let png = displayedBitmap()?.representation(using: .png, properties: [:]) else { return false }
+    return (try? png.write(to: URL(fileURLWithPath: path))) != nil
+  }
 }
 
 /// A one-line label whose frame is exactly its line (a label draws from its top).

@@ -423,11 +423,8 @@ final class PrivacyPaneContent: SettingsPaneContent {
       guard words.count == 3 else { return "usage: privacy appremove <origin> <scheme>" }
       return ok(pane.appButtons["\(words[1]) \(words[2])"]?.press() ?? false)
     case "clearbrowsing": return ok(pane.clearDataButton?.press() ?? false)
-    case "reveal":
-      guard words.count == 2 else { return "usage: privacy reveal <origin>" }
-      pane.reveal(words[1])
     default:
-      return "usage: privacy list|reload|open|set|reset|clear|confirm|zoomreset|appremove|clearbrowsing|reveal"
+      return "usage: privacy list|reload|open|set|reset|clear|confirm|zoomreset|appremove|clearbrowsing"
     }
     return "ok"
   }

@@ -307,41 +307,6 @@ final class SettingsPaneView: NSView {
     }
   }
 
-  // MARK: Colour panel
-
-  /// The shared colour panel is also what a page's colour input uses: only close it if Settings opened it.
-  private var ownsColorPanel = false
-  /// The setting the colour panel is choosing for.
-  private var colourKey: AnySettingKey?
-
-  private func openColorPanel(for key: AnySettingKey) {
-    let panel = NSColorPanel.shared
-    ownsColorPanel = true
-    colourKey = key
-    panel.showsAlpha = false
-    panel.setTarget(self)
-    panel.setAction(#selector(colorPanelChanged(_:)))
-    if let rgb = ProfileColor.parse(ProfileColor.hex(of: ProfileColor.accent)) {
-      panel.color = NSColor(srgbRed: rgb.r, green: rgb.g, blue: rgb.b, alpha: 1)
-    }
-    panel.orderFront(nil)
-  }
-
-  @objc private func colorPanelChanged(_ panel: NSColorPanel) {
-    guard let key = colourKey, let rgb = panel.color.usingColorSpace(.sRGB) else { return }
-    func byte(_ v: CGFloat) -> Int { Int((min(1, max(0, v)) * 255).rounded()) }
-    RaySettings.shared.apply(key, String(format: "#%02X%02X%02X", byte(rgb.redComponent), byte(rgb.greenComponent), byte(rgb.blueComponent)))
-  }
-
-  func closeColorPanel() {
-    guard ownsColorPanel else { return }
-    ownsColorPanel = false
-    let panel = NSColorPanel.shared
-    panel.setTarget(nil)
-    panel.setAction(nil)
-    panel.close()
-  }
-
   // MARK: Layout
 
   /// The column: at most 600 pt, 24 pt sides, centred when the window is wider.

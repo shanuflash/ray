@@ -515,11 +515,6 @@ enum SettingsFixtures {
   }
 }
 
-/// A test command's answer, written when it is ready (an engine reply), in TestCommands' format.
-func settingsTestReply(_ line: String, _ result: String) {
-  FileHandle.standardError.write("[ray-test] \(line) -> \(result)\n".data(using: .utf8)!)
-}
-
 /// Whether this instance may make the engine calls that ask for Touch ID or the login password. Ray.app: always. A test
 /// build: only a hidden instance started with RAY_REAUTH=granted|denied, whose engine answers at once with no prompt
 /// (main.swift); any other test instance never makes them, so no test shows a real prompt.

@@ -1045,9 +1045,8 @@ final class JumpCloudRelay {
       "chromeRunning": chrome.map { !$0.gone } ?? false, "pid": chrome.map { Int($0.pid) } ?? NSNull(),
       "arguments": lastArguments, "directory": directory,
       "directoryMode": permissions.map { String($0.intValue, radix: 8) } ?? NSNull(),
-      "setUp": isSetUp, "status": status.text, "activations": activations, "fallbacks": fallbacks,
+      "status": status.text, "activations": activations, "fallbacks": fallbacks,
       "mode": relay.map { $0.headless ? "headless" : "window" } ?? "none", "lastMode": lastMode,
-      "chromeHeadless": chrome.map { !$0.gone && $0.headless } ?? false,
     ]
   }
 }

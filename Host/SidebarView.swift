@@ -59,7 +59,6 @@ protocol SidebarViewDelegate: AnyObject {
   func sidebarIcon(for entry: SidebarEntry) -> NSImage?
   func sidebarSiteControls(_ sidebar: SidebarView)
   func sidebarDownloads(_ sidebar: SidebarView, anchor: NSView)
-  func sidebarBookmarks(_ sidebar: SidebarView, anchor: NSView)
   /// Spaces (`// MARK: Spaces`): the footer's icons, its +, the Space's menu, and what a swipe shows on its way.
   func sidebar(_ sidebar: SidebarView, selectSpace index: Int)
   func sidebarNewSpace(_ sidebar: SidebarView)
@@ -499,11 +498,6 @@ final class SidebarView: NSView {
   }
   /// The address field's sliders button (site controls), as the page address bar has.
   var siteButton: HoverIconButton { addressPill.siteButton }
-
-  var debugToggleCenter: String {
-    let frame = toggleButton.convert(toggleButton.bounds, to: nil)
-    return String(format: "%.1f,%.1f", frame.midX, (window?.contentView?.bounds.height ?? 0) - frame.midY)
-  }
 
   func setNewTabActive(_ active: Bool) {
     newTabRow.setSelected(active)
@@ -1318,13 +1312,10 @@ final class SidebarView: NSView {
       autoscroll = nil
       drag.ghost?.removeFromSuperview()
       drag.view.alphaValue = 1
-      cancelledDrags += 1
       pendingShow?()
       needsLayout = true
     }
   }
-  /// Drags a Space switch put back (state log).
-  private(set) var cancelledDrags = 0
 
   // MARK: Drops from elsewhere
 
@@ -2012,10 +2003,6 @@ final class SidebarView: NSView {
   /// Where the list's rows start in the scrolled content: under the Space's name when it shows.
   private var listTop: CGFloat { spaceHeader.isHidden ? 0 : SpaceHeaderView.height + 2 }
 
-  /// New Space's panel hangs from the footer's +; Edit Space…'s from the Space's icon when it shows.
-  var newSpaceAnchor: NSView { newSpaceButton }
-  func spaceAnchor(_ index: Int) -> NSView? { spaceDock.isHidden ? nil : spaceDock.cell(index) }
-
   // MARK: Spaces
 
   /// The Space on screen, every Space (the footer's icons) and where it sits among them.
@@ -2035,11 +2022,9 @@ final class SidebarView: NSView {
   private(set) var slideCount = 0
   private(set) var swipeCommits = 0
   private(set) var swipeCancels = 0
-  var slideSteps: Int { slideView.steps }
   var isSliding: Bool { !slideView.isHidden }
   var spaceHeaderTitle: String { spaceHeader.isHidden ? "" : spaceHeader.title }
   var spaceDockShown: Bool { !spaceDock.isHidden }
-  func spaceCellFrame(_ index: Int) -> NSRect? { spaceDock.cellFrame(index) }
   func pressSpaceCell(_ index: Int) -> Bool { spaceDock.press(index) }
 
   private func currentShot() -> SpaceSlide.Shot? {

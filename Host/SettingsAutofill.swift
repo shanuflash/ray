@@ -70,7 +70,7 @@ final class AutofillPaneContent: SettingsPaneContent {
     [
       "addresses": addresses.ids.count, "addressIds": addresses.ids, "cards": cards.ids.count, "cardIds": cards.ids,
       "openAddress": addresses.openID ?? NSNull(), "openCard": cards.openID ?? NSNull(),
-      "addingAddress": addresses.adding, "addingCard": cards.adding, "editingCard": cards.editing,
+      "addingCard": cards.adding, "editingCard": cards.editing,
       "revealed": cards.revealed, "lastAddress": addresses.last, "lastCard": cards.last,
       "formError": addresses.formError || cards.formError, "confirming": SettingsConfirm.pending ?? NSNull(),
     ]

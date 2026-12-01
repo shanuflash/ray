@@ -139,8 +139,7 @@ enum ImportShape {
     let source = realm.lowercased().hasPrefix("http") ? realm : credential.url
     guard let components = URLComponents(string: source), let scheme = components.scheme?.lowercased(),
           scheme == "https" || scheme == "http", let host = components.host, !host.isEmpty else { return nil }
-    let shownHost = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
-    return "\(scheme)://\(shownHost)" + (components.port.map { ":\($0)" } ?? "")
+    return "\(scheme)://\(AddressInput.bracketed(host: host))" + (components.port.map { ":\($0)" } ?? "")
   }
 
   static func plural(_ n: Int, _ word: String, _ words: String? = nil) -> String {

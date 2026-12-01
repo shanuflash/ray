@@ -189,7 +189,7 @@ final class SearchEngineList: NSView, SettingsWideControl {
   }
 
   var debug: [[String: Any]] {
-    rows.map { ["id": $0.identifier?.rawValue ?? "", "default": $0.isDefault, "makeDefaultShown": !$0.isDefault] }
+    rows.map { ["id": $0.identifier?.rawValue ?? "", "default": $0.isDefault] }
   }
 }
 

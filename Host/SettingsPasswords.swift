@@ -495,8 +495,7 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
           scheme == "https" || scheme == "http", components.user == nil, components.password == nil,
           let host = components.host?.lowercased(), !host.isEmpty,
           host.contains(".") || host == "localhost" || host.contains(":") else { return nil }
-    let shownHost = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
-    return "\(scheme)://\(shownHost)" + (components.port.map { ":\($0)" } ?? "")
+    return "\(scheme)://\(AddressInput.bracketed(host: host))" + (components.port.map { ":\($0)" } ?? "")
   }
 
   private func saveAdding() {
@@ -665,8 +664,6 @@ final class SavedPasswordsView: NSView, SettingsSizing, NSSearchFieldDelegate {
       "open": open.flatMap { list.firstIndex(of: $0) } ?? -1, "revealed": revealed != nil,
       "editing": editCard != nil, "adding": addCard != nil, "formError": !(addForm?.errorText ?? editForm?.errorText ?? "").isEmpty,
       "busy": busy, "last": last, "guardArmed": SettingsDataGuard.shared.armed, "confirming": SettingsConfirm.pending ?? NSNull(),
-      "clipboardPending": SettingsPasteboard.clearPending, "idleSeconds": SettingsDataGuard.idle,
-      "clearSeconds": SettingsPasteboard.clearDelay,
     ]
   }
 }

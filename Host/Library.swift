@@ -117,7 +117,7 @@ final class LibrarySheetView: NSView {
 
   var debug: [String: Any] {
     ["tab": tab.rawValue, "frame": NSStringFromRect(frame), "body": NSStringFromSize(bodySize), "switches": switches,
-     "accessory": accessory.toolTip ?? "", "background": ProfileColor.hex(of: SpaceLook.background)]
+     "background": ProfileColor.hex(of: SpaceLook.background)]
   }
 }
 

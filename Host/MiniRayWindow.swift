@@ -224,6 +224,6 @@ final class SettingsLivePicture: NSView {
 
   /// For the state log: what it draws now.
   var debug: [String: Any] {
-    ["rows": mini.rows.map { "\($0)" }, "addressBar": mini.showsAddressBar, "minimalAddress": mini.minimalAddress]
+    ["rows": mini.rows.map { "\($0)" }, "minimalAddress": mini.minimalAddress]
   }
 }

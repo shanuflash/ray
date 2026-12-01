@@ -296,10 +296,8 @@ enum TestCommands {
       "back": .backToPinned, "close": .close, "unload": .unload, "newfolder": .newFolder,
       "nestfolder": .newNestedFolder, "togglefolder": .toggleFolder, "outfolder": .removeFromFolder,
       "deletefolder": .deleteFolder, "renamefolder": .renameFolder, "rename": .renameFolder,
-      "changeicon": .changeIcon, "pinfolder": .pinFolder, "unpinfolder": .unpinFolder, "newtabin": .newTabInFolder,
-      "closetabs": .closeFolderTabs, "copylink": .copyLinks, "share": .shareFolder, "duplicate": .duplicate,
-      "mute": .toggleMute, "topinned": .moveToPinned, "totoday": .moveToToday, "replacepin": .replacePinnedURL,
-      "editpin": .editPinnedURL,
+      "changeicon": .changeIcon, "pinfolder": .pinFolder, "unpinfolder": .unpinFolder,
+      "closetabs": .closeFolderTabs, "mute": .toggleMute, "topinned": .moveToPinned, "totoday": .moveToToday,
     ]
     guard parts.count >= 2, let id = UUID(uuidString: parts[1]),
           let controller = AppController.shared.current, let entry = controller.state.entry(id: id) else {
@@ -385,11 +383,10 @@ enum TestCommands {
     guard let picker = AppController.shared.current?.iconPicker else { return "no picker" }
     let parts = argument.split(separator: " ", maxSplits: 1).map(String.init)
     switch parts.first {
-    case "state": return json(picker.debug)
     case "pick" where parts.count == 2: picker.pick(parts[1])
     case "clear": picker.pick(nil)
     case "close": picker.close()
-    default: return "usage: iconpicker state|pick <sf:name>|clear|close"
+    default: return "usage: iconpicker pick <sf:name>|clear|close"
     }
     return "ok"
   }
@@ -481,10 +478,8 @@ enum TestCommands {
     FileHandle.standardError.write("[ray-test] \(line) -> \(result)\n".data(using: .utf8)!)
   }
 
-  private static func json(_ value: Any) -> String {
-    (try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) }
-      ?? "null"
-  }
+  /// The command's answer as JSON text; "null" when the value isn't JSON (a top-level null or string).
+  private static func json(_ value: Any) -> String { SettingsPages.json(value, invalid: "null") }
 
   /// `import <browserId> <profileId> <item,item,…>`: ImportSession.run into the current window (the state log's
   /// `import` shows its events and summary). The profile id may have spaces ("Profile 1").
@@ -625,17 +620,11 @@ enum TestCommands {
     case "rowmenu":
       result = rowMenu(argument)
     case "selaction":
-      // `selaction newfolder|pin|unpin|close|copylinks|infolder <folder id>`: the selection menu's items.
-      let parts = argument.split(separator: " ").map(String.init)
-      let actions: [String: SidebarRowAction] = ["newfolder": .newFolder, "pin": .pin, "unpin": .unpin, "close": .close,
-                                                 "copylinks": .copyLinks, "duplicate": .duplicate,
-                                                 "topinned": .moveToPinned, "totoday": .moveToToday]
-      if let controller = AppController.shared.current, controller.selectedEntries.count > 1,
-         let action = parts.first == "infolder" ? (parts.count == 2 ? UUID(uuidString: parts[1]).map { SidebarRowAction.moveToFolder($0) } : nil)
-           : parts.first.flatMap({ actions[$0] }) {
-        controller.performOnSelection(action)
+      // `selaction newfolder`: the selection menu's New Folder with N Tabs.
+      if let controller = AppController.shared.current, controller.selectedEntries.count > 1, argument == "newfolder" {
+        controller.performOnSelection(.newFolder)
       } else {
-        result = "usage: selaction newfolder|pin|unpin|close|copylinks|duplicate|topinned|totoday|infolder <id> (two or more selected)"
+        result = "usage: selaction newfolder (two or more selected)"
       }
     case "rowclick":
       // `rowclick <id> cmd|shift|cmdshift|plain`: a click on a row with those keys held, as the sidebar takes one.
@@ -697,16 +686,15 @@ enum TestCommands {
       default: result = "usage: littleray open <url>|openinray|close|closelight|escape|copy|snap <path>|size <w> <h>|reset"
       }
     case "colorpad":
-      // `colorpad state|hue <0-1>|pick <s> <b>|hex <#RRGGBB>|close` (Ray's colour pad, `ColorPadPopup`).
+      // `colorpad hue <0-1>|pick <s> <b>|close` (Ray's colour pad, `ColorPadPopup`).
       let parts = argument.split(separator: " ").map(String.init)
       let numbers = parts.dropFirst().compactMap(Double.init).map { CGFloat($0) }
-      guard parts.first == "state" || parts.first == "close" || ColorPadPopup.pad != nil else { result = "no pad"; break }
+      guard parts.first == "close" || ColorPadPopup.pad != nil else { result = "no pad"; break }
       switch parts.first {
-      case "state": break
       case "close": ColorPadPopup.close()
       case "hue" where numbers.count == 1: ColorPadPopup.pad?.set(hue: numbers[0])
       case "pick" where numbers.count == 2: ColorPadPopup.pad?.set(saturation: numbers[0], brightness: numbers[1])
-      default: result = "usage: colorpad state|hue <h>|pick <s> <b>|close"
+      default: result = "usage: colorpad hue <h>|pick <s> <b>|close"
       }
       if result == "ok", let data = try? JSONSerialization.data(withJSONObject: ColorPadPopup.debug),
          let text = String(data: data, encoding: .utf8) { result = text }
@@ -722,8 +710,8 @@ enum TestCommands {
       default: result = "usage: library toggle|tab downloads|bookmarks"
       }
     case "space":
-      // `space switch <n>|click <n>|next|previous|new|edit|delete|deletenow|menu <n> [title]|swipe <dx> [steps]
-      // [hold]|release|editor …|question cancel|delete|move <entry> <n>|state` (Spaces, `// MARK: Spaces`).
+      // `space switch <n>|click <n>|next|previous|new|delete|deletenow|swipe <dx> [steps]
+      // [hold]|editor …|question cancel|delete|move <entry> <n>|state` (Spaces, `// MARK: Spaces`).
       guard let controller = AppController.shared.current else { result = "no window"; break }
       result = controller.spaceCommand(argument.split(separator: " ").map(String.init))
     case "sidebarlist":
@@ -867,11 +855,8 @@ enum TestCommands {
     case "aboutsnap":
       AppController.shared.showAbout(nil)
       result = "no panel"
-      if let panel = NSApp.windows.first(where: { $0.isVisible && $0 is NSPanel }), let view = panel.contentView,
-         let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
-        view.cacheDisplay(in: view.bounds, to: rep)
-        if let png = rep.representation(using: .png, properties: [:]),
-           (try? png.write(to: URL(fileURLWithPath: argument))) != nil { result = "ok" }
+      if let panel = NSApp.windows.first(where: { $0.isVisible && $0 is NSPanel }), let view = panel.contentView {
+        if view.writePNG(to: argument) { result = "ok" }
         panel.close()
       }
     case "site":
@@ -1042,7 +1027,6 @@ enum TestCommands {
     let store = Bookmarks.shared
     let list = controller.bookmarksList
     switch words.first {
-    case "state": return json(controller.bookmarksState)
     case "open": controller.showBookmarks()
     case "close": controller.closeBookmarks()
     case "toggle": if !controller.pressBookmarksButton() { return "no button" }
@@ -1087,7 +1071,6 @@ enum TestCommands {
       store.addFolder(rest) { id in respond(line, id) }
       return nil
     case "addtab": controller.bookmarkTab()
-    case "alltabs": controller.bookmarkAllTabs()
     case "tree":
       store.reload {
         func value(_ node: Bookmark) -> [String: Any] {

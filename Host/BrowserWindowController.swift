@@ -334,9 +334,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   private var pageFullscreenDebug: [String: Any] {
     ["tab": pageFullscreenTab.map { Int($0.tabId) } ?? NSNull(), "fillsWindow": pageFillsWindow,
-     "windowForPage": fullScreenForPage, "steps": pageFullscreenSteps,
-     "pages": NSStringFromRect(pages.frame), "root": NSStringFromRect(root.bounds), "sidebarHidden": sidebar.isHidden,
-     "toolbarHidden": toolbar.isHidden]
+     "steps": pageFullscreenSteps,
+     "pages": NSStringFromRect(pages.frame), "root": NSStringFromRect(root.bounds), "sidebarHidden": sidebar.isHidden]
   }
 
   // MARK: Extensions and downloads
@@ -547,7 +546,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
      "sheet": librarySheet?.debug ?? NSNull(), "progress": sidebar.libraryProgress]
   }
 
-  func closeDownloads() { if downloadsOpen { closeLibrary() } }
 
   func toggleDownloads() {
     downloadsOpen ? closeLibrary() : showDownloads()
@@ -809,10 +807,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     view.appearance = NSAppearance(named: .aqua)
     defer { view.appearance = old }
     view.layoutSubtreeIfNeeded()
-    guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
-    view.cacheDisplay(in: view.bounds, to: rep)
-    guard let png = rep.representation(using: .png, properties: [:]) else { return false }
-    return (try? png.write(to: URL(fileURLWithPath: path))) != nil
+    return view.writePNG(to: path)
   }
 
   /// For tests: draws the open command bar's panel into a PNG (light appearance, on a grey page), to look at its design.
@@ -824,8 +819,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     bar.layoutSubtreeIfNeeded()
     bar.displayIfNeeded()
     let rect = bar.panelFrame.insetBy(dx: -16, dy: -16).intersection(bar.bounds)
-    guard !rect.isEmpty, let rep = bar.bitmapImageRepForCachingDisplay(in: rect) else { return false }
-    bar.cacheDisplay(in: rect, to: rep)
+    guard !rect.isEmpty, let rep = bar.displayedBitmap(in: rect) else { return false }
     let image = NSImage(size: rect.size)
     image.lockFocus()
     NSColor(white: 0.9, alpha: 1).setFill()
@@ -868,8 +862,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       view.appearance = NSAppearance(named: appearance)
       view.layoutSubtreeIfNeeded()
       view.displayIfNeeded()
-      guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
-      view.cacheDisplay(in: view.bounds, to: rep)
+      guard let rep = view.displayedBitmap() else { return false }
       let image = NSImage(size: view.bounds.size)
       image.lockFocus()
       (appearance == .aqua ? NSColor(white: 0.97, alpha: 1) : NSColor(white: 0.17, alpha: 1)).setFill()
@@ -1121,8 +1114,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       defer { window.appearance = old }
       view.layoutSubtreeIfNeeded()
       view.displayIfNeeded()
-      guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
-      view.cacheDisplay(in: view.bounds, to: rep)
+      guard let rep = view.displayedBitmap() else { return false }
       let image = NSImage(size: view.bounds.size)
       image.lockFocus()
       view.effectiveAppearance.performAsCurrentDrawingAppearance { SidebarColors.background.setFill() }
@@ -1552,8 +1544,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       panel.layoutSubtreeIfNeeded()
       panel.displayIfNeeded()
       defer { panel.appearance = old }
-      guard let rep = panel.bitmapImageRepForCachingDisplay(in: panel.bounds) else { return false }
-      panel.cacheDisplay(in: panel.bounds, to: rep)
+      guard let rep = panel.displayedBitmap() else { return false }
       let image = NSImage(size: panel.bounds.size)
       image.lockFocus()
       panel.effectiveAppearance.performAsCurrentDrawingAppearance { SurfaceBackdrop.solidFill.setFill() }
@@ -2948,7 +2939,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       "handleOnTop": (root.subviews.firstIndex(of: resizeHandle) ?? -1) > (root.subviews.firstIndex(of: pages) ?? 0),
       "sidebarFrame": NSStringFromRect(sidebar.frame),
       "steps": resizeSteps, "longestStepMs": resizeLongestStep, "offGrid": resizeOffGrid,
-      "cursorSets": resizeHandle.cursorSets, "sweep": resizeSweep ?? NSNull(),
+      "sweep": resizeSweep ?? NSNull(),
     ]
   }
 
@@ -3501,10 +3492,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   // MARK: Pages
 
-  func pageContains(windowPoint point: NSPoint) -> Bool {
-    pages.bounds.contains(pages.convert(point, from: nil)) && commandBar == nil
-  }
-
   private func focusPage(_ tab: RayCoreTab) {
     window.makeFirstResponder(tab.view)
     tab.focus()
@@ -3612,13 +3599,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       return false
     }
     select(first)
-    lastDrop = placed.map(\.url)
     logState("drop")
     return true
   }
-
-  /// For the state log: the addresses the last drop opened.
-  private var lastDrop: [String] = []
 
   // MARK: Selection
 
@@ -3749,10 +3732,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   func sidebarDownloads(_ sidebar: SidebarView, anchor: NSView) {
     toggleLibrary()
-  }
-
-  func sidebarBookmarks(_ sidebar: SidebarView, anchor: NSView) {
-    toggleBookmarks()
   }
 
   func sidebarNewTab(_ sidebar: SidebarView) { beginNewTab() }
@@ -4634,7 +4613,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       let draft = editor.draft
       preview(draft, on: space)
       if draft.profile != editing.original.profile {
-        changeProfile(of: space, to: draft.profile == SpaceEditorView.newProfile ? Space.newProfileDirectory() : draft.profile)
+        changeProfile(of: space, to: draft.profile == SpaceDraft.newProfile ? Space.newProfileDirectory() : draft.profile)
       }
       if editor.isNew { SpacePop.play(draft.icon ?? String(space.name.prefix(1)), in: sidebar) }
     } else if editor.isNew {
@@ -4813,7 +4792,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     space.color = draft.color
     space.accent = draft.accent
     if draft.profile != space.profile {
-      changeProfile(of: space, to: draft.profile == SpaceEditorView.newProfile ? Space.newProfileDirectory() : draft.profile)
+      changeProfile(of: space, to: draft.profile == SpaceDraft.newProfile ? Space.newProfileDirectory() : draft.profile)
     }
     if space === state.current {
       SpaceLook.apply(space)
@@ -4943,7 +4922,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
          "pinned": space.pinned.map(describe), "today": space.today.map(describe),
          "active": space.activeEntryID?.uuidString ?? NSNull()]
       },
-      "profileFavorites": state.profileFavorites.mapValues { $0.map(describe) },
       "loadedProfiles": spaceProfiles.keys.sorted(),
       "windowProfile": profile === mainProfile ? NSNull() : profile.name as Any,
       "extensionsFollow": extensions.profile === profile,
@@ -4951,8 +4929,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       "switches": spaceSwitches,
       "header": sidebar.spaceHeaderTitle,
       "dockShown": sidebar.spaceDockShown,
-      "slides": sidebar.slideCount, "slideSteps": sidebar.slideSteps, "settledEarly": sidebar.settledEarly, "offSpaceOpens": offSpaceOpens,
-      "cancelledDrags": sidebar.cancelledDrags, "sliding": sidebar.isSliding,
+      "slides": sidebar.slideCount, "settledEarly": sidebar.settledEarly, "offSpaceOpens": offSpaceOpens,
+      "sliding": sidebar.isSliding,
       "swipeCommits": sidebar.swipeCommits, "swipeCancels": sidebar.swipeCancels,
       "profiles": profilesDebug, "deletedProfiles": deletedProfiles,
       "look": ["window": SpaceLook.windowHex as Any? ?? NSNull(), "accent": ProfileColor.spaceAccentHex as Any? ?? NSNull()],
@@ -4978,24 +4956,12 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     case "next": cycleSpace(by: 1)
     case "previous": cycleSpace(by: -1)
     case "new": newSpace()
-    case "edit": editSpace(state.current)
     case "delete": askDeleteSpace(state.current)
     case "deletenow": deleteSpace(state.current)
-    case "menu":
-      guard let n = rest.first.flatMap(Int.init), let menu = sidebarSpaceMenu(sidebar, index: n - 1) else { return "no such space" }
-      if rest.count > 1 {
-        let title = rest.dropFirst().joined(separator: " ")
-        guard let item = menu.items.first(where: { $0.title == title }), item.isEnabled else { return "no item \(title)" }
-        spaceMenuAction(item)
-      } else {
-        return menu.items.map { $0.isSeparatorItem ? "-" : ($0.isEnabled ? "" : "~") + $0.title }.joined(separator: "|")
-      }
     case "swipe":
       guard let distance = rest.first.flatMap(Double.init) else { return "usage: space swipe <dx> [steps] [hold]" }
       let steps = rest.dropFirst().first.flatMap(Int.init) ?? 8
       sidebar.debugSwipe(by: CGFloat(distance), steps: steps, release: !rest.contains("hold"))
-    case "release":
-      sidebar.debugSwipe(by: 0, steps: 1, release: true)
     case "editor":
       guard let editor = spaceEditor else { return "no editor" }
       switch rest.first {
@@ -5010,7 +4976,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       case "profile":
         guard let n = rest.dropFirst().first.flatMap(Int.init), editor.chooseProfile(n) else { return "no profile" }
       case "confirm": editor.confirmButton.onClick?()
-      case "cancel": editor.cancelButton.onClick?()
       case "iconpicker":
         // iconpicker: open; iconpicker search <words>; iconpicker pick <n> (0-based among those shown)
         let arg = Array(rest.dropFirst())
@@ -5035,7 +5000,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
           card.create.onClick?()
         }
       case "closepanel": spaceSubPanel?.close()
-      default: return "usage: space editor name|icon|window|accent|custom|profile|iconpicker|theme|newprofile|closepanel|confirm|cancel"
+      default: return "usage: space editor name|icon|window|accent|custom|profile|iconpicker|theme|newprofile|closepanel|confirm"
       }
     case "question":
       guard let question = spaceQuestion else { return "no question" }
@@ -5049,7 +5014,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       perform(.moveToSpace(state.spaces[n - 1].id), on: entry)
     case "state": break
     default:
-      return "usage: space switch|click|next|previous|new|edit|delete|deletenow|menu|swipe|release|editor|question|move|state"
+      return "usage: space switch|click|next|previous|new|delete|deletenow|swipe|editor|question|move|state"
     }
     logState("space")
     return "ok"
@@ -5147,7 +5112,6 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
       "realLightsHidden": [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].allSatisfy {
         window.standardWindowButton($0)?.isHidden ?? true
       },
-      "toggleCenter": sidebar.debugToggleCenter,
       "sidebarFrames": sidebar.debugFrames,
       "sidebarResize": sidebarResizeState,
       "sidebar": [
@@ -5223,12 +5187,10 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     state["shortcuts"] = MenuShortcuts.debug
     state["welcomeAgainItem"] = MainMenu.alternateInfo(of: #selector(AppController.showWelcomeAgain(_:))) ?? NSNull()
     state["pageFullscreen"] = pageFullscreenDebug
-    state["lastDrop"] = lastDrop
     state["dragPeek"] = dragPeekState
     state["popupWindows"] = PopupWindow.all.map(\.debug)
     state["littleRays"] = LittleRay.all.map(\.debug)
     state["littleRaySteps"] = LittleRay.steps
-    state["linkActivationRestores"] = LinkActivationOrder.shared.restores
     state["back"] = ["enabled": canGoBack, "tooltip": backToolTip, "lastPress": HistoryButton.lastPress]
     state["recentOrder"] = switcherOrder(self.state.allEntries.filter { $0.isLive && !$0.isFolder }).map(tabID)
     state["recentlyClosed"] = ClosedTabsMenu.shared.debug(for: self)
