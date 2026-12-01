@@ -49,7 +49,7 @@ final class SurfaceBackdrop: NSView {
       effect?.removeFromSuperview()
       effect = nil
     }
-    refreshColors()
+    updateColors()
   }
 
   /// The solid card; accents are measured against it on glass too.
@@ -66,7 +66,7 @@ final class SurfaceBackdrop: NSView {
     appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.1) : NSColor(white: 0, alpha: 0.08)
   }
 
-  func refreshColors() {
+  func updateColors() {
     effectiveAppearance.performAsCurrentDrawingAppearance {
       wash.layer?.backgroundColor = (style == "glass" ? Self.glassWash : Self.solidFill).cgColor
       layer?.borderColor = Self.edge.cgColor
@@ -76,13 +76,13 @@ final class SurfaceBackdrop: NSView {
 
   override func viewDidChangeEffectiveAppearance() {
     super.viewDidChangeEffectiveAppearance()
-    refreshColors()
+    updateColors()
   }
 
   override func viewDidMoveToSuperview() {
     super.viewDidMoveToSuperview()
     frame = superview?.bounds ?? .zero
-    refreshColors()
+    updateColors()
   }
 
   /// On its own unclipped layer, following the bounds.

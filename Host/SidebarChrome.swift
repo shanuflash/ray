@@ -67,17 +67,17 @@ final class WindowLightButton: NSView {
   }
 
   override func updateLayer() {
-    let colour: NSColor
+    let color: NSColor
     if lit {
       switch kind {
-      case .close: colour = NSColor(srgbRed: 1, green: 0.373, blue: 0.341, alpha: 1)
-      case .minimize: colour = NSColor(srgbRed: 0.996, green: 0.737, blue: 0.180, alpha: 1)
-      case .zoom: colour = NSColor(srgbRed: 0.157, green: 0.784, blue: 0.251, alpha: 1)
+      case .close: color = NSColor(srgbRed: 1, green: 0.373, blue: 0.341, alpha: 1)
+      case .minimize: color = NSColor(srgbRed: 0.996, green: 0.737, blue: 0.180, alpha: 1)
+      case .zoom: color = NSColor(srgbRed: 0.157, green: 0.784, blue: 0.251, alpha: 1)
       }
     } else {
-      colour = SidebarColors.lightsIdle
+      color = SidebarColors.lightsIdle
     }
-    layer?.backgroundColor = colour.cgColor
+    layer?.backgroundColor = color.cgColor
     glyph.isHidden = !lit
   }
 

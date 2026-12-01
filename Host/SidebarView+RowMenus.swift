@@ -120,14 +120,14 @@ extension SidebarView {
       menu.addItem(.separator())
       add("Change Icon…", .changeIcon)
       add("Rename…", .renameFolder)
-      let colours = NSMenu()
+      let colors = NSMenu()
       for color in [nil] + FolderLook.colors.map(Optional.some) {
         let choice = item(FolderLook.title(color), .setColor(color))
         choice.image = FolderLook.swatch(color)
         choice.state = entry.color == color ? .on : .off
-        colours.addItem(choice)
+        colors.addItem(choice)
       }
-      addSubmenu("Colour", colours)
+      addSubmenu("Colour", colors)
       menu.addItem(.separator())
       add("Duplicate", .duplicate)
       addMove()

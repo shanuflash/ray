@@ -146,7 +146,7 @@ final class Notes {
       self?.onChange?()
     }
     NotificationCenter.default.addObserver(forName: ProfileColor.didChange, object: nil, queue: .main) { [weak self] _ in
-      self?.views.values.forEach { $0.refreshColors() }
+      self?.views.values.forEach { $0.updateColors() }
     }
   }
 

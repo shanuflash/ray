@@ -48,7 +48,7 @@ final class NoteIconView: NSView {
         arc.add(spin, forKey: "spin")
       }
     }
-    refreshColors()
+    updateColors()
   }
 
   required init?(coder: NSCoder) { fatalError() }
@@ -64,7 +64,7 @@ final class NoteIconView: NSView {
   /// The profile's colour, moved just far enough to read on the note (a warning stays grey).
   static var accent: NSColor { ProfileColor.visible(on: SurfaceBackdrop.solidFill, minimum: 3) }
 
-  func refreshColors() {
+  func updateColors() {
     image.contentTintColor = kind == .warning ? .secondaryLabelColor : Self.accent
     effectiveAppearance.performAsCurrentDrawingAppearance {
       track.strokeColor = Self.accent.withAlphaComponent(0.2).cgColor
@@ -74,7 +74,7 @@ final class NoteIconView: NSView {
 
   override func viewDidChangeEffectiveAppearance() {
     super.viewDidChangeEffectiveAppearance()
-    refreshColors()
+    updateColors()
   }
 }
 
@@ -192,14 +192,14 @@ final class NoteFigureView: NSView {
     CATransaction.commit()
   }
 
-  func refreshColors() {
+  func updateColors() {
     let ink = self.ink
     for cell in cells { for case let text as CATextLayer in cell.sublayers ?? [] { text.foregroundColor = ink } }
   }
 
   override func viewDidChangeEffectiveAppearance() {
     super.viewDidChangeEffectiveAppearance()
-    refreshColors()
+    updateColors()
   }
 
   override func viewDidChangeBackingProperties() {

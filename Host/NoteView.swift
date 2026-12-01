@@ -70,14 +70,14 @@ final class NoteView: NSView {
     backdrop.apply()
   }
 
-  func refreshColors() {
-    backdrop.refreshColors()
-    content.refreshColors()
+  func updateColors() {
+    backdrop.updateColors()
+    content.updateColors()
   }
 
   override func viewDidChangeEffectiveAppearance() {
     super.viewDidChangeEffectiveAppearance()
-    refreshColors()
+    updateColors()
   }
 
   override func layout() {
@@ -357,7 +357,7 @@ final class NoteContentView: NSView {
       addSubview(button)
       buttons.append(button)
     }
-    refreshColors()
+    updateColors()
   }
 
   required init?(coder: NSCoder) { fatalError() }
@@ -471,18 +471,18 @@ final class NoteContentView: NSView {
     }
   }
 
-  func refreshColors() {
+  func updateColors() {
     effectiveAppearance.performAsCurrentDrawingAppearance {
       tile.backgroundColor = ProfileColor.mix(ProfileColor.accent, over: SurfaceBackdrop.solidFill, 0.12, dark: 0.22).cgColor
     }
     title.textColor = .labelColor
-    icon?.refreshColors()
-    figure?.refreshColors()
+    icon?.updateColors()
+    figure?.updateColors()
     buttons.forEach { $0.needsDisplay = true }
   }
 
   override func viewDidChangeEffectiveAppearance() {
     super.viewDidChangeEffectiveAppearance()
-    refreshColors()
+    updateColors()
   }
 }
