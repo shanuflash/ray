@@ -373,7 +373,9 @@ publicly or create accounts.
   downloads folder, Bookmarks' +), then `DownloadsListView` (`showsHeader` off, in a scroll view) or
   `BookmarksPanelView` (`inSheet`: its width, exactly the body's height, no title or +). Switching tabs crossfades the
   list; the sheet never changes size. It closes on the button, Escape outside a text field, a click on the page or the
-  tab list, and keeps a peeking sidebar out (`libraryOpen`). The button opens Downloads while a file comes in, else
+  tab list, and keeps a peeking sidebar out (`libraryOpen`; closing it leaves a peek out while the pointer is on the
+  sidebar, `pointerHoldsPeek`). Rows and tiles under it don't light up: their hover asks `NSView.isTopmost(at:)`
+  (a tracking area fires by geometry alone), and opening it clears any lit one. The button opens Downloads while a file comes in, else
   the tab it was on last (`libraryTab`). Test command `library toggle|tab downloads|bookmarks`; state log `library`
   (`open`, `last`, `dockOffset`, `sheet`); check `library`.
 - `TileSelection` (`Host/TileSelection.swift`, from Ardia's `DockSelection`, Apache-2.0): Arc's selected favorite, a

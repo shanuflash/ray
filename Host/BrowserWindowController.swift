@@ -518,7 +518,9 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if let tab = activeTab, window.firstResponder === window || window.firstResponder == nil { focusPage(tab) }
     logState("downloads")
     logState("bookmarks")
-    if state.sidebarHidden, peeking { schedulePeekEnd() }
+    // A peeking sidebar stays out while the pointer is on it (closing the Library from its own button closed the
+    // sidebar too, the owner 2026-12-01); away from it, it goes as any peek does.
+    if state.sidebarHidden, peeking, !pointerHoldsPeek { schedulePeekEnd() }
   }
 
   /// The footer's Library button: closes it when open, else opens Downloads while a file comes in or one waits for

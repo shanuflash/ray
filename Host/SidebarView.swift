@@ -1944,6 +1944,9 @@ final class SidebarView: NSView {
       libraryClip.isHidden = false
       libraryClip.frame = libraryFrame
       if let librarySheet {
+        // Rows and tiles lit under the pointer stay lit under the sheet otherwise.
+        (pinnedRows + todayRows).forEach { $0.setHovered(false) }
+        tiles.forEach { $0.setHovered(false) }
         leavingSheet?.removeFromSuperview()
         leavingSheet = nil
         libraryClip.addSubview(librarySheet)
@@ -2860,7 +2863,7 @@ final class FavoriteTileView: NSView, Liftable {
     Self.fadesStarted += 1
   }
 
-  override func mouseEntered(with event: NSEvent) { setHovered(true) }
+  override func mouseEntered(with event: NSEvent) { setHovered(isTopmost(at: event)) }
   override func mouseExited(with event: NSEvent) { setHovered(false) }
 
   func setLifted(_ lifted: Bool) {
@@ -3114,7 +3117,7 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
 
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-  override func mouseEntered(with event: NSEvent) { setHovered(true) }
+  override func mouseEntered(with event: NSEvent) { setHovered(isTopmost(at: event)) }
   override func mouseExited(with event: NSEvent) { setHovered(false) }
 
   /// The pointer over the row (tests hover through here too).
@@ -3751,5 +3754,16 @@ final class SpaceSwipeScrollView: NSScrollView {
   override func scrollWheel(with event: NSEvent) {
     if onSwipe?(event) == true { return }
     super.scrollWheel(with: event)
+  }
+}
+
+extension NSView {
+  /// Whether this view is what the pointer is over, not covered by something on top of it (the Library sheet over
+  /// the tab list: a tracking area fires by geometry alone, so rows under the sheet lit up, the owner 2026-12-01).
+  func isTopmost(at event: NSEvent) -> Bool {
+    guard let window, event.window === window, let root = window.contentView,
+          let hit = root.hitTest(root.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow)
+    else { return true }
+    return hit === self || hit.isDescendant(of: self)
   }
 }

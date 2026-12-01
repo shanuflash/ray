@@ -2782,8 +2782,13 @@ const checks = {
     await sleep(400);
     await command("state");
     assert(state().sidebar.peeking, "the sidebar hid while the downloads panel was open");
+    // Closed with the pointer on the sidebar, the peek stays (it went with the Library before).
+    await command("pointer 100 400");
     await command("menu showDownloads");
     await until("panel closed again", () => !state().downloadsOpen);
+    await sleep(900);
+    await command("state");
+    assert(state().sidebar.peeking, "closing the Library with the pointer on the sidebar hid the sidebar");
     await command("pointer 900 400");
     await until("sidebar hides after", async () => { await command("state"); return !state().sidebar.peeking; }, 3000);
     await command("menu toggleSidebar");
