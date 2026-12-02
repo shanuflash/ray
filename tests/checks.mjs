@@ -1611,6 +1611,7 @@ const checks = {
   async "drag-to-peek"() {
     // Arc's: with the sidebar hidden, a link, file or text dragged to the window's left edge brings it out to take the
     // drop (no pointer moves reach Ray during a drag). AppKit's own pick of the drop target is checked at each step.
+    await needsFrames();
     await todayTabs(2);
     const today = () => state().sidebar.today.filter((e) => e.kind !== "folder");
     const docked = frameOf(today()[0].id);
@@ -4382,6 +4383,7 @@ const checks = {
   },
   async "page-toolbar"() {
     // The address bar above the page shows host and path, and View › Show Address Bar on Page turns it off.
+    await needsFrames();
     const entryFor = (tabId) => ["favorites", "pinned", "today"].flatMap((k) => state().sidebar[k]).find((e) => e.tab === tabId);
     await command(`row ${entryFor(tabFor("/a").id).id}`);
     await until("/a active", () => state().active === tabFor("/a").id);
@@ -4677,6 +4679,7 @@ const checks = {
   async "panels"() {
     // Ray's panels (Panels.swift), site controls being one: from its button, one at a time, the notes' look; "…" is a
     // second page in the same panel (it reshapes); Escape closes it.
+    await needsFrames();
     await resetSettings();
     const entries = () => ["favorites", "pinned", "today"].flatMap((k) => state().sidebar[k]);
     const live = entries().find((e) => e.live && e.url.startsWith(origin));
@@ -8968,6 +8971,7 @@ const checks = {
   async "sidebar-follows-active"() {
     // Switching to a tab scrolled out of the sidebar scrolls it into view (Arc's); a double click on empty space opens
     // a new tab.
+    await needsFrames();
     for (let i = 0; i < 24; i++) await send("Target.createTarget", { url: `${origin}/c?follow=${i}` });
     await until("tabs", () => state().tabs.filter((t) => t.url.includes("?follow=")).length === 24, 20000);
     await settle();
