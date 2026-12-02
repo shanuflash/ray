@@ -50,6 +50,11 @@ window. Every decision serves three things:
 **Next up (owner, 2026-11-24), in order:** Spaces (done), Profiles (on top of Spaces), alternate app icons,
 Split View, Air Traffic Control, Peek, then Boosts (soon, not now). Not wanted for now: an Archive view.
 
+**Focus now (owner, 2026-12-02):** reliability and usability against Arc come before any new feature. Split View
+and the rest wait until daily use feels as solid and as smooth as Arc's: no crashes or stuck states, restore and
+updates that never lose anything, and Arc's everyday flows (sidebar, tabs, command bar, Spaces, import) with no
+rough edges.
+
 Claude never posts anything publicly or creates accounts; the owner does.
 
 `docs/MISSING.md` lists what Ray still lacks against Arc and Chrome, and what's been done; the owner picks the order.
