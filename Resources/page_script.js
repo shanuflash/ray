@@ -18,6 +18,10 @@
 
   function main() {
     post("hello", "{}");
+    // JumpCloud's login page rewrites its address as it starts, dropping an app's sign-in: Ray needs the first one.
+    if (/(^|\.)jumpcloud\.com$/.test(location.hostname) && location.search.indexOf("context=") >= 0) {
+      post("jumpCloudFlow", toJSON({ href: location.href }));
+    }
     return receive;
   }
 

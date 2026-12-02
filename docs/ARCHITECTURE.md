@@ -1081,6 +1081,14 @@ would after its own sign-in (`JumpCloudLogin.continuation`): `ssoRedirectUrl` ht
 `oauthRedirectUrl` …/userconsole/oauth2/, then `redirectTo`, on that host only. The continuation is read from the
 address the page committed with, since signed out it can rewrite itself to bare `/login`. The page never forwards a
 session it did not make, which is why Ray does this.
+Argo CD (Dex's SAML connector) shows why the address at commit can't be trusted: Dex POSTs to
+`sso.jumpcloud.com/saml2/<app>`, which 302s to `…/login?context=sso&redirectTo=saml2/<app>?samlToken=…`, and the login
+page's own script then rewrites its address to a bare `/login`. If that comes before Ray hears of the commit, neither the
+committed address nor `tab.url` has the sign-in, and the relay would reload the signed-in login page, which sends the
+tab to the console. `page_script.js` therefore posts `jumpCloudFlow` (the top frame's first `location.href`, only on
+jumpcloud.com with `context=` in the query); `JumpCloudRelay.flowReported` keeps it per tab for 5 minutes
+(`flowLifetime`) when the engine's origin is a JumpCloud login host and `continuation` accepts it, and `done` uses it
+third, after the committed and current addresses. State log `flowReports`.
 
 **Step-up.** `/login/stepup` asking for JumpCloud Go (`factors` or `mfaType` with `durt`; an app's policy wants a
 fresh check on a session Ray has, which Ray cannot answer) relays too (`Match.stepUp`, also when a signed-in login

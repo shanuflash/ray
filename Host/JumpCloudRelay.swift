@@ -25,6 +25,8 @@ final class JumpCloudRelay {
   /// retry relays again, a page that keeps coming back stops.
   static let loopWindow: TimeInterval = 60
   static let maxRelays = 2
+  /// How long a remembered app sign-in stays good (Argo CD's own state cookie lasts 5 minutes).
+  static let flowLifetime: TimeInterval = 300
   /// How long a JumpCloud login page has to send the tab on by itself before Ray relays: an already signed-in user is sent on
   /// to the console by the page's own script, without a new document. Test builds can change it.
   static let settleDelay: TimeInterval = TestEnvironment["RAY_JUMPCLOUD_RELAY_SETTLE"].flatMap(Double.init) ?? 1.5
@@ -50,12 +52,17 @@ final class JumpCloudRelay {
   private var stepUps = 0
   private var backToApp = 0
   private var setupOpen = false
+  /// Per tab, the last JumpCloud login address seen while it loaded that carried an app's sign-in (`context` and
+  /// `redirectTo`). The login page rewrites its address to a bare `/login` as it starts, which can come before Ray hears of
+  /// the commit, so the committed address alone may have lost the sign-in the relay has to go on to.
+  private var pendingFlows: [Int32: (url: String, at: TimeInterval)] = [:]
   private var terminating: NSObjectProtocol?
 
   // For the state log.
   private(set) var launches = 0
   private(set) var lastResult = "none"
   private(set) var cookiesImported = 0
+  private(set) var flowReports = 0
   private var lastArguments: [String] = []
   /// Times Ray asked macOS to bring Chrome forward (never for headless Chrome, never for a full-screen Ray by itself).
   private(set) var activations = 0
@@ -112,6 +119,20 @@ final class JumpCloudRelay {
   }
 
   // MARK: Trigger
+
+  /// The page script's report of the address a JumpCloud login page started with, before its own script rewrote it. Trusted
+  /// only for what `continuation` accepts: the engine's verified origin, and an address on that same host.
+  func flowReported(_ tab: RayCoreTab, json: String, origin: String) {
+    guard RaySettings.shared[.jumpCloudRelay], json.utf8.count < 8192,
+          let host = URLComponents(string: origin)?.host?.lowercased(), let console = JumpCloudLogin.hosts[host],
+          let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+          let href = object["href"] as? String, RayCoreTab.origin(forURL: href) == origin,
+          JumpCloudLogin.continuation(of: href, consoleHost: console) != nil else { return }
+    let now = ProcessInfo.processInfo.systemUptime
+    pendingFlows = pendingFlows.filter { now - $0.value.at < Self.flowLifetime }
+    pendingFlows[tab.tabId] = (href, now)
+    flowReports += 1
+  }
 
   func documentCommitted(_ tab: RayCoreTab, in controller: BrowserWindowController) {
     guard !controller.isPrivate, tab.profile?.offTheRecord != true,
@@ -470,8 +491,10 @@ final class JumpCloudRelay {
     if let tab = relay.tab, !tab.closed, tab.committedOrigin == relay.match.origin,
        JumpCloudLogin.match(committedOrigin: tab.committedOrigin, url: tab.url) != nil {
       let console = relay.match.consoleHost
+      let remembered = pendingFlows.removeValue(forKey: tab.tabId)?.url
       var after = (JumpCloudLogin.continuation(of: relay.pageURL, consoleHost: console)
-        ?? JumpCloudLogin.continuation(of: tab.url, consoleHost: console)).map(JumpCloudLogin.AfterStepUp.go) ?? .stay
+        ?? JumpCloudLogin.continuation(of: tab.url, consoleHost: console)
+        ?? remembered.flatMap { JumpCloudLogin.continuation(of: $0, consoleHost: console) }).map(JumpCloudLogin.AfterStepUp.go) ?? .stay
       if after == .stay, relay.match.stepUp { after = JumpCloudLogin.afterStepUp(tab.navigationEntries, consoleHost: console) }
       switch after {
       case .go(let next):
@@ -580,7 +603,7 @@ final class JumpCloudRelay {
     let permissions = (try? FileManager.default.attributesOfItem(atPath: directory))?[.posixPermissions] as? NSNumber
     return [
       "state": state, "launches": launches, "lastResult": lastResult, "cookiesImported": cookiesImported,
-      "notices": notices,
+      "notices": notices, "flowReports": flowReports,
       "continuations": continuations,
       "stepUps": stepUps,
       "backToApp": backToApp,

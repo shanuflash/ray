@@ -6031,6 +6031,9 @@ const checks = {
         assert(state.lastResult === "signedIn" && state.continuations === continued + 1, `continuation ${JSON.stringify(state)}`);
       }
       assert(!requests.some((r) => r.host === "evil.test"), "a redirectTo left JumpCloud");
+      // The page script reported each login page's first address (an app's sign-in the page's own script then drops), for
+      // the case Ray only hears of the commit after that rewrite.
+      assert((await relay()).flowReports >= 4, `page script reports: ${JSON.stringify(await relay())}`);
 
       // Step-up (an app's policy wants JumpCloud Go again on a session Ray has): Chrome answers JumpCloud's own step-up
       // page (only its keys), then the tab goes on to the app's pending sign-in, which the login page carried...

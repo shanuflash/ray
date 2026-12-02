@@ -1005,6 +1005,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     origin: String
   ) {
     if kind == "hello" && main { TestEnvironment.log("page channel ready in tab \(tab.tabId) (\(origin))") }
+    if kind == "jumpCloudFlow" && main && !isPrivate { JumpCloudRelay.shared.flowReported(tab, json: json, origin: origin) }
     if kind == "displayMedia" { sharePicker.asked(json, tab: tab, frame: frameId, origin: origin) }
   }
 
