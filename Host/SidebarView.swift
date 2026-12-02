@@ -458,8 +458,12 @@ final class SidebarView: NSView {
 
     let dragged = isDragging ? drag?.entry : nil
     let target = dragged == nil ? nil : drag?.target
+    // Selected tabs dragged with it leave the list while it's lifted (still counted in drop indexes), and the gap holds
+    // them all.
+    let followers = dragged == nil ? [] : drag?.followerIDs ?? []
+    let gapRows = dragged == nil ? 1 : drag?.gapRows ?? 1
     func slots<V: NSView>(_ views: [V], _ entries: [SidebarEntry], gap: Int?) -> [(V, SidebarEntry)?] {
-      var list: [(V, SidebarEntry)?] = zip(views, entries).filter { $0.1 !== dragged }
+      var list: [(V, SidebarEntry)?] = zip(views, entries).filter { $0.1 !== dragged && !followers.contains(ObjectIdentifier($0.1)) }
       if let gap { list.insert(nil, at: min(gap, list.count)) }
       return list
     }
@@ -468,12 +472,12 @@ final class SidebarView: NSView {
     // Rows open a gap where the tab will land, pinned or not; with nothing pinned, the gap opens above a divider. Favorites
     // light up as a whole when a tab comes from elsewhere and take it at the end; with no favorites, aiming above the list
     // opens one lit "Add to Favorites" tile.
-    let noFavorites = !favorites.contains { $0 !== dragged }
+    let noFavorites = !favorites.contains { $0 !== dragged && !followers.contains(ObjectIdentifier($0)) }
     let favoriteBand = favoriteGap != nil && noFavorites
     let favoritesLit = favoriteGap != nil && !noFavorites && dragged?.kind != .favorite
     let tileSlots = slots(tiles, favorites, gap: favoritesLit ? nil : favoriteGap)
-    let pinnedRest = visibleTree(pinned, without: dragged)
-    let todayRest = visibleTree(today, without: dragged)
+    let pinnedRest = visibleTree(pinned, without: dragged, hiding: followers)
+    let todayRest = visibleTree(today, without: dragged, hiding: followers)
     var pinnedGapSlot: Int?, todayGapSlot: Int?
     var litFolder: UUID?
     switch target {
@@ -598,8 +602,10 @@ final class SidebarView: NSView {
             place(row, frame, entry: entry)
           }
           shown.insert(entry.id)
+          rowY += Self.rowHeight
+        } else {
+          rowY += Self.rowHeight * CGFloat(gapRows)
         }
-        rowY += Self.rowHeight
       }
     }
     func fadeCollapsing(_ rows: [SidebarRowView], _ entries: [SidebarEntry]) {
@@ -722,8 +728,8 @@ final class SidebarView: NSView {
 
   /// A section's rows that show (pinned, or Today with its folders), in order, with their depth and their index in the
   /// section without `dragged` (and, for a dragged folder, without what's inside it). A closed folder hides what's inside,
-  /// except the active tab, which stays in sight.
-  func visibleTree(_ list: [SidebarEntry], without dragged: SidebarEntry?) -> [TreeRow] {
+  /// except the active tab, which stays in sight; `hiding` (the selected tabs dragged with it) don't show but still count.
+  func visibleTree(_ list: [SidebarEntry], without dragged: SidebarEntry?, hiding: Set<ObjectIdentifier> = []) -> [TreeRow] {
     let byID = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     func ancestors(_ entry: SidebarEntry) -> [SidebarEntry] {
       var list: [SidebarEntry] = []
@@ -740,6 +746,7 @@ final class SidebarView: NSView {
       let chain = ancestors(entry)
       if let dragged, entry === dragged || chain.contains(where: { $0 === dragged }) { continue }
       defer { index += 1 }
+      if hiding.contains(ObjectIdentifier(entry)) { continue }
       if entry !== active, chain.contains(where: { !($0.isOpen ?? true) }) { continue }
       result.append((index, entry, chain.count))
     }

@@ -336,6 +336,7 @@ extension BrowserWindowController {
         "today": self.state.today.map(describe),
         "spaces": spacesDebug(describe),
         "selection": sidebar.selection.map(\.id.uuidString),
+        "drag": sidebar.debugDrag ?? NSNull(),
         "tabGroups": groups.debug,
         "folderIcons": sidebar.debugFolderIcons,
         "iconPicker": iconPicker?.debug ?? NSNull(),

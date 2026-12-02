@@ -11,7 +11,7 @@ engine does when Ray has no UI of its own for them, and haven't been tried by ha
 
 1. **Select several tabs: what's left** (owner, 2026-10-29). ⌘/⇧-click, the selection's menu, ⇧⌘C and dragging
    them together landed 2026-10-31, Duplicate and Move to on a selection 2026-11-03. Left: Split View with them once
-   it exists, Escape to end a selection (the sidebar doesn't take keys), a count on the dragged row.
+   it exists, Escape to end a selection (the sidebar doesn't take keys). The drag's stack and count landed 2026-12-02.
 
 ## Arc features Ray doesn't have
 
@@ -620,6 +620,7 @@ Smaller gaps found while building the items above. Each says where the fix goes.
 | Folders in Today as Chrome tab groups (extensions like Claude's drive them; ungrouping, renaming, colours, collapse both ways), colours, Change Icon (Arc's panel), an animated folder icon, sliding moves, spring-loaded closed folders, Pin / Unpin Folder, Close Tabs; kept over relaunch | 2026-10-31, `e18f3c8` |
 | Select several tabs (⌘-click, ⇧-click): New Folder with them, Add to Folder, Pin/Unpin, Copy Links (⇧⌘C), Close, drag together | 2026-10-31, `4e94dc3` |
 | Arc's tab, favorite and folder menus: Copy Link, Share, Change Icon on tabs, Mute, Edit Pinned Page (Replace with Current, Edit…), Duplicate (tabs and folders), Move to, Remove Pin, Share Folder…, Copy All Links; Duplicate and Move to on a selection | 2026-11-03, `feat: arc row menus` |
+| Dragging several selected tabs lifts them as a stack with their count; the rows left behind close up and the gap holds them all | 2026-12-02, `feat: multi drag stack` |
 | An unloaded pinned tab's hover × removes the pin, as in Arc (⌘Z brings it back); a loaded one's − still closes it and keeps the pin | 2026-12-02, `feat: x removes unloaded pin` |
 | Searches from the command bar preconnect to the search engine as you type (Chrome's omnibox preconnects its search matches), so Enter doesn't wait for the engine's connection | 2026-12-01, `fix: bar preconnects search engine` |
 | ⌃Tab after a ⌘-click goes to the tab just opened behind (Arc's, Ardia's `recentTabIds`): a background tab comes right after the tab that opened it in ⌃Tab's order, newest first | 2026-11-25, `fix: ctrl-tab goes to background tab` |

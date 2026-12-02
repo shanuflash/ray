@@ -2080,6 +2080,39 @@ const checks = {
     if (state().sidebar.today.some((e) => e.kind === "folder")) await command(`rowaction closetabs ${folder.id}`);
     await until("closed", async () => { await command("state"); return !state().sidebar.today.some((e) => e.kind === "folder"); });
   },
+  async "multi-drag-stack"() {
+    // Dragging one of several selected tabs lifts them all (owner's pick 1, Phi's look): the others' rows leave the list,
+    // the ghost is a stack with their count, the gap holds all of them, and they land together after the held one.
+    await todayTabs(5);
+    const tabs = () => state().sidebar.today.filter((e) => e.kind !== "folder" && !e.parent);
+    const [t0, , t2, , t4] = tabs().slice(0, 5).map((e) => e.id);
+    await command(`row ${t0}`);
+    await command(`rowclick ${t2} cmd`);
+    await until("two picked", async () => { await command("state"); return state().sidebar.selection.length === 2; });
+    await settle();
+    const a = frameOf(t0);
+    await command(`press ${a.cx} ${a.cy}`);
+    await command(`move ${a.cx} ${a.cy + 10}`);
+    const lifted = await until("lifted together", async () => { await command("state"); return state().sidebar.drag; });
+    assert(lifted.held === t0 && lifted.followers.length === 1 && lifted.followers[0] === t2,
+      `held and followers ${JSON.stringify(lifted)}`);
+    assert(lifted.followersShown.length === 0, `the other picked rows still show: ${lifted.followersShown}`);
+    assert(lifted.cards === 1 && lifted.count === 2 && lifted.gapRows === 2, `stack ${JSON.stringify(lifted)}`);
+    const c = frameOf(t4);
+    if (process.env.SNAP_DIR) {
+      await command(`move ${a.cx + 4} ${c.cy + 12}`);
+      await settle();
+      await command(`sidebarsnap ${join(process.env.SNAP_DIR, "multi-drag-stack.png")}`);
+    }
+    await command(`move ${a.cx} ${c.cy + 12}`);
+    await command(`release ${a.cx} ${c.cy + 12}`);
+    await until("both after the last", async () => {
+      await command("state");
+      const ids = tabs().map((e) => e.id);
+      const at = ids.indexOf(t0);
+      return !state().sidebar.drag && ids[at + 1] === t2 && at > ids.indexOf(t4);
+    }, 5000);
+  },
   async folders() {
     // Folders in Today are Chrome tab groups: an extension (like Claude's, which groups the tabs it drives) and the
     // sidebar see and change the same groups. A local unpacked extension stands in; nothing comes from the Web Store.

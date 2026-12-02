@@ -230,10 +230,16 @@ A plain click ends the selection, but on a selected tab only at the release so t
 rows take the active highlight. Right-click gives Copy N Links | New Folder with N Tabs, Duplicate N Tabs, Move to |
 Close N Tabs (`sidebar(_:perform:onAll:)`). ⌘W closes them all (MARK Closing). ⇧⌘C copies every link, one per line
 (`copyLinks`). Dragging one moves them all, the rest right after the held one (`sidebar(_:move:to:)` with a list).
+While it's lifted (owner's pick 1 of `docs/mocks/pinned-row-button.html`, Phi's look): the other selected rows leave
+the list (`SidebarDrag.followers`; `visibleTree(_:without:hiding:)` skips them but still counts them, so drop indexes
+keep meaning the section without the held tab), the gap holds all of them (`gapRows`), and the ghost is a `DragStack`
+(`SidebarView+Drag.swift`): the held row, up to two of the others as cards 4 pt apart behind it, and a
+`DragCountBadge` in the profile's colour at its top right. On the drop they come out of the stack into their places.
 The selection is never saved.
 
-Tests: `rowclick <id> cmd|shift|cmdshift|plain`, `selaction newfolder <id>`; state log `sidebar.selection`; check
-`multi-select`.
+Tests: `rowclick <id> cmd|shift|cmdshift|plain`, `selaction newfolder <id>`, `press|move|release x y`; state log
+`sidebar.selection`, `sidebar.drag` (`held`, `followers`, `followersShown`, `cards`, `count`, `gapRows`, `ghost`);
+checks `multi-select`, `multi-drag-stack` (a photo with `SNAP_DIR`).
 
 ### Sidebar list
 

@@ -10,12 +10,93 @@ final class SidebarDrag {
   var lifted = false
   var target: SidebarDropTarget?
   var placed = false
+  /// The other selected tabs, dragged with the held one: their rows leave the list while it's lifted, the gap opens for
+  /// all of them, and the ghost is a stack with their count (owner's pick 1 of `docs/mocks/pinned-row-button.html`).
+  var followers: [SidebarEntry] = []
+  var followerIDs: Set<ObjectIdentifier> { Set(followers.map(ObjectIdentifier.init)) }
+  /// Rows the gap opens: the held tab and its followers.
+  var gapRows: Int { 1 + followers.count }
 
   init(entry: SidebarEntry, view: NSView, press: NSPoint) {
     self.entry = entry
     self.view = view
     self.press = press
     pointer = press
+  }
+}
+
+/// The lifted ghost of several selected tabs, Phi's look (owner's pick 1): the held row on top, up to two of the others
+/// as cards 4 pt apart behind it, and how many there are in the profile's colour at its top right. Its frame is the held
+/// row's (drop targets measure it as one row); the cards and the count reach past it.
+final class DragStack: NSView {
+  static let step: CGFloat = 4
+  let count: Int
+  let cards: Int
+  private let badge = DragCountBadge()
+
+  init(top: NSView, behind: [NSView], count: Int, frame: NSRect, isTile: Bool) {
+    self.count = count
+    cards = isTile ? 0 : behind.count
+    super.init(frame: frame)
+    wantsLayer = true
+    layer?.masksToBounds = false
+    let size = frame.size
+    if !isTile {
+      // The farthest card first, so the nearer ones sit over it.
+      for (index, card) in behind.enumerated().reversed() {
+        let offset = Self.step * CGFloat(index + 1)
+        card.frame = NSRect(x: offset, y: offset, width: size.width, height: size.height)
+        addSubview(card)
+      }
+    }
+    top.frame = NSRect(origin: .zero, size: size)
+    addSubview(top)
+    badge.text = "\(count)"
+    let badgeSize = badge.fittingSize
+    badge.frame = NSRect(x: size.width - badgeSize.width + 6, y: -7, width: badgeSize.width, height: badgeSize.height)
+    addSubview(badge)
+  }
+
+  required init?(coder: NSCoder) { nil }
+  override var isFlipped: Bool { true }
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// The stack's count: white or black (whichever reads) on the profile's colour, a 20 pt capsule.
+final class DragCountBadge: NSView {
+  private let label = NSTextField(labelWithString: "")
+  var text: String {
+    get { label.stringValue }
+    set { label.stringValue = newValue; needsLayout = true }
+  }
+
+  override init(frame: NSRect) {
+    super.init(frame: frame)
+    wantsLayer = true
+    label.font = .systemFont(ofSize: 12, weight: .semibold)
+    label.alignment = .center
+    addSubview(label)
+  }
+
+  required init?(coder: NSCoder) { nil }
+  override var wantsUpdateLayer: Bool { true }
+  override var fittingSize: NSSize {
+    NSSize(width: max(20, ceil(label.intrinsicContentSize.width) + 12), height: 20)
+  }
+
+  override func updateLayer() {
+    layer?.backgroundColor = ProfileColor.accent.cgColor
+    layer?.cornerRadius = bounds.height / 2
+    layer?.shadowOpacity = 0.25
+    layer?.shadowRadius = 1.5
+    layer?.shadowOffset = CGSize(width: 0, height: -1)
+    label.textColor = ProfileColor.foreground(on: ProfileColor.accent)
+  }
+
+  override func layout() {
+    super.layout()
+    let height = ceil(label.intrinsicContentSize.height)
+    label.frame = NSRect(x: 0, y: (bounds.height - height) / 2, width: bounds.width, height: height)
   }
 }
 
@@ -73,10 +154,19 @@ extension SidebarView {
       row.show(drag.entry, icon: icon, selected: drag.entry === active)
       ghost = row
     }
+    if selection.count > 1, selection.contains(where: { $0 === drag.entry }), !drag.entry.isFolder {
+      drag.followers = selection.filter { $0 !== drag.entry && !$0.isFolder }
+    }
     ghost.frame = frame
     ghost.setLifted(true)
-    addSubview(ghost)
-    drag.ghost = ghost
+    let lifted: NSView = drag.followers.isEmpty ? ghost : DragStack(top: ghost, behind: drag.followers.prefix(2).map { entry in
+      let card = SidebarRowView()
+      card.show(entry, icon: delegate?.sidebarIcon(for: entry), selected: false)
+      card.setLifted(true)
+      return card
+    }, count: 1 + drag.followers.count, frame: frame, isTile: drag.view is FavoriteTileView)
+    addSubview(lifted)
+    drag.ghost = lifted
     drag.view.alphaValue = 0
     let link = displayLink(target: self, selector: #selector(autoscrollStep(_:)))
     link.add(to: .main, forMode: .common)
@@ -145,7 +235,7 @@ extension SidebarView {
     // Measured from the list's first row (the Space's name sits above it).
     let centre = convert(point, to: content).y - listTop - drag.grab.y + (drag.ghost?.frame.height ?? height) / 2
     let top = centre - height / 2
-    let rest = visibleTree(pinned, without: drag.entry)
+    let rest = visibleTree(pinned, without: drag.entry, hiding: drag.followerIDs)
     let pinnedCount = rest.count
     let restCount = pinned.count - (pinned.filter { $0 === drag.entry }.count
       + pinned.filter { drag.entry.isFolder && isInside($0, drag.entry) }.count)
@@ -158,7 +248,7 @@ extension SidebarView {
     case .folder: (pinning, gapOpen) = (true, false)
     default: (pinning, gapOpen) = (false, false)
     }
-    let slots = pinnedCount + (gapOpen ? 1 : 0)
+    let slots = pinnedCount + (gapOpen ? drag.gapRows : 0)
     let lineY = CGFloat(slots) * height + 12
     let newTabY = slots > 0 ? lineY + 30 - height / 2 : 0
     func index(_ value: CGFloat, _ count: Int) -> Int { min(max(Int((value / height).rounded()), 0), count) }
@@ -203,7 +293,7 @@ extension SidebarView {
   /// top-level rows.
   private func todayTarget(for drag: SidebarDrag, at centre: CGFloat) -> SidebarDropTarget {
     let height = Self.rowHeight
-    let rest = visibleTree(today, without: drag.entry)
+    let rest = visibleTree(today, without: drag.entry, hiding: drag.followerIDs)
     let dragged = today.contains { $0 === drag.entry } ? (drag.entry.isFolder ? today.filter { $0 === drag.entry || $0.parentID == drag.entry.id }.count : 1) : 0
     let restCount = today.count - dragged
     let over = Int(floor(centre / height))
@@ -264,6 +354,8 @@ extension SidebarView {
       frames[entry.id] = convert(frame ?? view.frame, from: parent)
     }
     frames[drag.entry.id] = drag.ghost?.frame
+    // The followers come out of the stack, not from the rows they left.
+    for follower in drag.followers { frames[follower.id] = drag.ghost?.frame }
     drag.ghost?.removeFromSuperview()
     drag.view.alphaValue = 1
     landing = frames
@@ -418,6 +510,19 @@ extension SidebarView {
   func pressSound(of id: UUID) -> Bool {
     guard let row = shownViews.first(where: { $0.1.id == id })?.0 as? SidebarRowView else { return false }
     return row.pressSound()
+  }
+
+  /// For the state log: a lifted drag, its followers and whether any of their rows still shows, the stack's cards and count.
+  var debugDrag: [String: Any]? {
+    guard let drag, drag.lifted, drag.entry !== dropPlaceholder else { return nil }
+    let ids = Set(drag.followers.map(\.id))
+    let stack = drag.ghost as? DragStack
+    return [
+      "held": drag.entry.id.uuidString, "followers": drag.followers.map(\.id.uuidString),
+      "followersShown": shownViews.filter { ids.contains($0.1.id) && !$0.0.isHidden }.map(\.1.id.uuidString),
+      "cards": stack?.cards ?? 0, "count": stack?.count ?? 1, "gapRows": drag.gapRows,
+      "ghost": drag.ghost.map { NSStringFromRect($0.frame) } ?? "",
+    ]
   }
 
   func pressClose(of id: UUID) -> String? {

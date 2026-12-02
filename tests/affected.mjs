@@ -17,7 +17,7 @@ const commandBar = ["address-new-tab", "address-cancel", "bar-lists-tabs", "bar-
   "bar-ranking", "bar-sites", "bar-preconnect", "bar-arrow-fill", "tab-to-search", "bar-fills-rows", "bar-key-work", "settings-bar",
   "search-engine", "search-suggestions-off", "site-search", "bookmarks", "bar-address-return"];
 const drag = ["sidebar-drops", "drag-click-selects", "drag-reorder", "drag-to-pin", "drag-to-favorite", "drag-pin-hint-gone",
-  "drag-out-cancels", "drag-favorite-to-today"];
+  "drag-out-cancels", "drag-favorite-to-today", "multi-drag-stack"];
 // Folders in Pinned and Today (Today's are Chrome tab groups), their icon and Change Icon.
 const folders = ["folders", "folders-relaunch", "multi-select", "folder-create", "folder-toggle", "folder-rename", "folder-animation",
   "folder-drag-in", "folder-drag-folder", "folder-out-and-delete"];
@@ -290,7 +290,7 @@ export const areas = {
   // Tabs', favorites' and folders' context menus (Arc's), and the test hooks that read and press them.
   "Host/BrowserWindowController+SidebarRows.swift#Folder icon": folders,
   "Host/BrowserWindowController.swift#Folder icon state": folders,
-  "Host/BrowserWindowController+SidebarRows.swift#Selection": [...folders, ...drag, "copy-url", "row-menus"],
+  "Host/BrowserWindowController+SidebarRows.swift#Selection": [...folders, ...drag, "copy-url", "row-menus", "multi-drag-stack"],
   "Host/SidebarView+RowMenus.swift#Row menus": sidebarRowMenus,
   "Host/SidebarView.swift#Row menus state": sidebarRowMenus,
   "Host/SidebarView+RowMenus.swift#Selection": sidebarSelection,
