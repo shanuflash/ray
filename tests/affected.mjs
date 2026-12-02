@@ -125,6 +125,8 @@ export const areas = {
   "Host/FolderIconPicker.swift": [...folders, "panels"],
   "Host/EngineCalls.swift": "all",
   "Host/TestEnvironment.swift": "all",
+  // Test builds only: main-thread stalls in the state log.
+  "Host/HangWatch.swift": ["long-session"],
   // Reading Sidebar.json and Settings.json at launch: a damaged file kept aside, the last good one loaded.
   "Host/SavedFile.swift": ["saved-files", "restore", "spaces-migrate"],
   // Colours only: the checks that read a colour or draw with it.

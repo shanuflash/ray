@@ -21,6 +21,7 @@ final class AppController: NSObject, RayCoreEngineDelegate, NSApplicationDelegat
 
   func engineDidStart() {
     guard let engine = RayCoreEngine.shared else { return }
+    HangWatch.start()
     NSLog("[ray] engine started (Chromium %@)", engine.chromiumVersion)
     if let major = engine.chromiumVersion.split(separator: ".").first {
       SearchSuggestions.userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "

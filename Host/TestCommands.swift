@@ -579,10 +579,13 @@ enum TestCommands {
     let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
     guard let command = parts.first else { return }
     let argument = parts.count > 1 ? parts[1] : ""
+    HangWatch.lastCommand = String(line.prefix(80))
     let window = AppController.shared.current?.window
     let editor = window?.firstResponder as? NSTextView
     var result = "ok"
     switch command {
+    case "hangs" where argument == "reset":
+      HangWatch.reset()
     case "menu":
       // History's Reopen Closed Tab and Recently Closed answer from their own target.
       let action = Selector(argument + ":")

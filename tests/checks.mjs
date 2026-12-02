@@ -9875,6 +9875,54 @@ const checks = {
       rmSync(it.dir, { recursive: true, force: true });
     }
   },
+  async "long-session"() {
+    // An hour of use in a minute: tabs opened, cycled and closed, the command bar, panels, the library, a peek and
+    // the sidebar, over and over. Nothing stays stuck open, tabs don't pile up, and the main thread never stalls
+    // past 100 ms after the warm-up (HangWatch).
+    const it = ownInstance("long-session", {});
+    try {
+      let s = await it.until("up", (x) => x?.tabs?.length === 1 && x.tabs[0].url.endsWith("/b"), 25000);
+      const baseTabs = s.tabs.length;
+      const cycle = async (round) => {
+        for (let i = 0; i < 6; i++) {
+          await it.ok("menu newTab");
+          await it.ok(`type ${origin}/c?n=soak${round}-${i}`);
+          await it.ok("enter");
+        }
+        await it.until("six tabs", (x) => x.tabs.length === baseTabs + 6 && x.commandBar === null);
+        for (let i = 0; i < 8; i++) await it.ok("menu nextTab");
+        await it.ok("menu newTab");
+        await it.ok("type soak");
+        await it.ok("escape");
+        await it.cmd("escape");
+        await it.ok("library toggle");
+        await it.ok("library toggle");
+        await it.ok("menu toggleSiteControls");
+        await it.ok("menu toggleSiteControls");
+        await it.ok("peek on");
+        await it.ok("peek off");
+        await it.ok("menu toggleSidebar");
+        await it.ok("menu toggleSidebar");
+        const soak = (await it.now()).sidebar.today.filter((e) => e.url.includes(`n=soak${round}-`));
+        for (const e of soak) {
+          await it.ok(`row ${e.id}`);
+          await it.ok("menu closeTab");
+        }
+      };
+      await cycle(0);
+      await sleep(1500);
+      await it.ok("hangs reset");
+      for (let round = 1; round <= 5; round++) await cycle(round);
+      s = await it.until("all settled", (x) => x.tabs.length === baseTabs && x.commandBar === null && x.panels.open === null
+        && x.sidebar.drag === null && x.sidebar.peeking === false && x.sidebar.hidden === false, 15000);
+      assert(s.sidebar.today.filter((e) => e.url.includes("n=soak")).length === 0, `soak tabs left: ${JSON.stringify(s.sidebar.today.map((e) => [e.url, e.live]))} tabs ${JSON.stringify(s.tabs.map((t) => t.url))}`);
+      assert(s.hangs.count === 0, `main thread stalled: ${JSON.stringify(s.hangs)}`);
+      await it.stop();
+    } finally {
+      if (it.proc.exitCode === null && it.proc.signalCode === null) await it.crash();
+      rmSync(it.dir, { recursive: true, force: true });
+    }
+  },
   async "saved-files"() {
     // Sidebar.json and Settings.json never lose what they hold: a damaged row costs only itself, a file that won't
     // read is kept aside and the last one that read loads, and a crash keeps what was saved before it.

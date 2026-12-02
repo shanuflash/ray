@@ -1615,6 +1615,13 @@ Tests: state log `updater`; check `updater-config`.
   `screencapture -l` of the state log's `windowNumber`.
 - The state log (`[ray-state]`, with `RAY_LOG_STATE`) has the keys named under each feature.
 - `Host/TestEnvironment.swift` and the `RAY_*` overrides exist only in the test app (`-D RAY_TEST_HOOKS`).
+- `Host/HangWatch.swift` (test app only): a run-loop observer that times each stretch the main thread is busy between
+  waits; over 100 ms counts as a hang. State log `hangs` (`count`, `longestMs`, `recent` with the test command that
+  ran last); `hangs reset` clears it. The `long-session` check cycles tabs, ⌃Tab, the command bar, the library, site
+  controls, a peek and the sidebar on its own instance and fails on any hang or anything left open.
+- `ownInstance(name, env, { dir, files })` in `checks.mjs` starts an instance of its own, optionally on an existing
+  data dir or with files written into it first; `crash()` kills it without a quit, `stop({ keep: true })` keeps its
+  data dir for a relaunch.
 - Performance tooling is `tests/perf.mjs`, `tests/perf-rusage.py` and `docs/PERFORMANCE.md`.
 
 ## Reference clones and upstream watch

@@ -402,6 +402,7 @@ extension BrowserWindowController {
       "openLittleRayInRay": MainMenu.keyEquivalent(of: #selector(AppController.openLittleRayInRay(_:))) ?? NSNull(),
     ] as [String: Any]
     state["shortcuts"] = MenuShortcuts.debug
+    state["hangs"] = HangWatch.debug
     state["welcomeAgainItem"] = MainMenu.alternateInfo(of: #selector(AppController.showWelcomeAgain(_:))) ?? NSNull()
     state["pageFullscreen"] = pageFullscreenDebug
     state["dragPeek"] = dragPeekState
