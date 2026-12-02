@@ -65,6 +65,11 @@ final class FindBarView: NSView, NSTextFieldDelegate {
 
   var text: String { field.stringValue }
 
+  /// Puts text in an empty field (the window's last search) without searching.
+  func prefill(_ text: String) {
+    if field.stringValue.isEmpty { field.stringValue = text }
+  }
+
   func focus() {
     window?.makeFirstResponder(field)
     field.currentEditor()?.selectAll(nil)

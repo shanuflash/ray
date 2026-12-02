@@ -128,7 +128,7 @@ extension BrowserWindowController {
     let edit = sidebarUndo.nextUndo
     if let closed = closedTabs.items.last, reopeningClosedTabs || closed.batch != nil,
        closed.closedAt > edit?.at ?? -.infinity {
-      return .reopen(closed.batch == nil ? "Close Tab" : "Clear Today")
+      return .reopen(closed.batch.map { selectionCloseBatches.contains($0) ? "Close Tabs" : "Clear Today" } ?? "Close Tab")
     }
     return edit.map { .edit($0.name) }
   }
@@ -176,6 +176,8 @@ extension BrowserWindowController {
       EngineCalls.call("ac_tab_restore_tag", profile: coreProfile(for: entry), args: ["tab": Int(tab.tabId), "key": tag]) { _ in }
       key = tag
     }
+    // Its history now goes with ⇧⌘T: a pinned row that stays mustn't wake up on it after a relaunch.
+    forgetSavedHistory(of: entry)
     userClosing[entry.id] = (key, tab.favicon, batch)
     tab.close()
   }
@@ -244,6 +246,10 @@ extension BrowserWindowController {
       let space = closed.spaceID.flatMap(state.space(id:)) ?? state.current
       switch closed.kind {
       case .today:
+        // Back into its folder while that folder is still there.
+        if let parent = closed.parentID, space.today.contains(where: { $0.id == parent && $0.isFolder }) {
+          entry.parentID = parent
+        }
         space.today.insert(entry, at: min(closed.index, space.today.count))
       case .favorite:
         entry.pinnedURL = closed.pinnedURL ?? closed.url
@@ -278,6 +284,54 @@ extension BrowserWindowController {
       self.logState("reopen")
     }
     return true
+  }
+
+  // MARK: Saved history
+
+  /// Every tab of a normal window keeps its back/forward list on disk under its sidebar row's id: the engine saves it a
+  /// moment after each navigation and at quit (`<profile>/Ray Tab History`, Ardia's), so a relaunch, an update or a
+  /// crash brings it back (`savedHistory`). A private window keeps nothing.
+  func keepHistory(of entry: SidebarEntry, tab: RayCoreTab) {
+    guard !isPrivate, !entry.isFolder else { return }
+    EngineCalls.call(
+      "ac_tab_restore_tag", profile: coreProfile(for: entry), args: ["tab": Int(tab.tabId), "key": entry.id.uuidString]
+    ) { _ in }
+  }
+
+  /// The engine's saved navigation state for a sleeping row, when it was saved on the page the row will load and since
+  /// history was last cleared (the engine's generation marker).
+  func savedHistory(of entry: SidebarEntry) -> String? {
+    guard !isPrivate, !entry.isFolder, !entry.url.isEmpty, let file = savedHistoryFile(of: entry),
+          let attributes = try? FileManager.default.attributesOfItem(atPath: file.path),
+          let size = attributes[.size] as? Int, size > 0, size <= 32 << 20,
+          let data = try? Data(contentsOf: file),
+          let saved = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          saved["version"] as? Int == 1, let state = saved["state"] as? String, !state.isEmpty else { return nil }
+    let page = Self.withoutFragment(entry.url)
+    guard [saved["url"], saved["virtualUrl"]].contains(where: { ($0 as? String).map(Self.withoutFragment) == page }) else {
+      return nil
+    }
+    let profilePath = coreProfile(for: entry).path
+    let marker = (try? String(contentsOfFile: profilePath + "/Ray Tab History Cleared", encoding: .utf8)) ?? ""
+    guard saved["generation"] as? String == marker.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
+    return state
+  }
+
+  func forgetSavedHistory(of entry: SidebarEntry) {
+    guard let file = savedHistoryFile(of: entry) else { return }
+    try? FileManager.default.removeItem(at: file)
+  }
+
+  private func savedHistoryFile(of entry: SidebarEntry) -> URL? {
+    let profilePath = coreProfile(for: entry).path
+    guard !profilePath.isEmpty else { return nil }
+    // The engine names each file by its key's bytes in uppercase hex.
+    let name = entry.id.uuidString.utf8.map { String(format: "%02X", $0) }.joined()
+    return URL(fileURLWithPath: profilePath).appendingPathComponent("Ray Tab History").appendingPathComponent(name)
+  }
+
+  private static func withoutFragment(_ url: String) -> String {
+    url.firstIndex(of: "#").map { String(url[..<$0]) } ?? url
   }
 
   // MARK: Back and forward

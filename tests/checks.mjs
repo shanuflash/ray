@@ -2606,6 +2606,117 @@ const checks = {
       rmSync(dir, { recursive: true, force: true });
     }
   },
+  async "restore-tab-history"() {
+    // After a relaunch (Arc's, Chrome's session restore): a tab comes back with its back/forward list (the engine's saved
+    // history per sidebar row), a sleeping tab is a Switch to Tab row in the command bar that wakes it (never a second
+    // copy in Today), and ⌘W on the only awake tab shows a sleeping Today tab, not a blank page. Own instances on one
+    // data dir.
+    const dir = mkdtempSync(join(tmpdir(), "ray-restore-history-"));
+    let it;
+    try {
+      it = ownInstance("restore-tab-history", { RAY_DATA_DIR: dir, RAY_START_URL: `${origin}/a?first` });
+      let s = await it.until("started", (x) => x?.tabs?.some((t) => t.url.endsWith("/a?first")));
+      for (const page of ["/b?second", "/c?third"]) {
+        await it.ok("menu focusAddress");
+        await it.until("bar", (x) => x.commandBar);
+        await it.ok(`type ${origin}${page}`);
+        await it.ok("enter");
+        await it.until(page, (x) => x.tabs.some((t) => t.url.endsWith(page)));
+      }
+      // Two more Today tabs: one to wake from the bar, one for ⌘W to fall back on.
+      for (const page of ["/b?spare", "/a?other"]) {
+        await it.ok("menu newTab");
+        await it.until("bar", (x) => x.commandBar);
+        await it.ok(`type ${origin}${page}`);
+        await it.ok("enter");
+        s = await it.until(page, (x) => x.tabs.some((t) => t.url.endsWith(page)));
+      }
+      const third = s.sidebar.today.find((e) => e.url?.endsWith("/c?third"));
+      assert(third, `no row for /c?third: ${JSON.stringify(s.sidebar.today)}`);
+      await it.ok(`row ${third.id}`);
+      await it.until("back on /c?third", (x) => x.activeEntry === third.id);
+      // The engine saves 2.5 s after a navigation (and at quit).
+      await sleep(3000);
+      await it.stop().catch(() => {});
+      it = ownInstance("restore-tab-history-2", { RAY_DATA_DIR: dir, RAY_START_URL: `${origin}/a?first` });
+      s = await it.until("relaunched on /c?third", (x) => x?.tabs?.some((t) => t.url.endsWith("/c?third")));
+      s = await it.until("its history came back", (x) => x.tabs.find((t) => t.url.endsWith("/c?third"))?.canGoBack, 8000);
+      // The other tab sleeps: the bar finds it as a tab, and Return wakes that row.
+      const other = s.sidebar.today.find((e) => e.url?.endsWith("/a?other"));
+      assert(other && !other.live, `the other tab should sleep: ${JSON.stringify(other)}`);
+      const rows = s.sidebar.today.length;
+      await it.ok("menu newTab");
+      await it.until("bar", (x) => x.commandBar);
+      await it.ok("type a?other");
+      s = await it.until("sleeping tab row", (x) => x.commandBar?.rows?.[0]?.kind === "tab");
+      assert(s.commandBar.rows[0].entry === other.id, `top row ${JSON.stringify(s.commandBar.rows[0])}`);
+      await it.ok("enter");
+      s = await it.until("woke the row", (x) => x.activeEntry === other.id && x.tabs.some((t) => t.url.endsWith("/a?other")));
+      assert(s.sidebar.today.length === rows, `a copy was made: ${rows} rows, now ${s.sidebar.today.length}`);
+      // ⌘W on both awake tabs: the last one shows the sleeping /b?spare, never a blank page.
+      const spare = s.sidebar.today.find((e) => e.url?.endsWith("/b?spare"));
+      assert(spare && !spare.live, `/b?spare should sleep: ${JSON.stringify(spare)}`);
+      await it.ok("key w cmd keywin");
+      await it.until("back on /c?third", (x) => x.activeEntry === third.id && !x.sidebar.today.some((e) => e.id === other.id));
+      await it.ok("key w cmd keywin");
+      await it.until("the sleeping tab shows",
+        (x) => x.activeEntry === spare.id && x.tabs.some((t) => t.visible && t.url.endsWith("/b?spare")), 8000);
+    } finally {
+      if (it && it.proc.exitCode === null && it.proc.signalCode === null) it.proc.kill("SIGKILL");
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+  async "arc-daily-edges"() {
+    // ⇧⌘C drops trackers (Arc's), ⌘G with the find bar closed searches the last text again (Chrome's), a click on the
+    // active tab closes the command bar, New Folder with the sidebar hidden brings it out for the name, and a closed
+    // selection comes back with one ⇧⌘T.
+    await send("Target.createTarget", { url: `${origin}/a?id=7&utm_source=x&fbclid=y#top` });
+    await until("tracker page", () => state().active === tabFor("utm_source")?.id);
+    await command("key c cmd shift");
+    await until("copied without trackers", async () => { await command("state"); return state().pasteboard === `${origin}/a?id=7#top`; });
+
+    await send("Target.createTarget", { url: `${origin}/find` });
+    await until("find page", () => tabFor("/find") && state().active === tabFor("/find").id);
+    const { sessionId } = await session("/find");
+    await until("loaded", async () => (await evaluate(sessionId, `document.readyState`)) === "complete");
+    await command("key f cmd");
+    await until("bar open", () => state().find);
+    await command("type banana");
+    await until("three matches", () => state().find?.count === 3, 5000);
+    await command("escape");
+    await until("closed", () => state().find === null);
+    await command("key g cmd");
+    await until("⌘G found the last search again", () => state().find?.text === "banana" && state().find.count === 3, 5000);
+    await command("escape");
+    await until("closed again", () => state().find === null);
+
+    await command("menu focusAddress");
+    await until("bar", async () => { await command("state"); return state().commandBar; });
+    await command(`row ${state().activeEntry}`);
+    await until("a click on the active tab closed the bar", async () => { await command("state"); return !state().commandBar; });
+
+    await command("menu toggleSidebar");
+    await until("hidden", async () => { await command("state"); return state().sidebar.hidden; });
+    await command("menu newFolder");
+    const s = await until("peeking to name it", async () => { await command("state"); const x = state(); return x.sidebar.peeking && x.sidebarFrames.renaming ? x : null; });
+    await command(`rename ${s.sidebarFrames.renaming} Edges`);
+    await command(`rowaction deletefolder ${s.sidebarFrames.renaming}`);
+    await command("menu toggleSidebar");
+    await until("shown", async () => { await command("state"); return !state().sidebar.hidden; });
+
+    const tabs = await usedTabs();
+    await command(`rowclick ${tabs[1].id} cmd`);
+    await command(`rowclick ${tabs[2].id} cmd`);
+    await until("selection", async () => { await command("state"); return state().sidebar.selection.length >= 2; });
+    const chosen = state().sidebar.selection;
+    await command("key w cmd keywin");
+    await until("closed together", async () => { await command("state"); return !state().sidebar.today.some((e) => chosen.includes(e.id)); });
+    await command("menu reopenClosedTab");
+    await until("all back with one ⇧⌘T", async () => {
+      await command("state");
+      return chosen.every((id) => state().sidebar.today.some((e) => e.url && tabs.find((t) => t.id === id)?.url === e.url));
+    });
+  },
   async "folders-relaunch"() {
     // A Today folder (name, colour, icon, its tabs) comes back after a relaunch, and is a Chrome group again once one
     // of its tabs is open. Its own instance, relaunched on the same data dir.

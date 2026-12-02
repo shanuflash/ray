@@ -365,7 +365,10 @@ extension BrowserWindowController {
             var logged: [String: Any] = ["kind": row.kindName, "title": row.title, "detail": row.detail]
             if row.suggested { logged["suggested"] = true }
             if let space = row.space { logged["space"] = space }
-            if case .tab(let tab) = row.kind { logged["tab"] = Int(tab.tabId) }
+            if case .tab(let tab) = row.kind {
+              logged["tab"] = tab.tab.map { Int($0.tabId) } ?? -1
+              logged["entry"] = tab.id.uuidString
+            }
             if case .search(let url) = row.kind { logged["url"] = url }
             if case .history(let url) = row.kind { logged["url"] = url }
             if case .bookmark(let url) = row.kind { logged["url"] = url }

@@ -286,6 +286,8 @@ extension BrowserWindowController {
     let folder = SidebarEntry.folder("New Folder", in: nil)
     sidebarUndo.edit("New Folder", state: state) { state.pinned.append(folder) }
     changed("sidebar")
+    // From the menu or the bar with the sidebar hidden: the name is typed into a row you can see.
+    if state.sidebarHidden, !peeking { beginPeek() }
     sidebar.beginRename(folder)
   }
 
@@ -557,7 +559,18 @@ extension BrowserWindowController {
       // The tab shown after is one that isn't closing with them.
       closingTogether = Set(tabs.map(\.id))
       defer { closingTogether = [] }
-      for tab in tabs.reversed() { perform(.close, on: tab) }
+      // One batch: ⇧⌘T or ⌘Z brings the whole selection back at once, as a Clear Today.
+      let batch = UUID()
+      selectionCloseBatches.insert(batch)
+      for tab in tabs.reversed() {
+        if tab.isLive {
+          closeByUser(tab, batch: batch)
+        } else if tab.kind == .today {
+          rememberClosed(tab, key: nil, favicon: nil, batch: batch)
+          state.remove(tab)
+        }
+      }
+      changed("remove")
     case .copyLinks:
       copyLinks(tabs)
     default:

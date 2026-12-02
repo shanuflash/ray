@@ -79,6 +79,20 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
 
   var tabs: [RayCoreTab] { state.allEntries.compactMap { $0.isLive ? $0.tab : nil } }
 
+  /// Every sidebar tab for the command bar's Switch to Tab rows, the sleeping ones too (most are after a relaunch): a
+  /// sleeping tab's page is the address it will load.
+  var barTabs: [BarTab] {
+    state.allEntries.compactMap { entry in
+      guard !entry.isFolder else { return nil }
+      if entry.isLive, let tab = entry.tab {
+        return BarTab(id: entry.id, tab: tab, url: tab.url, title: tab.title, favicon: tab.favicon)
+      }
+      guard !entry.url.isEmpty else { return nil }
+      return BarTab(id: entry.id, tab: nil, url: entry.url, title: entry.title,
+                    favicon: favicons.image(for: entry.url) ?? entry.pinnedURL.flatMap(favicons.image(for:)))
+    }
+  }
+
   /// The normal profile: this window's own, or the one a private window is the off-the-record side of.
   let mainProfile: RayCoreProfile
   var isPrivate: Bool { profile.offTheRecord }
@@ -87,6 +101,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   /// Tabs the user is closing (⌘W, the row's close button, Clear), by entry: remembered once the engine has removed
   /// them, with the key their history went to the engine's tab restore service under.
   var userClosing: [UUID: (key: String?, favicon: NSImage?, batch: UUID?)] = [:]
+  /// Batches of closed tabs that were a selection closed together (the rest are Clear Today's): ⌘Z names the step.
+  var selectionCloseBatches = Set<UUID>()
 
   init(profile: RayCoreProfile, mainProfile: RayCoreProfile, store: SidebarStore) {
     self.profile = profile
@@ -468,6 +484,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
   // MARK: Find in page state
   var findBar: FindBarView?
   weak var findTab: RayCoreTab?
+  /// The last text searched in this window: ⌘F starts from it (selected) and ⌘G with the bar closed searches it again.
+  var lastFindText = ""
 
   // MARK: Site controls state
   var siteControls: SiteControlsView?
@@ -570,7 +588,10 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     guard !entry.isLive else { return }
     if entry.kind != .today { closedTabs.forget(entry: entry.id) }
     loadingEntry = entry
-    let tab = coreWindow.openTab(entry.url, profile: coreProfile(for: entry), foreground: foreground)
+    let profile = coreProfile(for: entry)
+    // A tab asleep since the last launch comes back with its back/forward list when the engine kept one for this page.
+    let restored = savedHistory(of: entry).flatMap { coreWindow.restoreTab($0, profile: profile, foreground: foreground) }
+    let tab = restored ?? coreWindow.openTab(entry.url, profile: profile, foreground: foreground)
     loadingEntry = nil
     if entry.tab !== tab { bind(entry, tab) }
   }
@@ -579,6 +600,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     entry.tab = tab
     tab.delegate = self
     pages.attach(tab)
+    keepHistory(of: entry, tab: tab)
   }
 
   /// `fromEngine`: the engine already made it its active tab (its `didActivate`): it isn't told again. Two tabs opened
@@ -609,8 +631,8 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if switched, findTab != nil, findTab !== tab { closeFind() }
     if switched { panels.tabSwitched() }
     if switched, let full = pageFullscreenTab, full !== tab { full.exitFullscreen() }
-    // A click on another tab while the bar is open (the sidebar takes clicks through it) closes it.
-    if switched, commandBar != nil { closeCommandBar(focus: false) }
+    // A click on a tab while the bar is open (the sidebar takes clicks through it) closes it, the active one's too.
+    if switched || !fromEngine, commandBar != nil { closeCommandBar(focus: false) }
     if switched { iconPicker?.close() }
     // An extension's popup belongs to the tab it opened over.
     if switched { extensions.closePopup() }
@@ -649,8 +671,12 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     let list = state.shownEntries.contains(where: { $0 === entry }) ? state.shownEntries : state.allEntries
     let index = list.firstIndex { $0 === entry } ?? 0
     let excluded = closingTogether.union([entry.id])
-    let open = list.indices.sorted { abs($0 - index) < abs($1 - index) }.map { list[$0] }
-      .filter { $0.isLive && !$0.isFolder && !excluded.contains($0.id) }
+    let candidates = list.indices.sorted { abs($0 - index) < abs($1 - index) }.map { list[$0] }
+      .filter { !$0.isFolder && !excluded.contains($0.id) }
+    // A sleeping Today tab only when none is awake (after a relaunch most are asleep): never a blank page beside a full
+    // Today. With only pinned tabs left nothing is shown, as Arc's empty card.
+    let awake = candidates.filter(\.isLive)
+    let open = awake.isEmpty ? candidates.filter { $0.kind == .today } : awake
     // `max(by:)` keeps the first of equals: the nearest.
     return open.filter { !$0.unseen }.max(by: { $0.lastActive < $1.lastActive }) ?? open.first
   }

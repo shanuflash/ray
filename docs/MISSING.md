@@ -489,8 +489,8 @@ Smaller gaps found while building the items above. Each says where the fix goes.
    - Keys Arc has that Ray doesn't: ⌘. for keyboard focus in the sidebar; Back to Pinned URL has no key (Ardia ⌘↩).
    - Command bar: no way to remove a suggestion (Arc's ⌘⌥⌫ or a row's ✕); Tab with nothing typed doesn't open the
      actions list.
-   - Sidebar: closed folders spring open under a drag (Arc stopped that); a favorite tile ignores a middle click;
-     ⇧⌘C doesn't strip trackers. (Drops and ⌥-drag landed 2026-11-23.)
+   - Sidebar: closed folders spring open under a drag (Arc stopped that); a favorite tile ignores a middle click.
+     (Drops and ⌥-drag landed 2026-11-23; ⇧⌘C strips trackers since 2026-12-02.)
    - Clear Today keeps at most 25 tabs for ⇧⌘T (`ClosedTabs.limit`); a bigger clear loses the oldest.
 75. **Helium's defaults against Chrome's** (2026-11-19, audit of the 156 engine's Helium series, read from the
     patches, not run; recheck on Helium 0.22). Third-party cookies:
@@ -555,10 +555,29 @@ Smaller gaps found while building the items above. Each says where the fix goes.
     loading it; a profile whose Spaces were all deleted stays in Settings › Spaces until deleted there.
 80. **App icon leftovers** (2026-11-25). The chosen icon shows in the Dock (running or not) and the app switcher, but Finder, Launchpad, the Applications folder and Spotlight keep the default Neon CRT: a custom Finder icon would write into the signed bundle and break its signature (Ardia, Circa and Crest keep the default there too). The icon is reapplied at every launch, so a Sparkle update keeps it. The `.icon` drafts in `Branding/alternates/` were written as files and never opened in Icon Composer by the owner: check what it draws differently (glow, glass). Themed icons don't switch by season by themselves. Hidden test instances can't see the Dock: `app-icon` checks the plug-in's files, the preference and the notice, so how the Dock draws it is checked by hand.
 
+81. **Arc daily flows, second pass: what's left** (2026-12-02, docs/ARC-BEHAVIOUR-AUDIT.md "Second pass"). Fixed the
+    same day: history over a relaunch, sleeping tabs in the command bar, ⌘W on the last awake tab, Little Ray and
+    pop-up page keys, the bar on a click of the active tab, scroll per Space, New Folder with the sidebar hidden,
+    ⇧⌘J, trackers on ⇧⌘C, a closed selection and folder tabs on ⇧⌘T, ⌘G with the find bar closed, launch on an empty
+    Space, a peek sliding away mid-rename. Left:
+   - Today still archives only at launch, and what it archives vanishes (owner 2026-12-02: leave as is).
+   - Pages keep ⌘S, ⌘D, ⌘L, ⌘1–9 and ⌃1–9 before Ray (owner 2026-12-02: as Chrome).
+   - Downloads: a download whose first report is already under way, or that fails, shows no note; the panel lists 8,
+     older ones are out of reach and there's no Clear (mock first); no drag out, row menu or Retry.
+   - A tab can't be dropped on a footer Space icon (only Move to).
+   - Import: no Skip or Cancel while it runs (a hung step or an unanswered Keychain prompt holds the first run; mock
+     first); Arc's extensions say "coming later" though `ProfileCopy` could open their Web Store pages.
+   - Find: ⌘F doesn't take the page's selection, no ⌘E.
+   - Keys Arc has: ⌃` (switcher backwards), ⇧⌘L (Library), ⇧⌘D (address bar on page), ⌃⇧⌘C (copy as quote).
+   - The scroll per Space lasts the run only. A rename editor may sit on the next row when the list shifts under it
+     (read from code, not seen).
+   - No check drives Little Ray's or a pop-up's page keys (hidden test windows are never key) or the scroll per Space
+     (needs a list longer than the window): both by hand.
 ## Done
 
 | What | When |
 |---|---|
+| Arc's daily flows, second pass: tabs come back with their back/forward history after a relaunch, update or crash (the engine's saved history per row); the command bar finds sleeping tabs and wakes them instead of opening a copy; ⌘W on the last awake tab shows a sleeping Today tab, not a blank page; Reload, Back, Forward, Zoom and Developer Tools act on a Little Ray or pop-up in front; a click on the active tab closes the bar; each Space keeps its scroll; New Folder with the sidebar hidden brings it out; Downloads on ⇧⌘J; ⇧⌘C and Markdown links drop trackers; a closed selection comes back with one ⇧⌘T and a folder's tab into its folder; ⌘G with the find bar closed finds the last search; launch on an empty Space shows nothing; a peek stays out during a rename | 2026-12-02, `fix: arc daily flows second pass` |
 | Renamed to Stingray ("Ray" was taken by two other browsers): every UI string, the app's name and folder (`Stingray.app`; 0.15.0's update zip holds `Ray.app` for Sparkle and the app renames itself on first launch), the engine's pages, the DMG, the cask (`stingray`, with `cask_renames.json` from `ray`), the repo and update feed (`shanuflash/stingray`), and the "From Below" icon as the only app icon (the Neon CRT set removed; a profile's old icon loads as Stingray) | 2026-12-01, `feat: rename to stingray` |
 | Profiles: Settings › Spaces (each Space as a picture of the window in its theme, its editor under them, then Profiles: rename, colour, Delete Profile…, which moves its Spaces to Default and deletes its data), a profile pop-up on Passwords, Autofill, Extensions and Privacy (the Space's profile until picked), Arc's profiles imported as profiles with their Spaces, favorites, history, passwords, cookies and autofill, Little Ray in the Space's profile, and the command bar showing at most one tab from other Spaces | 2026-11-25, `feat: profiles` |
 | New logo and app icons: Neon CRT (a sunset R in 16 scanlines, glowing on a dark screen) is Ray's icon; Settings › Appearance › App icon chooses another (Phosphor, Amber, Ice, Vaporwave, Paper, Mono, Clear, Classic; Vice Nights, Blocks, Beach, Christmas, Halloween, Deep Space, Sakura; Colour, one per theme colour or the one matching it), shown in the Dock while Ray runs and after it quits (a Dock tile plug-in) | 2026-11-25, `feat: neon crt icon and alternate app icons` |

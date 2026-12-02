@@ -215,3 +215,26 @@ lacks, each with its value for someone leaving Arc. Big ones first.
   this before the Arc shutdown wave.
 - **Google Endpoint Verification**, **pages blank under a same-size window**, **blank page after a Space switch**,
   **Meet presenter preview**, **upscaling in a shared tab**: each bites a specific group (Workspace users, Meet users).
+
+## Second pass: Arc's daily flows (2026-12-02)
+
+Read from the code at `5d50c31` for the flows a switcher uses in the first week (tabs, ⌘T and the bar, pinned tabs
+and favorites, folders, Spaces, auto-archive, Little Ray, peek, downloads, extensions, copy URL, find, keys, import,
+restore). Ranked by what a switcher hits first:
+
+1. A relaunch reopened every tab by URL only: no Back/Forward history. Fixed.
+2. The command bar didn't see sleeping tabs; Return opened a copy beside the sleeping pinned tab. Fixed.
+3. ⌘W on the only awake tab showed a blank page beside a full Today. Fixed.
+4. ⌘R, ⌘[ ⌘], zoom and ⌥⌘I in a Little Ray or pop-up acted on the main window's hidden tab. Fixed.
+5. Auto-archive only at launch, archived tabs vanish. Owner: leave as is.
+6. A click on the active tab left the bar open. Fixed.
+7. The sidebar jumped to the top on every Space switch. Fixed (per run).
+8. New Folder with the sidebar hidden renamed a row out of sight. Fixed.
+9. Downloads on ⌥⌘L, not ⇧⌘J. Fixed.
+10. ⇧⌘C kept trackers. Fixed.
+11. A closed selection came back one tab per ⇧⌘T; a folder's tab reopened outside it. Fixed.
+12. ⌘G with the find bar closed opened an empty bar. Fixed.
+13. Launch on an empty Space opened its first pinned tab. Fixed.
+14. A peeking sidebar slid away mid-rename. Fixed.
+
+Pages keep their keys first (owner: as Chrome). What's left is `docs/MISSING.md` Known limitations 81.

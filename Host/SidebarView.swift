@@ -156,6 +156,7 @@ final class SidebarView: NSView {
   static let scrollEdge: CGFloat = 28
 
   var isDragging: Bool { drag?.lifted == true }
+  var isRenaming: Bool { renameRows.contains { $0.0.isRenaming } }
   static var hapticTicks = 0
 
   /// How a tab's icon is drawn while its page isn't loaded (Settings › Fade icons of unloaded tabs), and whole otherwise.
@@ -296,6 +297,7 @@ final class SidebarView: NSView {
     // Another Space's lists: picture the one leaving before its rows change, unless a swipe already showed this one.
     let leaving = switching && !swipeLanded && window != nil ? currentShot() : nil
     swipeLanded = false
+    if switching { saveScroll(of: shownSpace) }
     if let space {
       shownSpace = space
       spaceHeader.show(space)
@@ -304,10 +306,7 @@ final class SidebarView: NSView {
     self.spaceIndex = spaceIndex
     spaceDock.show(spaces, current: spaceIndex)
     showLists(favorites: favorites, pinned: pinned, today: today, active: active)
-    if switching {
-      scrollView.contentView.scroll(to: .zero)
-      scrollView.reflectScrolledClipView(scrollView.contentView)
-    }
+    if switching { restoreScroll(of: space) }
     if let leaving { slide(from: leaving, forward: spaceIndex > (previousSpaceIndex ?? spaceIndex)) }
     previousSpaceIndex = spaceIndex
   }
@@ -822,6 +821,8 @@ final class SidebarView: NSView {
 
   // MARK: Spaces state
   var shownSpace: SidebarSpace?
+  /// Where each Space's list was scrolled when you left it (this run only).
+  var spaceScroll: [UUID: CGFloat] = [:]
   var spaces: [SidebarSpace] = []
   var spaceIndex = 0
   var previousSpaceIndex: Int?

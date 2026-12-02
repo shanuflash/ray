@@ -116,6 +116,7 @@ export const areas = {
   "Host/BrowserWindowController+Spaces.swift#Move to Space": [...spaceChecks, "row-menus"],
   "Host/BrowserWindowController+Testing.swift#Space tests": spaceChecks,
   "Host/SidebarView+Spaces.swift#Spaces": sidebarSpaces,
+  "Host/SidebarView+Spaces.swift#Scroll per Space": sidebarSpaces,
   "Host/SidebarView+Spaces.swift": sidebarSpaces,
   "Host/SidebarView.swift#Spaces state": sidebarSpaces,
   "Host/TabGroups.swift": [...spaceChecks, ...folders, "extensions", "clear", "reopen-closed-tab"],
@@ -221,12 +222,12 @@ export const areas = {
   // Back's and forward's history lists: the panel, the buttons' presses, going there.
   "Host/BrowserWindowController+TabHistory.swift#History list": ["back-forward-list", "panels"],
   "Host/BrowserWindowController.swift#History list state": ["back-forward-list", "panels"],
-  "Host/BrowserWindowController+Overlays.swift#Find in page": ["find-in-page", "copy-url"],
+  "Host/BrowserWindowController+Overlays.swift#Find in page": ["find-in-page", "copy-url", "arc-daily-edges"],
   "Host/BrowserWindowController.swift#Find in page state": ["find-in-page", "copy-url"],
   "Host/BrowserWindowController+Overlays.swift#Site controls": ["panels", "site-controls", "extensions", "copy-url", "find-in-page", "settings-privacy"],
   "Host/BrowserWindowController.swift#Site controls state": ["panels", "site-controls", "extensions", "copy-url", "find-in-page", "settings-privacy"],
   "Host/BrowserWindowController.swift#Entries": "all",
-  "Host/BrowserWindowController.swift#Closing": ["multi-select", "close-last-window", "reopen-closed-tab", "close-shows-last-used",
+  "Host/BrowserWindowController.swift#Closing": ["restore-tab-history", "arc-daily-edges", "multi-select", "close-last-window", "reopen-closed-tab", "close-shows-last-used",
     "settings-undo-reopens", "address-fragment", "page-commands", "bar-actions"],
   // What a row's menu items, close buttons and the `rowaction` test command do (pin, move, folders, close…).
   "Host/BrowserWindowController+SidebarRows.swift#Row actions": ["sidebar-undo", ...drag, ...folders, "row-menus", "favorites", "pin-unload-restore", "pinned-row-button",
@@ -237,6 +238,7 @@ export const areas = {
     "settings-recent-tab-cycling", "settings-shortcut-editor", "folder-rename", "row-menus"],
   // Arc's ⌃Tab switcher: the walk, its panel and the page pictures.
   "Host/BrowserWindowController+TabHistory.swift#Tab switcher": ["settings-recent-tab-cycling", ...tabSwitchCost, "tab-pictures-dropped", "close-shows-last-used"],
+  "Host/BrowserWindowController+TabHistory.swift#Saved history": ["restore-tab-history", "reopen-closed-tab"],
   "Host/BrowserWindowController+TabHistory.swift#Recently closed": ["sidebar-undo", "reopen-closed-tab", "tab-rename", "warn-before-quitting", "clear-today-keeps-current", "back-closes-link-tab"],
   // A tab's own name: Rename…, the double click, the test command's `rename` (folders too).
   "Host/BrowserWindowController+SidebarRows.swift#Tab names": ["sidebar-undo", "tab-rename", "folder-rename"],
@@ -252,7 +254,7 @@ export const areas = {
   "Host/BrowserWindowController.swift#Sidebar width state": sidebarMotion,
   "Host/SidebarResize.swift": ["sidebar-resize"],
   "Host/RaySettings.swift#Sidebar width": ["sidebar-resize"],
-  "Host/BrowserWindowController+CommandBar.swift#Command bar": [...commandBar, "copy-url", "onboarding", "tab-rename"],
+  "Host/BrowserWindowController+CommandBar.swift#Command bar": [...commandBar, "restore-tab-history", "arc-daily-edges", "copy-url", "onboarding", "tab-rename"],
   "Host/BrowserWindowController+CommandBar.swift#Preconnect": ["bar-preconnect"],
   "Host/BrowserWindowController.swift#Preconnect state": ["bar-preconnect"],
   "Host/BrowserWindowController.swift#Pages": pageSurface,

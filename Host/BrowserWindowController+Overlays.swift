@@ -122,12 +122,15 @@ extension BrowserWindowController {
       bar.animateIn()
     }
     findTab = tab
+    bar.prefill(lastFindText)
     bar.focus()
     logState("find")
   }
 
+  /// ⌘G / ⇧⌘G: the next match; with the bar closed, the bar opens with the last search and finds it (Chrome's).
   func findAgain(forward: Bool) {
-    guard let findBar, findTab === activeTab, !findBar.text.isEmpty else { return showFind() }
+    if findBar == nil || findTab !== activeTab { showFind() }
+    guard let findBar, !findBar.text.isEmpty else { return }
     forward ? findBar.findNext() : findBar.findPrevious()
   }
 
@@ -144,6 +147,7 @@ extension BrowserWindowController {
   }
 
   func findBar(_ bar: FindBarView, find text: String, forward: Bool) {
+    lastFindText = text
     findTab?.find(text, forward: forward)
   }
 
@@ -324,8 +328,11 @@ extension BrowserWindowController {
       withProfile(directory) { [weak self] _ in self?.restore(startURL: startURL, fresh: fresh) }
       return
     }
-    if !fresh, let entry = activeEntry ?? state.today.first ?? state.pinned.first(where: { !$0.isFolder }) {
+    // As a Space switch: the tab it was on, else its first Today tab, never a pinned tab it wasn't on.
+    if !fresh, let entry = activeEntry.flatMap({ $0.isFolder ? nil : $0 }) ?? state.today.first(where: { !$0.isFolder }) {
       select(entry)
+    } else if !fresh, startURL == nil, state.shownEntries.contains(where: { !$0.isFolder }) {
+      showNothing()
     } else if let startURL {
       openToday(startURL, after: nil, foreground: true)
     } else {

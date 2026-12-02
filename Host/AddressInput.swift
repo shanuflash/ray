@@ -401,3 +401,59 @@ enum ConnectionLook: Equatable {
     }
   }
 }
+
+// MARK: Copied links
+
+extension AddressInput {
+  // Tracking parameters dropped from a copied link (⇧⌘C, Copy URL as Markdown), as Arc's copy did. The list is Ardia's
+  // (`packages/core/src/cleanUrl.ts`, Apache-2.0).
+  private static let trackerParams: Set<String> = [
+    "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "gad_source", "gad_campaignid", "_ga", "_gl", "srsltid",
+    "fbclid", "igshid", "msclkid", "twclid", "ttclid", "li_fat_id", "yclid", "ysclid", "rdt_cid", "epik",
+    "mc_cid", "mc_eid", "_hsenc", "_hsmi", "__hssc", "__hstc", "__hsfp", "hsctatracking", "mkt_tok", "elqtrackid",
+    "elqtrack", "vero_id", "vero_conv", "_kx", "__s",
+    "oly_anon_id", "oly_enc_id", "_openstat", "wickedid", "rb_clickid", "s_cid", "irclickid", "cjevent", "sscid",
+    "zanpid", "ranmid", "raneaid", "ransiteid", "trk_contact", "trk_msg", "trk_module", "trk_sid",
+  ]
+  private static let trackerPrefixes = ["utm_", "pk_", "mtm_", "piwik_", "matomo_", "hsa_", "stm_"]
+  private static let siteTrackers: [(hosts: [String], params: Set<String>, prefixes: [String])] = [
+    (["youtube.com", "youtu.be", "music.youtube.com"], ["si", "pp", "feature"], []),
+    (["open.spotify.com"], ["si", "nd", "context"], []),
+    (["instagram.com"], ["igsh", "img_index"], []),
+    (["x.com", "twitter.com"], ["s", "t", "ref_src", "ref_url"], []),
+    (["threads.net", "threads.com"], ["xmt", "slof"], []),
+    (["tiktok.com"], ["is_from_webapp", "sender_device", "sender_web_id", "_r", "_t"], []),
+    (["linkedin.com"], ["trk", "trackingid", "lipi", "midtoken", "midsig", "trkemail", "eid"], []),
+    (["reddit.com"], ["share_id", "ref_source", "ref_campaign"], []),
+    (["medium.com"], ["source"], []),
+    (["facebook.com"], ["mibextid", "sfnsn", "rdid", "share_url"], []),
+    (["amazon.com", "amazon.co.uk", "amazon.de", "amazon.fr", "amazon.it", "amazon.es", "amazon.ca", "amazon.co.jp",
+      "amazon.in", "amazon.com.au"],
+     ["_encoding", "psc", "ref", "ref_", "tag", "linkcode", "linkid", "camp", "creative", "creativeasin", "content-id",
+      "crid", "sprefix", "qid", "sr", "dib", "dib_tag"], ["pd_rd_", "pf_rd_"]),
+  ]
+
+  /// `url` without its tracking parameters (http and https only); everything else, the order and encoding of what's
+  /// kept and the fragment, unchanged.
+  static func withoutTrackers(_ url: String) -> String {
+    guard let query = url.firstIndex(of: "?") else { return url }
+    let fragment = url.firstIndex(of: "#")
+    if let fragment, fragment < query { return url }
+    guard let parts = URLComponents(string: url), let scheme = parts.scheme?.lowercased(),
+          scheme == "http" || scheme == "https" else { return url }
+    let host = (parts.host ?? "").lowercased()
+    let bare = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    let sites = siteTrackers.filter { $0.hosts.contains { bare == $0 || bare.hasSuffix(".\($0)") } }
+    func tracks(_ raw: Substring) -> Bool {
+      let name = (String(raw).replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? String(raw)).lowercased()
+      if trackerParams.contains(name) || trackerPrefixes.contains(where: name.hasPrefix) { return true }
+      return sites.contains { $0.params.contains(name) || $0.prefixes.contains(where: name.hasPrefix) }
+    }
+    let base = url[..<query]
+    let queryEnd = fragment ?? url.endIndex
+    let pairs = url[url.index(after: query)..<queryEnd].split(separator: "&", omittingEmptySubsequences: false)
+    let kept = pairs.filter { !$0.isEmpty && !tracks($0.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)[0]) }
+    guard kept.count != pairs.count else { return url }
+    return base + (kept.isEmpty ? "" : "?" + kept.joined(separator: "&")) + url[queryEnd...]
+  }
+}

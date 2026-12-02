@@ -17,7 +17,8 @@ extension BrowserWindowController {
   func copyURL() {
     // With several tabs selected, all their links.
     if sidebar.selection.count > 1 { return copyLinks(sidebar.selection) }
-    guard let url = activeEntry?.currentURL, !url.isEmpty else { return }
+    guard let page = activeEntry?.currentURL, !page.isEmpty else { return }
+    let url = AddressInput.withoutTrackers(page)
     let pasteboard = Self.pasteboard
     pasteboard.clearContents()
     pasteboard.setString(url, forType: .string)
@@ -35,7 +36,7 @@ extension BrowserWindowController {
       .components(separatedBy: .newlines).joined(separator: " ")
     let escaped = title.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "[", with: "\\[")
       .replacingOccurrences(of: "]", with: "\\]")
-    let url = entry.currentURL.replacingOccurrences(of: "(", with: "%28").replacingOccurrences(of: ")", with: "%29")
+    let url = AddressInput.withoutTrackers(entry.currentURL).replacingOccurrences(of: "(", with: "%28").replacingOccurrences(of: ")", with: "%29")
     let pasteboard = Self.pasteboard
     pasteboard.clearContents()
     pasteboard.setString("[\(escaped)](\(url))", forType: .string)
@@ -53,7 +54,7 @@ extension BrowserWindowController {
   }
 
   func copyLinks(_ entries: [SidebarEntry]) {
-    let links = entries.filter { !$0.isFolder }.map(\.currentURL).filter { !$0.isEmpty }
+    let links = entries.filter { !$0.isFolder }.map(\.currentURL).filter { !$0.isEmpty }.map(AddressInput.withoutTrackers)
     guard !links.isEmpty else { return }
     let pasteboard = Self.pasteboard
     pasteboard.clearContents()
@@ -117,17 +118,17 @@ extension BrowserWindowController {
     let wantsSearches = Suggestions.wantsSearchSuggestions(for: query)
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
     Suggestions.spaceName = { [weak self] tab in
-      guard let self, let entry = self.state.entry(for: tab), let space = self.state.space(of: entry),
+      guard let self, let entry = self.state.entry(id: tab.id), let space = self.state.space(of: entry),
             space !== self.state.current else { return nil }
       return space.name
     }
     let rows = Suggestions.build(
-      query: query, tabs: tabs, active: activeTab, history: history.entries,
+      query: query, tabs: barTabs, active: activeEntry?.id, history: history.entries,
       searches: wantsSearches ? searches.current(for: trimmed) : [], bookmarks: Bookmarks.shared.barItems,
       actions: BarActions.available,
       settings: SettingsSearch.barMatches, frecency: history.frecency(of:), favicon: favicons.image(for:),
-      name: { [weak self] tab in self?.state.entry(for: tab)?.customTitle },
-      lastUsed: { [weak self] tab in self?.state.entry(for: tab)?.lastUsed ?? .distantPast })
+      name: { [weak self] tab in self?.state.entry(id: tab.id)?.customTitle },
+      lastUsed: { [weak self] tab in self?.state.entry(id: tab.id)?.lastUsed ?? .distantPast })
     bar.show(Suggestions.fewerFromOtherSpaces(rows, query: trimmed))
     let offered = SearchEngines.offer(for: query, use: history.use(ofHost:))
     bar.offer(offered)
@@ -219,7 +220,8 @@ extension BrowserWindowController {
     let url: String
     switch suggestion.kind {
     case .tab(let tab):
-      if let entry = state.entry(for: tab) { select(entry) }
+      // A sleeping tab wakes where it is: never a second copy of it in Today.
+      if let entry = state.entry(id: tab.id) { select(entry) }
       return
     case .action(let action):
       // The menu command, in this window: the bar closed first, so what it opens (Find, a panel) takes the focus.

@@ -1,8 +1,18 @@
 import AppKit
 
+/// A sidebar tab the bar can switch to: awake (`tab` set) or asleep (a pinned tab, a favorite, or a Today tab after a
+/// relaunch, not loaded yet). `id` is its sidebar row's.
+struct BarTab {
+  let id: UUID
+  let tab: RayCoreTab?
+  let url: String
+  let title: String
+  let favicon: NSImage?
+}
+
 struct Suggestion {
   enum Kind {
-    case tab(RayCoreTab)
+    case tab(BarTab)
     case url(String)
     case search(String)
     case history(String)
@@ -24,7 +34,7 @@ struct Suggestion {
 
   var key: String {
     switch kind {
-    case .tab(let tab): return "tab:\(tab.tabId)"
+    case .tab(let tab): return "tab:\(tab.id)"
     case .url(let url), .search(let url), .history(let url), .bookmark(let url): return "\(kindName):\(url)"
     case .action(let action): return "action:\(action.id)"
     case .setting(let target): return "setting:\(target.id)"
@@ -358,7 +368,7 @@ enum Suggestions {
   /// one of the few shown: a letter matches most of history, and a row costs an address to shorten and an icon.
   private struct Page {
     enum Source {
-      case tab(RayCoreTab, name: String?)
+      case tab(BarTab, name: String?)
       case history(HistoryItem)
       case bookmark(BookmarkItem)
     }
@@ -441,11 +451,11 @@ enum Suggestions {
   /// The rows for `raw`. `active` is this window's own tab: it's never offered (switching to it does nothing, and its
   /// page is the one you're on), though another tab on the same address is.
   static func build(
-    query raw: String, tabs: [RayCoreTab], active: RayCoreTab?, history: [HistoryItem], searches: [String],
+    query raw: String, tabs: [BarTab], active: UUID?, history: [HistoryItem], searches: [String],
     bookmarks: [BookmarkItem] = [], actions: () -> [BarAction] = { [] },
     settings: (String) -> [(target: SettingsTarget, exact: Bool)] = { _ in [] }, frecency: (String) -> Double = { _ in 0 },
-    favicon: (String) -> NSImage? = { _ in nil }, name: (RayCoreTab) -> String? = { _ in nil },
-    lastUsed: (RayCoreTab) -> Date = { _ in .distantPast }
+    favicon: (String) -> NSImage? = { _ in nil }, name: (BarTab) -> String? = { _ in nil },
+    lastUsed: (BarTab) -> Date = { _ in .distantPast }
   ) -> [Suggestion] {
     let started = DispatchTime.now().uptimeNanoseconds
     work.builds += 1
@@ -458,7 +468,7 @@ enum Suggestions {
       work.maxMs = max(work.maxMs, work.ms)
     }
     let query = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-    let others = tabs.filter { $0 !== active }
+    let others = tabs.filter { $0.id != active }
     let openURLs = Set(tabs.map(\.url))
     if query.isEmpty {
       // The tabs you were on last first, so ⌘T and Return goes back to the tab before; ties keep the sidebar's order.
@@ -775,13 +785,13 @@ enum Suggestions {
       detail: title.isEmpty ? "" : shortAddress(url), icon: icon)
   }
 
-  private static func tabSuggestion(_ tab: RayCoreTab, name: String?) -> Suggestion {
+  private static func tabSuggestion(_ tab: BarTab, name: String?) -> Suggestion {
     var row = pageSuggestion(kind: .tab(tab), url: tab.url, title: name ?? tab.title, icon: tab.favicon ?? globe)
     row.space = spaceName(tab)
     return row
   }
 
-  static var spaceName: (RayCoreTab) -> String? = { _ in nil }
+  static var spaceName: (BarTab) -> String? = { _ in nil }
 
   /// Other Spaces' tabs never crowd out this one's: with nothing typed, the recent tabs are this Space's only; typing, at
   /// most one other Space's tab shows, after this Space's tabs, unless it's the host the field completes inline.
@@ -817,7 +827,7 @@ enum Suggestions {
 
   private static func same(_ a: Suggestion, _ b: Suggestion) -> Bool {
     switch (a.kind, b.kind) {
-    case let (.tab(x), .tab(y)): return x === y
+    case let (.tab(x), .tab(y)): return x.id == y.id
     case let (.history(x), .history(y)), let (.bookmark(x), .bookmark(y)): return x == y
     default: return false
     }

@@ -248,11 +248,11 @@ extension BrowserWindowController {
   }
 
   func schedulePeekEnd() {
-    guard peekEndWork == nil, !forcedOpen, !sidebar.isDragging, !sidebar.hasExternalDrag, !isResizingSidebar, !libraryOpen, !panels.holdsSidebar else { return }
+    guard peekEndWork == nil, !forcedOpen, !sidebar.isDragging, !sidebar.isRenaming, !sidebar.hasExternalDrag, !isResizingSidebar, !libraryOpen, !panels.holdsSidebar else { return }
     let work = DispatchWorkItem { [weak self] in
       guard let self else { return }
       self.peekEndWork = nil
-      if self.sidebar.isDragging || self.sidebar.hasExternalDrag || self.isResizingSidebar || self.libraryOpen || self.panels.holdsSidebar { return }
+      if self.sidebar.isDragging || self.sidebar.isRenaming || self.sidebar.hasExternalDrag || self.isResizingSidebar || self.libraryOpen || self.panels.holdsSidebar { return }
       self.endPeek(animated: true)
     }
     peekEndWork = work

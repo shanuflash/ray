@@ -76,7 +76,9 @@ enum MainMenu {
       item("Zoom In", #selector(AppController.zoomIn(_:)), "=", target: target, alternate: true),
       item("Zoom Out", #selector(AppController.zoomOut(_:)), "-", target: target),
       .separator(),
-      item("Downloads", #selector(AppController.showDownloads(_:)), "l", [.command, .option], target: target),
+      item("Downloads", #selector(AppController.showDownloads(_:)), "j", [.command, .shift], target: target),
+      // ⌥⌘L, Safari's, kept for those used to it.
+      item("Downloads", #selector(AppController.showDownloads(_:)), "l", [.command, .option], target: target, alternate: true),
       item("Developer Tools", #selector(AppController.toggleDevTools(_:)), "i", [.command, .option], target: target),
       item("View Source", #selector(AppController.viewSource(_:)), "u", [.command, .option], target: target),
       .separator(),

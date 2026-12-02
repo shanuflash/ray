@@ -291,7 +291,8 @@ Tests: `sidebarundo clear`; state log `sidebarUndo` (`undo`, `redo`, `steps`) an
 one used before it (Ardia PR #416). `successor(closing:)` takes Back's opener first, else the most recently used
 awake tab. It never takes a tab closing with it (`closingTogether`). A tab opened behind and never shown
 (`SidebarEntry.unseen`, which `lastUsed` ranks last for the command bar) is taken only if nothing else is open. Ties
-go to the nearest tab. `closeByUser` selects the successor before `tab.close()`, because Chrome activates its own
+go to the nearest tab. With no awake tab left (after a relaunch most sleep) it takes a sleeping Today tab, which loads;
+with only pinned tabs left nothing is shown (Arc's empty card). `closeByUser` selects the successor before `tab.close()`, because Chrome activates its own
 pick (opener or next in its strip) and reports it before `didRemove`. A tab its page or an extension closes keeps
 Chrome's pick.
 
@@ -299,13 +300,23 @@ Chrome's pick.
 its own closes it and shows the opener (Ardia's "Close Tab and Go Back", the Back buttons' tooltip, `backCloses`).
 Typing an address into it drops the opener. ⌘-click or a middle click on Back or Forward (`HistoryButton.onNewTab`)
 opens that page in a background tab. Clear Today (⇧⌘K) keeps the active tab and tabs playing sound. Its tabs share
-a `ClosedTab.batch`, which ⇧⌘T and ⌘Z bring back at once. Arc's keys: ⌥⌘↓ and ⌥⌘↑ (hidden aliases of Show Next and
+a `ClosedTab.batch`, which ⇧⌘T and ⌘Z bring back at once; so does a closed selection (`selectionCloseBatches` names
+its ⌘Z "Close Tabs"). A Today tab reopens into its folder while that folder is still there. Arc's keys: ⌥⌘↓ and ⌥⌘↑ (hidden aliases of Show Next and
 Previous Tab), ⌥⌘V Paste URL as New Tab, ⇧⌥⌘C Copy URL as Markdown.
 
 `ClosedTabs` backs ⇧⌘T and History › Recently Closed (`ClosedTabsMenu.shared` is their menu target, which `BarActions`
 also accepts). It records ⌘W, row Close and Clear Today. Normal tabs are tagged with `ac_tab_restore_tag` so
 Chrome's tab restore keeps their history, and `ac_tab_restore_take` plus `coreWindow.restoreTab` put them back in
 their sidebar place. Private windows keep their own in-memory list.
+
+**Saved history** (`BrowserWindowController+TabHistory.swift` MARK Saved history). `bind` tags every normal tab with
+`ac_tab_restore_tag` under its sidebar row's id, so the engine writes its back/forward list to
+`<profile>/Ray Tab History/<hex of the key>` 2.5 s after each navigation and at quit, and deletes it when the page or
+an extension closes the tab (Ardia's `ArdiaWebView+Transfer.mm`). `load` reads it for a sleeping row
+(`savedHistory`: version 1, the saved `url` or `virtualUrl` is the row's page without its fragment, the `generation`
+matches `Ray Tab History Cleared`, which clearing history changes) and opens it with `restoreTab`, else `openTab`.
+⌘W retags for ⇧⌘T and deletes the row's file, so an unloaded pinned row doesn't wake into old history. Check
+`restore-tab-history`.
 
 `UndoCloseTab` (`ClosedTabs.swift`, MARK Undo close tab) is always Edit › Undo's and Redo's target. Outside text, ⌘Z takes the newest of
 the window's last sidebar edit, a Clear Today batch and, with Settings › Reopen closed tabs with ⌘Z on, any closed
@@ -316,7 +327,7 @@ nothing of Ray's to undo, it sends `undo:` or `redo:` down the responder chain. 
 
 Tests: `navhistory press back|forward toolbar|sidebar command|middle`, `key up|down|v`; state log `back` (`enabled`,
 `tooltip`, `lastPress`); checks `close-shows-last-used`, `back-closes-link-tab`, `clear-today-keeps-current`,
-`arc-keys`, `reopen-closed-tab`, `settings-undo-reopens`.
+`arc-keys`, `reopen-closed-tab`, `settings-undo-reopens`, `arc-daily-edges` (a closed selection back with one ⇧⌘T).
 
 ### Sound marks
 
@@ -409,7 +420,8 @@ Favorites slot (`dropTarget`), since the name took the strip that used to lead t
 cells, dots past what fits, hidden with one Space) with a + for New Space. The + is a menu: New Space…, New Folder,
 New Tab. Menus: the footer icon's and the name's (Edit Space…, Move Left and Right, New Space…, Delete Space…), Move
 to in row menus, and the Spaces menu (⌃1–9, ⌥⌘→ and ⌥⌘←). The command bar's tab rows of another Space say
-"Switch to Tab · ‹Space›" (`Suggestions.spaceName`).
+"Switch to Tab · ‹Space›" (`Suggestions.spaceName`). Each Space keeps its list's scroll for the run
+(`SidebarView.spaceScroll`, `SidebarView+Spaces.swift` MARK Scroll per Space), on a switch and a swipe.
 
 **The slide.** A switch, or a two-finger swipe (`SpaceSwipeScrollView` hands a sideways gesture to `spaceSwipe`,
 decided at its start), slides two pages side by side: favorites, name and rows together. The leaving page is a
@@ -511,7 +523,9 @@ is.
   site you use (a tab, or frecency of at least 1.5), else only its registrable domain. That site's other pages step
   aside, and other sites matched by host show once each.
 - The typed URL or search: just what you typed, with no engine name.
-- Open tabs ("Switch to Tab") and history.
+- Open tabs ("Switch to Tab") and history. The tabs are every sidebar tab (`barTabs`, `BarTab`), sleeping ones
+  too, so a pinned tab or one asleep since the relaunch is found as its row and woken by Return, never opened again
+  as a Today tab beside it.
 - `BarActions`: menu commands read from the main menu (Ray's own items, validated as the menu does). They match by
   word starts of their title or synonyms and show the live key equivalent. An exact name leads unless a host
   autocompletes.
@@ -774,7 +788,8 @@ holds. `asks` makes the buttons ignore clicks for 0.5 s, and the last one is the
 Copy: a label of what just happened is Title Case, as in Arc ("Copied Current URL", "Password Saved"). Anything longer
 is a sentence in sentence case with no full stop.
 
-Spots in use: top right holds ⇧⌘C's "Copied Current URL" (3 s, Share), "Opened in Background Tab" (a link the page
+Spots in use: top right holds ⇧⌘C's "Copied Current URL" (3 s, Share; the link without tracking parameters,
+`AddressInput.withoutTrackers`, Ardia's list, as is Copy URL as Markdown's and Copy Links'), "Opened in Background Tab" (a link the page
 opened behind it, key `backgroundTab`) and the zoom level (never when Ray applies the default zoom). It sits below the
 find bar while that is open. Bottom left has downloads (progress, then "Downloaded", Show). Bottom has Cast errors.
 Top has Cleared Site Data and JumpCloud (key `jumpcloud`, each replacing the last).
@@ -864,7 +879,9 @@ with `SNAP_DIR`).
 
 ### Find bar and Library
 
-`FindBar` (⌘F) sits on `SurfaceBackdrop` and drops in on the panels' spring.
+`FindBar` (⌘F) sits on `SurfaceBackdrop` and drops in on the panels' spring. It starts from the window's last search
+(`lastFindText`, selected), and ⌘G or ⇧⌘G with the bar closed opens it and finds that text again (Chrome's). Check
+`arc-daily-edges`.
 
 **Library** (`Host/Library.swift`, `BrowserWindowController+Library.swift` MARK Library). Design: owner's picks, 2026-11-27 and
 2026-11-28, with the footer's `archivebox` icon picked 2026-12-01. It is Arc's Library spot. One footer button
@@ -891,7 +908,7 @@ Tests: `library toggle|tab downloads|bookmarks`; state log `library` (`open`, `l
 
 ### Downloads
 
-`Downloads` (the Library's Downloads tab, ⌥⌘L) lists downloads over the sidebar and keeps a peeking sidebar out
+`Downloads` (the Library's Downloads tab, ⇧⌘J as Arc's and Chrome's; ⌥⌘L, Safari's, is a hidden alias) lists downloads over the sidebar and keeps a peeking sidebar out
 while open. Cancel, keep, pause, resume and remove go through `ac_downloads_command`. A held dangerous download's
 Keep and Discard are `PanelButton`s: Discard leads, Keep is dead for 0.5 s, and Return does nothing. The engine
 silently cancels insecure downloads (an HTTPS page linking an HTTP file), and Keep and Discard show only for files
@@ -1021,7 +1038,9 @@ its tab's view, as extension popups do.
 
 `LinksFromApps.receive` sends links (not files, not the launch's queued ones) there while `littleRayLinks`
 (Settings › General › Links, on) is on. File › Open in Ray (⌘O, `openLittleRayInRay`, enabled only while one is key)
-moves the live page through `adoptFromPopup` to the top of Today. ⌘W, an Escape the page did not use
+moves the live page through `adoptFromPopup` to the top of Today. While a Little Ray or pop-up is key, Reload, Back,
+Forward, Zoom and Developer Tools act on its page (`AppController.frontWindowTab`), and Find, Print, Save Page As and
+View Source are off, so nothing acts on the main window's tab hidden behind it. ⌘W, an Escape the page did not use
 (`handleKeyEvent`) or the close light (`windowShouldClose`) put it in Recently Closed (`ac_tab_restore_tag`, so
 ⇧⌘T brings back its history). ⇧⌘C while it is key is its Copy Link, with a tick on the button. Tabs its page
 opens go to Ray's window, and pop-ups get `PopupWindow`s.

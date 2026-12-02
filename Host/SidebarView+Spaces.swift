@@ -196,10 +196,11 @@ extension SidebarView {
     if swipe.to == nil, !swipe.edge, abs(swipe.travel) > 2 {
       swipe.old = currentShot()
       if spaces.indices.contains(wanted), let lists = delegate?.sidebarSpaceLists(self, index: wanted) {
+        saveScroll(of: shownSpace)
         shownSpace = lists.space
         spaceHeader.show(lists.space)
         showLists(favorites: lists.favorites, pinned: lists.pinned, today: lists.today, active: lists.active)
-        scrollView.contentView.scroll(to: .zero)
+        restoreScroll(of: lists.space)
         if let old = swipe.old {
           swipe.to = wanted
           startSlide(old, incoming: true, direction: wanted > swipe.from ? 1 : -1)
@@ -257,6 +258,7 @@ extension SidebarView {
         }
         let saved = swipe.saved
         self.showLists(favorites: saved.favorites, pinned: saved.pinned, today: saved.today, active: saved.active)
+        self.restoreScroll(of: self.shownSpace)
         self.delegate?.sidebar(self, slideFrom: swipe.from, to: to, progress: 0)
       }
     }
@@ -304,4 +306,22 @@ extension SidebarView {
     return views
   }
 
+}
+
+// MARK: Scroll per Space
+
+extension SidebarView {
+  /// Each Space keeps its place in the list, as Arc's: leaving one remembers how far down it was.
+  func saveScroll(of space: SidebarSpace?) {
+    guard let space else { return }
+    spaceScroll[space.id] = scrollView.contentView.bounds.minY
+  }
+
+  func restoreScroll(of space: SidebarSpace?) {
+    layoutSubtreeIfNeeded()
+    let clip = scrollView.contentView
+    let y = space.flatMap { spaceScroll[$0.id] } ?? 0
+    clip.scroll(to: NSPoint(x: 0, y: min(max(y, 0), max(0, content.frame.height - clip.bounds.height))))
+    scrollView.reflectScrolledClipView(clip)
+  }
 }

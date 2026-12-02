@@ -17,6 +17,14 @@ final class AppController: NSObject, RayCoreEngineDelegate, NSApplicationDelegat
 
   private weak var lastFocused: BrowserWindowController?
 
+  /// The page of a Little Ray or pop-up window in front: page commands (reload, back, zoom, Developer Tools) act on it,
+  /// never on the main window's tab hidden behind it.
+  private var frontWindowTab: RayCoreTab? {
+    (LittleRay.key?.tab ?? PopupWindow.key?.tab).flatMap { $0.closed ? nil : $0 }
+  }
+  /// A Little Ray or pop-up is key: main-window commands that would act out of sight (find, print, view source) are off.
+  private var frontWindowIsKey: Bool { LittleRay.key != nil || PopupWindow.key != nil }
+
   func noteFocused(_ controller: BrowserWindowController) { lastFocused = controller }
 
   func engineDidStart() {
@@ -300,18 +308,39 @@ final class AppController: NSObject, RayCoreEngineDelegate, NSApplicationDelegat
   @objc func clearToday(_ sender: Any?) { current?.clearToday() }
   @objc func pasteURLAsNewTab(_ sender: Any?) { current?.pasteURLAsNewTab() }
   @objc func copyURLAsMarkdown(_ sender: Any?) { current?.copyURLAsMarkdown() }
-  @objc func reload(_ sender: Any?) { current?.activeTab?.userReload() }
-  @objc func reloadIgnoringCache(_ sender: Any?) { current?.activeTab?.userReloadIgnoringCache() }
-  @objc func goBack(_ sender: Any?) { current?.goBack() }
-  @objc func goForward(_ sender: Any?) { current?.goForward() }
-  @objc func toggleDevTools(_ sender: Any?) { current?.toggleDevTools() }
+  @objc func reload(_ sender: Any?) { (frontWindowTab ?? current?.activeTab)?.userReload() }
+  @objc func reloadIgnoringCache(_ sender: Any?) { (frontWindowTab ?? current?.activeTab)?.userReloadIgnoringCache() }
+  @objc func goBack(_ sender: Any?) {
+    if let tab = frontWindowTab { return tab.canGoBack ? tab.userGoBack() : () }
+    current?.goBack()
+  }
+  @objc func goForward(_ sender: Any?) {
+    if let tab = frontWindowTab { return tab.canGoForward ? tab.userGoForward() : () }
+    current?.goForward()
+  }
+  @objc func toggleDevTools(_ sender: Any?) {
+    guard let tab = frontWindowTab else { return current?.toggleDevTools() ?? () }
+    if tab.devToolsView == nil { tab.showDevTools() } else { tab.closeDevTools() }
+  }
   @objc func printPage(_ sender: Any?) { current?.runChromeCommand(.print) }
   @objc func printWithSystemDialog(_ sender: Any?) { current?.runChromeCommand(.systemPrint) }
   @objc func savePage(_ sender: Any?) { current?.runChromeCommand(.savePage) }
   @objc func viewSource(_ sender: Any?) { current?.viewSource() }
-  @objc func zoomIn(_ sender: Any?) { _ = current?.zoomCommand("in") }
-  @objc func zoomOut(_ sender: Any?) { _ = current?.zoomCommand("out") }
-  @objc func actualSize(_ sender: Any?) { _ = current?.zoomCommand("reset") }
+  @objc func zoomIn(_ sender: Any?) {
+    if let tab = frontWindowTab { return tab.zoomStep(1) }
+    _ = current?.zoomCommand("in")
+  }
+  @objc func zoomOut(_ sender: Any?) {
+    if let tab = frontWindowTab { return tab.zoomStep(-1) }
+    _ = current?.zoomCommand("out")
+  }
+  @objc func actualSize(_ sender: Any?) {
+    if let tab = frontWindowTab {
+      if let controller = current { controller.resetZoom(of: tab) } else { tab.zoomFactor = 1 }
+      return
+    }
+    _ = current?.zoomCommand("reset")
+  }
   @objc func showHistory(_ sender: Any?) { openPage("ray://history") }
   @objc func bookmarkTab(_ sender: Any?) { current?.bookmarkTab() }
   @objc func bookmarkAllTabs(_ sender: Any?) { current?.bookmarkAllTabs() }
@@ -384,8 +413,8 @@ extension AppController: NSMenuItemValidation {
     case #selector(previousSpace(_:)): return spacesWindow.map { $0.currentSpaceIndex > 0 } ?? false
     case #selector(newSpace(_:)), #selector(editSpace(_:)): return spacesWindow != nil
     case #selector(deleteSpace(_:)): return (spacesWindow?.spaceCount ?? 0) > 1
-    case #selector(goBack(_:)): return current?.canGoBack ?? false
-    case #selector(goForward(_:)): return current?.canGoForward ?? false
+    case #selector(goBack(_:)): return frontWindowTab.map(\.canGoBack) ?? current?.canGoBack ?? false
+    case #selector(goForward(_:)): return frontWindowTab.map(\.canGoForward) ?? current?.canGoForward ?? false
     case #selector(checkForUpdates(_:)): return Updater.shared.canCheck
     case #selector(toggleToolbar(_:)):
       item.state = current?.toolbarShown == true ? .on : .off
@@ -402,12 +431,13 @@ extension AppController: NSMenuItemValidation {
       return current != nil || SettingsWindowController.shared.isKey
     case #selector(openLittleRayInRay(_:)):
       return LittleRay.key != nil
-    case #selector(reload(_:)), #selector(reloadIgnoringCache(_:)), #selector(toggleDevTools(_:)), #selector(printPage(_:)),
-         #selector(printWithSystemDialog(_:)), #selector(savePage(_:)), #selector(zoomIn(_:)), #selector(zoomOut(_:)),
-         #selector(actualSize(_:)):
-      return current?.activeTab != nil
+    case #selector(reload(_:)), #selector(reloadIgnoringCache(_:)), #selector(toggleDevTools(_:)), #selector(zoomIn(_:)),
+         #selector(zoomOut(_:)), #selector(actualSize(_:)):
+      return frontWindowTab != nil || (!frontWindowIsKey && current?.activeTab != nil)
+    case #selector(printPage(_:)), #selector(printWithSystemDialog(_:)), #selector(savePage(_:)):
+      return !frontWindowIsKey && current?.activeTab != nil
     case #selector(viewSource(_:)):
-      return current?.viewSourceURL != nil
+      return !frontWindowIsKey && current?.viewSourceURL != nil
     case #selector(taskManager(_:)):
       return current != nil
     case #selector(togglePin(_:)):
@@ -426,8 +456,8 @@ extension AppController: NSMenuItemValidation {
     case #selector(pasteURLAsNewTab(_:)):
       return current != nil && BrowserWindowController.pasteboard.string(forType: .string)?
         .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-    case #selector(find(_:)), #selector(toggleSiteControls(_:)):
-      return current?.activeTab != nil
+    case #selector(find(_:)), #selector(findNext(_:)), #selector(findPrevious(_:)), #selector(toggleSiteControls(_:)):
+      return !frontWindowIsKey && current?.activeTab != nil
     default: return true
     }
   }

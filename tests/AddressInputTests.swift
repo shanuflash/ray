@@ -381,7 +381,21 @@ for text in ["https://example.com/a.html", "file://host.example/a.html"] where U
   failures += 1
   print("FAIL document(fromOtherApp: \(text)) was taken")
 }
+let trackerCases: [(String, String)] = [
+  ("https://a.com/p?utm_source=x&id=3&fbclid=y#top", "https://a.com/p?id=3#top"),
+  ("https://a.com/p?utm_source=x", "https://a.com/p"),
+  ("https://a.com/p?id=3", "https://a.com/p?id=3"),
+  ("https://www.youtube.com/watch?v=abc&si=xyz", "https://www.youtube.com/watch?v=abc"),
+  ("https://example.com/watch?v=abc&si=xyz", "https://example.com/watch?v=abc&si=xyz"),
+  ("https://a.com/p#x?utm_source=1", "https://a.com/p#x?utm_source=1"),
+  ("chrome://settings/?utm_source=1", "chrome://settings/?utm_source=1"),
+  ("https://a.com/p?UTM_Medium=x&q=a%20b", "https://a.com/p?q=a%20b"),
+]
+for (url, expected) in trackerCases where AddressInput.withoutTrackers(url) != expected {
+  failures += 1
+  print("FAIL withoutTrackers(\(url)) = \(AddressInput.withoutTrackers(url)), expected \(expected)")
+}
 try? FileManager.default.removeItem(at: folder)
-let total = linkCases.count + documentCases.count + 2 + templateCases.count + searchURLCases.count + engineChecks.count + foregroundCases.count + 7 + paneCases.count + cases.count + displayCases.count + pillCases.count + partsCases.count + autocompleteCases.count + lookCases.count
+let total = trackerCases.count + linkCases.count + documentCases.count + 2 + templateCases.count + searchURLCases.count + engineChecks.count + foregroundCases.count + 7 + paneCases.count + cases.count + displayCases.count + pillCases.count + partsCases.count + autocompleteCases.count + lookCases.count
 print(failures == 0 ? "all \(total) passed" : "\(failures) failed")
 exit(failures == 0 ? 0 : 1)
