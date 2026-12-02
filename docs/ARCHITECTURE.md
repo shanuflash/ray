@@ -247,7 +247,8 @@ A change of active tab scrolls its row into view when it is out of it (`SidebarV
 none with Reduce Motion). A double click on the list's empty space opens a new tab. Follows Arc.
 
 Tests: `sidebarlist scroll <y>|doubleclick`; state log `sidebar.activeInView`, `sidebar.emptyDoubleClicks`; check
-`sidebar-follows-active`.
+`sidebar-follows-active`. Tabs a check opens with `Target.createTarget` land below the active one (the engine names it
+the opener), so the newest is the bottom row and already active: the check switches to the top row first.
 
 ### Drops from elsewhere
 

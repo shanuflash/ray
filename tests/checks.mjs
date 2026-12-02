@@ -8976,14 +8976,21 @@ const checks = {
     await until("tabs", () => state().tabs.filter((t) => t.url.includes("?follow=")).length === 24, 20000);
     await settle();
     const live = () => state().sidebar.today.filter((e) => e.live);
+    const inView = () => state().sidebar.activeInView;
+    // The newest tab (the bottom row) is already active: switch to the top one first, so each step is a real switch.
+    const top = live()[0];
     const bottom = live().at(-1);
+    assert(state().activeEntry !== top.id, "the top tab is already active");
+    await command("sidebarlist scroll 100000");
+    await command(`row ${top.id}`);
+    await until("top tab in view", async () => { await command("state"); return state().activeEntry === top.id && inView().activeInView === true; }, 4000);
     await command("sidebarlist scroll 0");
     await command(`row ${bottom.id}`);
-    await until("bottom tab in view", async () => { await command("state"); return state().sidebar.activeInView.activeInView === true && state().sidebar.activeInView.scrollY > 0; }, 4000);
+    await until("bottom tab in view", async () => { await command("state"); return state().activeEntry === bottom.id && inView().activeInView === true && inView().scrollY > 0; }, 4000);
+    // ⌃Tab back to the top tab, scrolled out of view.
     await command("sidebarlist scroll 100000");
-    const top = live()[0];
-    await command(`row ${top.id}`);
-    await until("top tab in view", async () => { await command("state"); return state().sidebar.activeInView.activeInView === true; }, 4000);
+    await command("key ctrltap");
+    await until("top tab in view after ⌃Tab", async () => { await command("state"); return state().activeEntry === top.id && inView().activeInView === true; }, 4000);
     await command("sidebarlist doubleclick");
     await until("new tab bar", async () => { await command("state"); return state().commandBar?.mode === "newTab" && state().sidebar.emptyDoubleClicks > 0; });
     await command("escape");
