@@ -13,7 +13,7 @@ extension BrowserWindowController {
     // Changes that move rows around slide them there (and drop new ones in) rather than jump.
     switch action {
     case .newFolder, .moveToFolder, .removeFromFolder, .deleteFolder, .pinFolder, .unpinFolder, .pin, .unpin,
-         .closeFolderTabs, .newNestedFolder, .moveToPinned, .moveToToday, .duplicate:
+         .closeFolderTabs, .newNestedFolder, .moveToPinned, .moveToToday, .duplicate, .removePinned:
       sidebar.animateNextChange()
     default: break
     }
@@ -169,6 +169,12 @@ extension BrowserWindowController {
       guard entry.kind != .favorite else { return }
       move(entry, to: .favorites(state.favorites.count))
       return
+    case .removePinned:
+      // Only an unloaded one: a loaded pinned tab's button closes it and keeps the pin.
+      guard entry.kind == .pinned, !entry.isLive, !entry.isFolder else { return }
+      state.pinned.removeAll { $0 === entry }
+      state.normalizePinned()
+      if state.activeEntryID == entry.id { state.activeEntryID = nil }
     case .removeFromFavorites:
       guard entry.kind == .favorite else { return }
       state.favorites.removeAll { $0 === entry }
@@ -457,6 +463,7 @@ extension BrowserWindowController {
   }
 
   func pressSound(of id: UUID) -> Bool { sidebar.pressSound(of: id) }
+  func pressClose(of id: UUID) -> String? { sidebar.pressClose(of: id) }
 
   // MARK: Sidebar drops
 

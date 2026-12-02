@@ -420,6 +420,11 @@ extension SidebarView {
     return row.pressSound()
   }
 
+  func pressClose(of id: UUID) -> String? {
+    guard let row = shownViews.first(where: { $0.1.id == id })?.0 as? SidebarRowView else { return nil }
+    return row.pressClose()
+  }
+
   func pressShareMark(of id: UUID) -> Bool {
     guard let row = shownViews.first(where: { $0.1.id == id })?.0 as? SidebarRowView else { return false }
     return row.pressShare()

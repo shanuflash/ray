@@ -113,6 +113,7 @@ extension BrowserWindowController {
     case .deleteFolder: return "Delete Folder"
     case .addToFavorites: return "Add to Favorites"
     case .removeFromFavorites: return "Remove from Favorites"
+    case .removePinned: return "Remove Pinned Tab"
     case .setColor: return "Change Colour"
     case .setIcon: return "Change Icon"
     default: return nil

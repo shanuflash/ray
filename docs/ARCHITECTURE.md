@@ -164,6 +164,12 @@ Built at right-click through the rows' and tiles' `menuProvider` (`SidebarView+R
 - Edit… edits the pinned address in the row's rename field. What is typed goes through `AddressInput.url(for:)`, and
   only http(s), chrome and about addresses pin (`isPinnable`). A tab on its pinned page follows the new address.
 
+The row's hover button is Arc's (owner's pick A of `docs/mocks/pinned-row-button.html`, 2026-12-02; Open Arc and Circa
+agree): − on a loaded pinned tab or favorite closes it and keeps it, × on a Today tab closes it, × on an unloaded pinned
+tab (in a folder too) removes the pin (`.removePinned`, a sidebar edit: ⌘Z brings it back). An unloaded favorite has
+none, and a middle click never removes a pin (`SidebarRowView.closeAction(for:)`). Test command `closeclick <id>`
+(answers the mark pressed); check `pinned-row-button`.
+
 Leftovers are in `docs/MISSING.md`.
 
 Tests: `rowmenu <id>` (titles: `~` greyed, `[shift+cmd+c]` keys, `a > b|c` submenus), `rowmenu <id> press <title>`

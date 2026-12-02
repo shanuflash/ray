@@ -748,6 +748,11 @@ enum TestCommands {
       if let id = UUID(uuidString: argument), AppController.shared.current?.pressSound(of: id) == true {} else {
         result = "no sound mark"
       }
+    case "closeclick":
+      // `closeclick <id>`: a click on that row's close button (− or ×); answers the mark it pressed.
+      if let id = UUID(uuidString: argument), let mark = AppController.shared.current?.pressClose(of: id) { result = mark } else {
+        result = "no close button"
+      }
     case "sight":
       // `sight hidden|visible|off`: the current window as the user would see it (covered, on another Space) or not,
       // or back to what macOS says.

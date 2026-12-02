@@ -24,7 +24,7 @@ const folders = ["folders", "folders-relaunch", "multi-select", "folder-create",
 // Spaces (Spaces.swift, SpaceSlide.swift, SpaceEditor.swift, `// MARK: Spaces` and the sections after it).
 const spaceChecks = ["spaces", "spaces-migrate", "profiles", "space-background-open"];
 // SidebarView's rows, tiles, the address field and the top row, and its sections (by their checks).
-const sidebarRows = [...drag, ...folders, "screen-share", "tile-hover", "row-hover-close", "favorites", "pin-unload-restore",
+const sidebarRows = [...drag, ...folders, "screen-share", "tile-hover", "row-hover-close", "pinned-row-button", "favorites", "pin-unload-restore",
   "sidebar-toggle", "peek-zones", "window-lights", "page-toolbar", "clear", "downloads", "address-fragment", "tab-rename",
   "settings-sidebar-button", "settings-fade-unloaded", "row-menus", "icons-on-pixels", "tab-sound", "back-forward-list", "bookmarks", "tab-switch-cheap"];
 const sidebarSpaces = [...spaceChecks, "row-menus", "sidebar-follows-active", "sidebar-resize"];
@@ -83,7 +83,7 @@ export const areas = {
     "settings-search", "settings-catalog", "settings-persist"],
   "Host/SidebarModel.swift": "all",
   "Host/SidebarUndo.swift": ["sidebar-undo", "spaces"],
-  "Host/BrowserWindowController+TabHistory.swift#Sidebar undo": ["sidebar-undo", "settings-undo-reopens", "spaces"],
+  "Host/BrowserWindowController+TabHistory.swift#Sidebar undo": ["sidebar-undo", "settings-undo-reopens", "spaces", "pinned-row-button"],
   "Host/BrowserWindowController.swift#Sidebar undo state": ["sidebar-undo", "settings-undo-reopens", "spaces"],
   // What Sidebar.json keeps of an entry, its name and titles, and what the sidebar shows of it.
   "Host/SidebarModel.swift#Names and saved fields": [...pages, ...drag, ...commandBar, "tab-rename", "folder-create",
@@ -229,7 +229,7 @@ export const areas = {
   "Host/BrowserWindowController.swift#Closing": ["multi-select", "close-last-window", "reopen-closed-tab", "close-shows-last-used",
     "settings-undo-reopens", "address-fragment", "page-commands", "bar-actions"],
   // What a row's menu items, close buttons and the `rowaction` test command do (pin, move, folders, close…).
-  "Host/BrowserWindowController+SidebarRows.swift#Row actions": ["sidebar-undo", ...drag, ...folders, "row-menus", "favorites", "pin-unload-restore",
+  "Host/BrowserWindowController+SidebarRows.swift#Row actions": ["sidebar-undo", ...drag, ...folders, "row-menus", "favorites", "pin-unload-restore", "pinned-row-button",
     "tab-rename", "reopen-closed-tab", "tile-hover", "peek-zones", "clear", "copy-url", "bar-actions", "bar-ranking",
     "settings-fade-unloaded", "settings-new-tab-position", "warn-before-quitting"],
   // File › New Folder, ⌘D, Back to Pinned URL, Clear Today, tab cycling and ⌘1–9: the rest of Entries.
@@ -439,7 +439,7 @@ export const areas = {
   // Test hooks: the feature's own files bring in its checks.
   "Host/TestCommands.swift#Settings": [...settings, "onboarding"],
   "Host/TestCommands.swift#Bookmarks": ["bookmarks"],
-  "Host/TestCommands.swift": ["little-ray", "extension-crx-drop", "memory-saver-default", "screen-share", "site-search", "search-engine", "folder-rename", "tile-hover", "icons-on-pixels", "import-browser", "onboarding", "bar-actions", "load-sweep-once",
+  "Host/TestCommands.swift": ["pinned-row-button", "little-ray", "extension-crx-drop", "memory-saver-default", "screen-share", "site-search", "search-engine", "folder-rename", "tile-hover", "icons-on-pixels", "import-browser", "onboarding", "bar-actions", "load-sweep-once",
     "reopen-closed-tab", "close-last-window", ...otherApps, "switch-no-blank", "tab-rename", "settings-general",
     "warn-before-quitting", "warn-before-closing-window", "settings-undo-reopens", "settings-shortcut-editor", "notes",
     "row-menus", "multi-select", "folders", "password-prompt", "autofill-prompt", "link-preview", "tab-sound", "back-forward-list",

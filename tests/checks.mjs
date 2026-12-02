@@ -1721,6 +1721,34 @@ const checks = {
     const away = frameOf(active.id);
     await command(`hover ${away.cx} ${away.cy}`);
   },
+  async "pinned-row-button"() {
+    // Arc's pinned row button: − on a loaded pinned tab closes it and keeps the pin; × on an unloaded one removes the
+    // pin, and one ⌘Z brings it back (Open Arc's and Circa's rule too). A Today tab's × closes it; a middle click never
+    // removes a pin.
+    await send("Target.createTarget", { url: `${origin}/c?pinbutton` });
+    const id = await until("tab", () => state().sidebar.today.find((e) => e.live && e.url?.includes("pinbutton"))?.id);
+    await command(`rowaction pin ${id}`);
+    await until("pinned", () => state().sidebar.pinned.find((e) => e.id === id && e.live));
+    await settle();
+    const minus = await commandResult(`closeclick ${id}`);
+    assert(minus === "minus", `a loaded pinned row's button is ${minus}`);
+    await until("closed and still pinned", async () => {
+      await command("state");
+      const e = state().sidebar.pinned.find((e) => e.id === id);
+      return e && !e.live;
+    });
+    const cross = await commandResult(`closeclick ${id}`);
+    assert(cross === "xmark", `an unloaded pinned row's button is ${cross}`);
+    await until("pin removed", async () => { await command("state"); return !state().sidebar.pinned.some((e) => e.id === id); });
+    assert(state().undo?.title === "Undo Remove Pinned Tab", `⌘Z would be ${JSON.stringify(state().undo)}`);
+    await command("key z cmd keywin");
+    await until("⌘Z brought the pin back", async () => {
+      await command("state");
+      return state().sidebar.pinned.some((e) => e.id === id && !e.live);
+    });
+    await commandResult(`closeclick ${id}`);
+    await until("removed again", async () => { await command("state"); return !state().sidebar.pinned.some((e) => e.id === id); });
+  },
   async "icons-on-pixels"() {
     // On a 1x monitor a 16 pt favicon at a 41 pt row's half-point middle straddled two pixels and drew smeared:
     // sidebar icons sit on whole device pixels at any scale.

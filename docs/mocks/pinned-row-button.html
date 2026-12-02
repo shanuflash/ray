@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pinned Row Button</title>
+<style>
+:root { --page: #f4f2f6; --ink: #1d1b20; --grey: #77727c; }
+@media (prefers-color-scheme: dark) { :root { --page: #161518; --ink: #ece9ef; --grey: #9a95a0; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px 40px; background: var(--page); color: var(--ink);
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+p.lead { color: var(--grey); margin: 0 0 20px; max-width: 640px; }
+h2 { font-size: 15px; margin: 28px 0 4px; }
+p.what { color: var(--grey); margin: 0 0 12px; max-width: 640px; }
+.pair { display: flex; flex-wrap: wrap; gap: 16px; }
+.side { width: 267px; border-radius: 12px; padding: 10px 8px; }
+.side.light { --bg: #e9e5ee; --row: rgba(0,0,0,.06); --active: #fff; --t: #1d1b20; --t2: #6e6874; --btn: rgba(0,0,0,.08); --pill: #fff; --pillink: #1d1b20; --key: #ebe7ef; --edge: rgba(0,0,0,.12); --lifted: #fff; --lifted2: #f3f0f6; background: var(--bg); }
+.side.dark { --bg: #2a2730; --row: rgba(255,255,255,.07); --active: rgba(255,255,255,.14); --t: #f1eef4; --t2: #a59fab; --btn: rgba(255,255,255,.12); --pill: #3a3640; --pillink: #f1eef4; --key: #4a4551; --edge: rgba(255,255,255,.1); --lifted: #45404d; --lifted2: #38343f; background: var(--bg); }
+.cap { font-size: 11px; color: var(--t2); margin: 2px 6px 6px; }
+.row { position: relative; height: 36px; display: flex; align-items: center; gap: 9px; padding: 0 6px 0 10px;
+  border-radius: 9px; color: var(--t); font-size: 14px; margin-bottom: 2px; }
+.row.hover { background: var(--row); }
+.row.active { background: var(--active); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.fav { width: 16px; height: 16px; border-radius: 4px; flex: none; }
+.row.asleep .fav { opacity: .5; }
+.row .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; flex: none; }
+.btn.lit { background: var(--btn); }
+.btn svg { width: 12px; height: 12px; stroke: var(--t2); stroke-width: 1.8; stroke-linecap: round; fill: none; }
+.btn.lit svg { stroke: var(--t); }
+.pill { position: absolute; right: -4px; top: 34px; z-index: 2; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  background: var(--pill); color: var(--pillink); font-size: 12px; padding: 4px 6px 4px 10px; border-radius: 7px;
+  border: .5px solid var(--edge); box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.pill.nokey { padding-right: 10px; }
+.k { font-size: 11px; background: var(--key); border-radius: 4px; padding: 0 5px; line-height: 18px; }
+.gap { height: 30px; }
+.c1 { background: #4285f4; } .c2 { background: #ff5a36; } .c3 { background: #2eb67d; } .c4 { background: #9b6bff; }
+.drag { position: relative; }
+.lift { position: absolute; left: 14px; right: -10px; z-index: 3; }
+.lift .row { background: var(--lifted); box-shadow: 0 8px 22px rgba(0,0,0,.22), 0 0 0 .5px var(--edge); margin: 0; }
+.lift .card { position: absolute; left: 0; right: 0; height: 36px; border-radius: 9px; background: var(--lifted2);
+  box-shadow: 0 2px 6px rgba(0,0,0,.14), 0 0 0 .5px var(--edge); }
+.badge { position: absolute; top: -7px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; padding: 0 6px;
+  background: #8b7cf6; color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.hole { height: 36px; border-radius: 9px; border: 1.5px dashed var(--t2); opacity: .45; margin-bottom: 2px; }
+.hole.tall { height: 112px; }
+.ghostrow { opacity: .35; }
+.picked { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Pinned row button · owner picked A (2026-12-02)</h1>
+<p class="lead">On hover, a loaded pinned tab shows − (close the tab, keep the pin). An unloaded pinned tab shows ×, which
+removes the pin; ⌘Z brings it back. Same inside folders. Favorites keep no button, as in Arc. Pick A or B.</p>
+
+<h2>A · glyph only (Arc, Open Arc)</h2>
+<p class="what">Just the mark. Hovering the button shows its fill, nothing else.</p>
+<div class="pair">
+  <div class="side light">
+    <div class="cap">Light</div>
+    <div class="row active"><span class="fav c1"></span><span class="title">Calendar</span></div>
+    <div class="row hover"><span class="fav c2"></span><span class="title">Figma</span><span class="btn lit"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></span></div>
+    <div class="row hover asleep"><span class="fav c3"></span><span class="title">Linear</span><span class="btn lit"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></span></div>
+    <div class="row asleep"><span class="fav c4"></span><span class="title">Notion</span></div>
+  </div>
+  <div class="side dark">
+    <div class="cap">Dark</div>
+    <div class="row active"><span class="fav c1"></span><span class="title">Calendar</span></div>
+    <div class="row hover"><span class="fav c2"></span><span class="title">Figma</span><span class="btn lit"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></span></div>
+    <div class="row hover asleep"><span class="fav c3"></span><span class="title">Linear</span><span class="btn lit"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></span></div>
+    <div class="row asleep"><span class="fav c4"></span><span class="title">Notion</span></div>
+  </div>
+</div>
+
+<h2>B · glyph and a label after a pause (Circa)</h2>
+<p class="what">Same marks. Held on the button for 0.75 s, a small label says what it does; it goes on a click, a key or
+scrolling. Shown here on both rows at once only for the mock.</p>
+<div class="pair">
+  <div class="side light">
+    <div class="cap">Light</div>
+    <div class="row hover"><span class="fav c2"></span><span class="title">Figma</span><span class="btn lit"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></span>
+      <span class="pill">Close and Keep Pinned <span class="k">⌘W</span></span></div>
+    <div class="gap"></div>
+    <div class="row hover asleep"><span class="fav c3"></span><span class="title">Linear</span><span class="btn lit"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></span>
+      <span class="pill nokey">Remove Pinned Tab</span></div>
+    <div class="gap"></div>
+  </div>
+  <div class="side dark">
+    <div class="cap">Dark</div>
+    <div class="row hover"><span class="fav c2"></span><span class="title">Figma</span><span class="btn lit"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></span>
+      <span class="pill">Close and Keep Pinned <span class="k">⌘W</span></span></div>
+    <div class="gap"></div>
+    <div class="row hover asleep"><span class="fav c3"></span><span class="title">Linear</span><span class="btn lit"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></span>
+      <span class="pill nokey">Remove Pinned Tab</span></div>
+    <div class="gap"></div>
+  </div>
+</div>
+
+<h1 style="margin-top:44px">Dragging several tabs</h1>
+<p class="lead">Figma, Linear and Notion are selected (⌘-click) and dragged below Calendar. In all three the rows left behind
+close up on the sidebar's spring, a gap for all three opens where they'll land, and on drop they settle into it.
+Arc's own look isn't on record; pick 1, 2 or 3.</p>
+<h2>1 · a stack with a count (Phi)</h2>
+<p class="what">The row you hold, with two cards behind it 4 pt apart and a count in your colour.</p>
+<div class="pair"><div class="side light"><div class="cap">Light</div><div class="drag"><div class="row "><span class="fav c2"></span><span class="title">Gmail</span></div><div class="row "><span class="fav c1"></span><span class="title">Docs</span></div><div class="row "><span class="fav c1"></span><span class="title">Calendar</span></div><div class="hole tall"></div><div class="lift" style="top:130px"><div class="card" style="top:8px;left:8px;right:-8px"></div><div class="card" style="top:4px;left:4px;right:-4px"></div><div class="row "><span class="fav c2"></span><span class="title">Figma</span></div><span class="badge">3</span></div></div></div><div class="side dark"><div class="cap">Dark</div><div class="drag"><div class="row "><span class="fav c2"></span><span class="title">Gmail</span></div><div class="row "><span class="fav c1"></span><span class="title">Docs</span></div><div class="row "><span class="fav c1"></span><span class="title">Calendar</span></div><div class="hole tall"></div><div class="lift" style="top:130px"><div class="card" style="top:8px;left:8px;right:-8px"></div><div class="card" style="top:4px;left:4px;right:-4px"></div><div class="row "><span class="fav c2"></span><span class="title">Figma</span></div><span class="badge">3</span></div></div></div></div>
+<h2>2 · one row with a count (Ardia)</h2>
+<p class="what">Just the row you hold and the count.</p>
+<div class="pair"><div class="side light"><div class="cap">Light</div><div class="drag"><div class="row "><span class="fav c2"></span><span class="title">Gmail</span></div><div class="row "><span class="fav c1"></span><span class="title">Docs</span></div><div class="row "><span class="fav c1"></span><span class="title">Calendar</span></div><div class="hole tall"></div><div class="lift" style="top:130px"><div class="row "><span class="fav c2"></span><span class="title">Figma</span></div><span class="badge">3</span></div></div></div><div class="side dark"><div class="cap">Dark</div><div class="drag"><div class="row "><span class="fav c2"></span><span class="title">Gmail</span></div><div class="row "><span class="fav c1"></span><span class="title">Docs</span></div><div class="row "><span class="fav c1"></span><span class="title">Calendar</span></div><div class="hole tall"></div><div class="lift" style="top:130px"><div class="row "><span class="fav c2"></span><span class="title">Figma</span></div><span class="badge">3</span></div></div></div></div>
+<h2>3 · the rows travel together (Circa)</h2>
+<p class="what">All the selected rows move as one block under the pointer, no count.</p>
+<div class="pair"><div class="side light"><div class="cap">Light</div><div class="drag"><div class="row "><span class="fav c2"></span><span class="title">Gmail</span></div><div class="row "><span class="fav c1"></span><span class="title">Docs</span></div><div class="row "><span class="fav c1"></span><span class="title">Calendar</span></div><div class="hole tall"></div><div class="lift" style="top:130px"><div class="row "><span class="fav c2"></span><span class="title">Figma</span></div><div class="row "><span class="fav c3"></span><span class="title">Linear</span></div><div class="row "><span class="fav c4"></span><span class="title">Notion</span></div></div></div></div><div class="side dark"><div class="cap">Dark</div><div class="drag"><div class="row "><span class="fav c2"></span><span class="title">Gmail</span></div><div class="row "><span class="fav c1"></span><span class="title">Docs</span></div><div class="row "><span class="fav c1"></span><span class="title">Calendar</span></div><div class="hole tall"></div><div class="lift" style="top:130px"><div class="row "><span class="fav c2"></span><span class="title">Figma</span></div><div class="row "><span class="fav c3"></span><span class="title">Linear</span></div><div class="row "><span class="fav c4"></span><span class="title">Notion</span></div></div></div></div></div>
+</body>
+</html>

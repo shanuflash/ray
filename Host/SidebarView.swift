@@ -2,6 +2,8 @@ import AppKit
 
 enum SidebarRowAction {
   case pin, unpin, addToFavorites, removeFromFavorites, backToPinned, close, unload
+  /// An unloaded pinned tab's ×: the pin goes (Arc's; ⌘Z brings it back).
+  case removePinned
   case toggleFolder, newFolder, newNestedFolder, renameFolder, removeFromFolder, deleteFolder
   case changeIcon, pinFolder, unpinFolder, newTabInFolder, closeFolderTabs
   case moveToFolder(UUID)
@@ -349,7 +351,7 @@ final class SidebarView: NSView {
       }
       row.onClose = { [weak self] in
         guard let self else { return }
-        self.delegate?.sidebar(self, perform: entry.kind == .today ? .close : .unload, on: entry)
+        self.delegate?.sidebar(self, perform: SidebarRowView.closeAction(for: entry), on: entry)
       }
       row.onSound = { [weak self] in
         guard let self else { return }

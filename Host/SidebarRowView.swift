@@ -67,6 +67,9 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
   private var isNewTab = false
   private var away = false
   private var closable = false
+  /// The close button is an unloaded pinned tab's ×, which removes the pin.
+  private(set) var removesPin = false
+  private var closeMark = "xmark"
   private let fill = CALayer()
   static let fillInset: CGFloat = 3
   static let fillRadius: CGFloat = 10
@@ -204,7 +207,8 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
   override func mouseUp(with event: NSEvent) { onPointer?(event) }
 
   override func otherMouseDown(with event: NSEvent) {
-    if event.buttonNumber == 2, closable { onClose?() }
+    // A middle click closes a tab; it never removes a pin.
+    if event.buttonNumber == 2, closable, !removesPin { onClose?() }
   }
 
   override func menu(for event: NSEvent) -> NSMenu? { menuProvider?() ?? super.menu(for: event) }
@@ -212,6 +216,22 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
   var iconView: NSView { isFolderRow ? folderIcon : icon }
 
   @objc private func close() { onClose?() }
+
+  /// What the close button does to an entry: a Today tab closes, a loaded pinned tab or favorite closes and stays, an
+  /// unloaded pinned tab's pin goes.
+  static func closeAction(for entry: SidebarEntry) -> SidebarRowAction {
+    if entry.kind == .today { return .close }
+    return entry.kind == .pinned && !entry.isLive && !entry.isFolder ? .removePinned : .unload
+  }
+
+  /// For tests: the close button's click, as a click on it would (hover or not); its mark, or nil with none.
+  func pressClose() -> String? {
+    guard closable, !isFolderRow else { return nil }
+    // The mark shown when pressed: closing redraws the row.
+    let mark = closeMark
+    close()
+    return mark
+  }
   @objc private func toggleSound() { onSound?() }
   @objc private func stopSharing() { onShare?() }
 
@@ -307,7 +327,10 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     icon.isHidden = false
     self.selected = selected
     away = entry.isAwayFromPinned && entry.isLive
-    closable = entry.kind == .today || entry.isLive
+    // Arc's: − closes a loaded pinned tab or favorite and keeps it; × closes a Today tab or removes an unloaded pinned
+    // one. An unloaded favorite has none.
+    closable = entry.kind == .today || entry.isLive || entry.kind == .pinned
+    if case .removePinned = Self.closeAction(for: entry) { removesPin = true } else { removesPin = false }
     icon.setImage(image ?? RowSymbols.named("globe"))
     icon.contentTintColor = image == nil ? .secondaryLabelColor : nil
     icon.alphaValue = SidebarView.iconAlpha(for: entry)
@@ -321,7 +344,8 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     // A closed tab shows its title alone; the host only tells you a pinned tab has wandered off its page.
     let showsHost = entry.isLive && entry.isAwayFromPinned
     subtitle.isHidden = !showsHost || entry.host.isEmpty || entry.host == entry.displayTitle
-    let close = RowSymbols.named(entry.kind == .today ? "xmark" : "minus", label: "Close")
+    closeMark = entry.kind == .today || removesPin ? "xmark" : "minus"
+    let close = RowSymbols.named(closeMark, label: removesPin ? "Remove Pinned Tab" : entry.kind == .today ? "Close" : "Close and Keep Pinned")
     if closeButton.image !== close { closeButton.image = close }
     toolTip = away ? "Click the icon to go back to the pinned page" : nil
     updateClose()
@@ -334,6 +358,7 @@ final class SidebarRowView: NSView, Liftable, NSTextFieldDelegate {
     selected = false
     away = false
     closable = false
+    removesPin = false
     let open = entry.isOpen ?? true
     let turns = animatesFold && shownFolder == entry.id && chevronOpen != nil && chevronOpen != open
     icon.isHidden = true
