@@ -125,6 +125,8 @@ export const areas = {
   "Host/FolderIconPicker.swift": [...folders, "panels"],
   "Host/EngineCalls.swift": "all",
   "Host/TestEnvironment.swift": "all",
+  // Reading Sidebar.json and Settings.json at launch: a damaged file kept aside, the last good one loaded.
+  "Host/SavedFile.swift": ["saved-files", "restore", "spaces-migrate"],
   // Colours only: the checks that read a colour or draw with it.
   "Host/ProfileColor.swift": ["page-loading", "site-controls", "tile-hover", "drag-to-favorite", "settings-theme", "settings-window",
     "settings-colours", "onboarding"],
@@ -439,7 +441,7 @@ export const areas = {
   // Test hooks: the feature's own files bring in its checks.
   "Host/TestCommands.swift#Settings": [...settings, "onboarding"],
   "Host/TestCommands.swift#Bookmarks": ["bookmarks"],
-  "Host/TestCommands.swift": ["pinned-row-button", "little-ray", "extension-crx-drop", "memory-saver-default", "screen-share", "site-search", "search-engine", "folder-rename", "tile-hover", "icons-on-pixels", "import-browser", "onboarding", "bar-actions", "load-sweep-once",
+  "Host/TestCommands.swift": ["closed-log-pipe", "pinned-row-button", "little-ray", "extension-crx-drop", "memory-saver-default", "screen-share", "site-search", "search-engine", "folder-rename", "tile-hover", "icons-on-pixels", "import-browser", "onboarding", "bar-actions", "load-sweep-once",
     "reopen-closed-tab", "close-last-window", ...otherApps, "switch-no-blank", "tab-rename", "settings-general",
     "warn-before-quitting", "warn-before-closing-window", "settings-undo-reopens", "settings-shortcut-editor", "notes",
     "row-menus", "multi-select", "folders", "password-prompt", "autofill-prompt", "link-preview", "tab-sound", "back-forward-list",

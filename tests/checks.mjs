@@ -10,7 +10,7 @@ import { tmpdir, homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync, crc32 } from "node:zlib";
-import { createDecipheriv, createHash, generateKeyPairSync, pbkdf2Sync, sign } from "node:crypto";
+import { createDecipheriv, createHash, generateKeyPairSync, pbkdf2Sync, randomUUID, sign } from "node:crypto";
 
 /** A square PNG of one colour, for fixture icons. */
 function solidPNG(size) {
@@ -395,8 +395,8 @@ async function resetSettings() {
 /** A hidden instance of its own (own data dir, DevTools port and pasteboard), for checks that need launch settings the
  * shared one hasn't (RAY_REAUTH, RAY_TEST_SECRETS). `cmd` answers as `commandResult` does; `now()` logs and returns its
  * state; `stop()` quits it (killed after 15 s) and deletes its data dir. */
-function ownInstance(name, env) {
-  const dir = mkdtempSync(join(tmpdir(), `ray-${name}-`));
+function ownInstance(name, env, { dir = mkdtempSync(join(tmpdir(), `ray-${name}-`)), files = {} } = {}) {
+  for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, file), text);
   const it = { dir, log: "", states: [], port: 10100 + Math.floor(Math.random() * 200) };
   let partial = "";
   it.proc = spawn(join(app, "Contents/MacOS/Ray"), [], {
@@ -445,11 +445,16 @@ function ownInstance(name, env) {
       throw new Error(`${error.message}; passwords ${JSON.stringify(s.passwordsPane)}, autofill ${JSON.stringify(s.autofillPane)}`);
     }
   };
-  it.stop = async () => {
+  /** Ends it the way a crash or a power cut would: no quit, no last save. */
+  it.crash = async () => {
+    it.proc.kill("SIGKILL");
+    await Promise.race([it.exit, sleep(10000)]);
+  };
+  it.stop = async ({ keep = false } = {}) => {
     it.proc.stdin.write("menu quit\n");
     const code = await Promise.race([it.exit, sleep(15000).then(() => "timeout")]);
     if (code === "timeout") it.proc.kill("SIGKILL");
-    rmSync(it.dir, { recursive: true, force: true });
+    if (!keep) rmSync(it.dir, { recursive: true, force: true });
     assert(code !== "timeout", `the ${name} instance didn't quit within 15 s`);
   };
   return it;
@@ -9851,6 +9856,77 @@ const checks = {
     assert(!/(https?:|password|cookie)/i.test(readFileSync(file, "utf8")), "Settings.json holds something it shouldn't");
     await command("state");
     savedSettings = state().settings;
+  },
+  async "closed-log-pipe"() {
+    // A test instance outlives its runner's end of the log pipe (writing raised and ended the app), and a menu
+    // action nothing answers is a failed command, not a crash.
+    assert((await commandResult("menu noSuchAction")) === "no action", "an unknown menu action didn't fail cleanly");
+    const it = ownInstance("closed-log-pipe", {});
+    try {
+      await it.until("up", (x) => x?.tabs?.length > 0, 25000);
+      it.proc.stderr.destroy();
+      for (let i = 0; i < 5; i++) { it.proc.stdin.write("state\n"); await sleep(200); }
+      assert(it.proc.exitCode === null && it.proc.signalCode === null, `it ended: ${it.proc.exitCode ?? it.proc.signalCode}`);
+      it.proc.stdin.write("menu quit\n");
+      const code = await Promise.race([it.exit, sleep(15000).then(() => "timeout")]);
+      assert(code === 0, `quit with ${code}`);
+    } finally {
+      if (it.proc.exitCode === null && it.proc.signalCode === null) await it.crash();
+      rmSync(it.dir, { recursive: true, force: true });
+    }
+  },
+  async "saved-files"() {
+    // Sidebar.json and Settings.json never lose what they hold: a damaged row costs only itself, a file that won't
+    // read is kept aside and the last one that read loads, and a crash keeps what was saved before it.
+    const now = Date.now() / 1000 - 978307200;
+    const entry = (kind, url, extra = {}) => ({ id: randomUUID().toUpperCase(), kind, url, title: url, pinnedURL: kind === "today" ? undefined : url, lastActive: now, ...extra });
+    const work = randomUUID().toUpperCase(), home = randomUUID().toUpperCase();
+    const keep = [entry("pinned", `${origin}/c?n=pin`), entry("today", `${origin}/c?n=today`), entry("today", `${origin}/c?n=work`), entry("favorite", `${origin}/c?n=fav`)];
+    const sidebar = {
+      currentSpaceID: home,
+      favorites: [keep[3], { id: randomUUID(), kind: "favorite", title: "no url" }],
+      spaces: [
+        { id: home, name: "Home", pinned: [keep[0], entry("split", `${origin}/c?n=newer`)], today: [keep[1]] },
+        { id: work, name: "Work", icon: 5, color: ["not", "a", "colour"], today: [keep[2]] },
+        { name: "no id" },
+      ],
+    };
+    const files = { "Sidebar.json": JSON.stringify(sidebar), "Settings.json": JSON.stringify({ onboarded: true, loadingProgress: false }) };
+    const ids = (s) => s.sidebar.spaces.list.flatMap((sp) => [...sp.pinned, ...sp.today]).map((e) => e.id).concat(s.sidebar.favorites.map((e) => e.id));
+    const allKept = (s) => s?.sidebar?.spaces?.list.length === 2 && keep.every((e) => ids(s).includes(e.id));
+    let it = ownInstance("saved-files", {}, { files });
+    const dir = it.dir;
+    const listed = () => readdirSync(dir);
+    try {
+      let s = await it.until("every row that reads", allKept, 25000);
+      assert(ids(s).length === keep.length, `rows that don't read came in: ${JSON.stringify(ids(s))}`);
+      assert(s.sidebar.spaces.list[1].name === "Work" && s.settings.loadingProgress === false, `Work or the settings ${JSON.stringify(s.sidebar.spaces.list[1])}`);
+      await until("the original kept and a backup made", () => listed().some((f) => f.startsWith("Sidebar.unreadable-"))
+        && listed().includes("Sidebar.backup.json") && listed().includes("Settings.backup.json"), 5000);
+      await it.stop({ keep: true });
+
+      // Both files damaged (a power cut mid-write on a disk that lost the rename): the backups load, the damaged ones stay.
+      for (const f of ["Sidebar.json", "Settings.json"]) writeFileSync(join(dir, f), "{\"spaces\": [");
+      const before = listed().filter((f) => f.includes(".unreadable-")).length;
+      it = ownInstance("saved-files", {}, { dir });
+      s = await it.until("the backup loaded", allKept, 25000);
+      assert(s.settings.loadingProgress === false, `settings from the backup ${s.settings.loadingProgress}`);
+      assert(listed().filter((f) => f.includes(".unreadable-")).length >= before + 2, `damaged files not kept ${listed()}`);
+
+      // A crash right after a change: what was saved (0.4 s later) comes back.
+      await it.ok("menu newTab");
+      await it.ok(`type ${origin}/c?n=aftercrash`);
+      await it.ok("enter");
+      await it.until("the new tab", (x) => x.sidebar.today.some((e) => e.url.includes("n=aftercrash")));
+      await sleep(1500);
+      await it.crash();
+      it = ownInstance("saved-files", {}, { dir });
+      s = await it.until("it came back after the crash", (x) => allKept(x) && x.sidebar.spaces.list.some((sp) => sp.today.some((e) => e.url.includes("n=aftercrash"))), 25000);
+      await it.stop();
+    } finally {
+      if (it.proc.exitCode === null && it.proc.signalCode === null) await it.crash();
+      rmSync(dir, { recursive: true, force: true });
+    }
   },
   async quit() {
     savedSidebar = state().sidebar;

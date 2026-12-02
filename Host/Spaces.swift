@@ -33,16 +33,17 @@ final class Space: Codable {
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     id = try c.decode(UUID.self, forKey: .id)
-    name = Self.name(from: try c.decodeIfPresent(String.self, forKey: .name) ?? "") ?? Self.firstName
-    icon = try c.decodeIfPresent(String.self, forKey: .icon).flatMap(Self.validIcon)
-    color = try c.decodeIfPresent(String.self, forKey: .color).flatMap(Self.validHex)
-    accent = try c.decodeIfPresent(String.self, forKey: .accent).flatMap(Self.validHex)
-    profile = try c.decodeIfPresent(String.self, forKey: .profile).flatMap(Self.validProfile)
-    mode = try c.decodeIfPresent(String.self, forKey: .mode).flatMap { ["light", "dark"].contains($0) ? $0 : nil }
-    strength = try c.decodeIfPresent(Double.self, forKey: .strength).map { min(max($0, 0.1), 0.85) }
-    pinned = try c.decodeIfPresent([SidebarEntry].self, forKey: .pinned) ?? []
-    today = try c.decodeIfPresent([SidebarEntry].self, forKey: .today) ?? []
-    activeEntryID = try c.decodeIfPresent(UUID.self, forKey: .activeEntryID)
+    // Only the id must read: a field that doesn't takes its default, and a row that doesn't is left out.
+    name = Self.name(from: (try? c.decodeIfPresent(String.self, forKey: .name)) ?? "") ?? Self.firstName
+    icon = (try? c.decodeIfPresent(String.self, forKey: .icon))?.flatMap(Self.validIcon)
+    color = (try? c.decodeIfPresent(String.self, forKey: .color))?.flatMap(Self.validHex)
+    accent = (try? c.decodeIfPresent(String.self, forKey: .accent))?.flatMap(Self.validHex)
+    profile = (try? c.decodeIfPresent(String.self, forKey: .profile))?.flatMap(Self.validProfile)
+    mode = (try? c.decodeIfPresent(String.self, forKey: .mode))?.flatMap { ["light", "dark"].contains($0) ? $0 : nil }
+    strength = (try? c.decodeIfPresent(Double.self, forKey: .strength))?.map { min(max($0, 0.1), 0.85) }
+    pinned = try c.decodeIfPresent(LossyList<SidebarEntry>.self, forKey: .pinned)?.items ?? []
+    today = try c.decodeIfPresent(LossyList<SidebarEntry>.self, forKey: .today)?.items ?? []
+    activeEntryID = try? c.decodeIfPresent(UUID.self, forKey: .activeEntryID)
   }
 
   func encode(to encoder: Encoder) throws {

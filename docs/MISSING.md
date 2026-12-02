@@ -254,9 +254,7 @@ Smaller gaps found while building the items above. Each says where the fix goes.
 
 24. **Unloaded tabs no longer fade by default.** Ray used to dim every Today tab whose page wasn't loaded; that is
     now Settings › Tabs and sidebar › Fade icons of unloaded tabs, off by default (Arc's look, Ardia's default).
-25. **Test instances can die on a closed pipe.** Test-only logging uses `FileHandle.standardError.write(_:)`, which
-    raises when the test runner has already closed its end; a hidden instance then crashes (seen 2026-10-29 in
-    `logState`). Fix: the non-throwing `write(contentsOf:)` in the six places that log.
+25. *(Done 2026-12-02: test instances survive a closed log pipe; see Done.)*
 26. **Settings › Tabs/Appearance/Shortcuts not felt by hand.** The reorder haptic, forced light/dark across the app,
     and "Always" scroll bars in Ray's own sidebar and Settings were checked by state and snapshots only.
 
@@ -559,6 +557,8 @@ Smaller gaps found while building the items above. Each says where the fix goes.
 
 | What | When |
 |---|---|
+| A damaged Sidebar.json or Settings.json never wipes the sidebar or settings: rows that don't read are left out one by one (one bad entry used to empty every Space on the next save), an unreadable file is kept aside and the last good copy (`*.backup.json`, made each launch) loads | 2026-12-02, `fix: damaged sidebar or settings file never wipes data` |
+| Test instances survive their runner closing the log pipe (every stderr write raised and ended the app; two crash reports) and an unknown `menu` test command fails instead of crashing | 2026-12-02, `fix: test instances survive closed log pipe` |
 | Renamed to Stingray ("Ray" was taken by two other browsers): every UI string, the app's name and folder (`Stingray.app`; 0.15.0's update zip holds `Ray.app` for Sparkle and the app renames itself on first launch), the engine's pages, the DMG, the cask (`stingray`, with `cask_renames.json` from `ray`), the repo and update feed (`shanuflash/stingray`), and the "From Below" icon as the only app icon (the Neon CRT set removed; a profile's old icon loads as Stingray) | 2026-12-01, `feat: rename to stingray` |
 | Profiles: Settings › Spaces (each Space as a picture of the window in its theme, its editor under them, then Profiles: rename, colour, Delete Profile…, which moves its Spaces to Default and deletes its data), a profile pop-up on Passwords, Autofill, Extensions and Privacy (the Space's profile until picked), Arc's profiles imported as profiles with their Spaces, favorites, history, passwords, cookies and autofill, Little Ray in the Space's profile, and the command bar showing at most one tab from other Spaces | 2026-11-25, `feat: profiles` |
 | New logo and app icons: Neon CRT (a sunset R in 16 scanlines, glowing on a dark screen) is Ray's icon; Settings › Appearance › App icon chooses another (Phosphor, Amber, Ice, Vaporwave, Paper, Mono, Clear, Classic; Vice Nights, Blocks, Beach, Christmas, Halloween, Deep Space, Sakura; Colour, one per theme colour or the one matching it), shown in the Dock while Ray runs and after it quits (a Dock tile plug-in) | 2026-11-25, `feat: neon crt icon and alternate app icons` |
