@@ -475,7 +475,7 @@ enum TestCommands {
   }
 
   private static func respond(_ line: String, _ result: String) {
-    FileHandle.standardError.write("[ray-test] \(line) -> \(result)\n".data(using: .utf8)!)
+    TestEnvironment.writeError("[ray-test] \(line) -> \(result)\n")
   }
 
   /// The command's answer as JSON text; "null" when the value isn't JSON (a top-level null or string).
@@ -586,8 +586,9 @@ enum TestCommands {
     case "menu":
       // History's Reopen Closed Tab and Recently Closed answer from their own target.
       let action = Selector(argument + ":")
-      let target: AnyObject = ClosedTabsMenu.shared.responds(to: action) ? ClosedTabsMenu.shared : AppController.shared
-      if !NSApp.sendAction(action, to: target, from: nil) { result = "no action" }
+      // A name nothing answers is a failed command, not an unrecognized-selector exception that ends the app.
+      let target: AnyObject? = [ClosedTabsMenu.shared, AppController.shared].first { $0.responds(to: action) }
+      if target == nil || !NSApp.sendAction(action, to: target, from: nil) { result = "no action" }
     case "type":
       if let editor { editor.insertText(argument, replacementRange: editor.selectedRange()) } else { result = "no editor" }
     case "enter" where argument == "cmd":
@@ -778,7 +779,7 @@ enum TestCommands {
       result = navHistory(argument)
     case "extinstall":
       AppController.shared.current?.extensions.installUnpacked(argument) { id in
-        FileHandle.standardError.write("[ray-test] installed \(id ?? "nothing")\n".data(using: .utf8)!)
+        TestEnvironment.writeError("[ray-test] installed \(id ?? "nothing")\n")
       }
     case "extrun":
       if let controller = AppController.shared.current, let tab = controller.activeTab {
@@ -1016,7 +1017,7 @@ enum TestCommands {
     default:
       result = "unknown"
     }
-    FileHandle.standardError.write("[ray-test] \(line) -> \(result)\n".data(using: .utf8)!)
+    TestEnvironment.writeError("[ray-test] \(line) -> \(result)\n")
   }
 
   // MARK: Bookmarks

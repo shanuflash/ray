@@ -9,7 +9,7 @@ let launchedInBackground = TestEnvironment["RAY_BACKGROUND"] == "1"
 let dataDirectory: String = {
   // Never fall back to the default data dir: an unset RAY_DATA_DIR would put a test instance on the real profile.
   if TestEnvironment.isTestBuild, (TestEnvironment["RAY_DATA_DIR"] ?? "").isEmpty {
-    FileHandle.standardError.write("[ray] test build needs RAY_DATA_DIR (a throwaway folder); refusing to start\n".data(using: .utf8)!)
+    TestEnvironment.writeError("[ray] test build needs RAY_DATA_DIR (a throwaway folder); refusing to start\n")
     exit(2)
   }
   let base = TestEnvironment["RAY_DATA_DIR"].flatMap { $0.isEmpty ? nil : $0 }
@@ -20,7 +20,7 @@ let dataDirectory: String = {
 do {
   try FileManager.default.createDirectory(atPath: dataDirectory, withIntermediateDirectories: true)
 } catch {
-  FileHandle.standardError.write("[ray] can't use data dir \(dataDirectory): \(error.localizedDescription)\n".data(using: .utf8)!)
+  TestEnvironment.writeError("[ray] can't use data dir \(dataDirectory): \(error.localizedDescription)\n")
   exit(1)
 }
 

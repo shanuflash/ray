@@ -421,7 +421,7 @@ extension BrowserWindowController {
     state["tabPictures"] = tabPictures.ids.map(\.uuidString)
     guard let data = try? JSONSerialization.data(withJSONObject: state),
           let json = String(data: data, encoding: .utf8) else { return }
-    FileHandle.standardError.write("[ray-state] \(json)\n".data(using: .utf8)!)
+    TestEnvironment.writeError("[ray-state] \(json)\n")
   }
 }
 

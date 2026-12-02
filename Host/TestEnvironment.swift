@@ -11,6 +11,12 @@ enum TestEnvironment {
 
   static func log(_ message: @autoclosure () -> String) {
     guard isTestBuild else { return }
-    FileHandle.standardError.write("[ray] \(message())\n".data(using: .utf8)!)
+    writeError("[ray] \(message())\n")
+  }
+
+  /// Writes to stderr without raising: once a test runner has closed its end of the pipe, `write(_:)` throws an
+  /// Objective-C exception that ends the app.
+  static func writeError(_ text: String) {
+    try? FileHandle.standardError.write(contentsOf: Data(text.utf8))
   }
 }
