@@ -231,6 +231,12 @@ extension SidebarView {
       if drag.entry.kind != .favorite { return .favorites(others) }
       return .favorites(min(row * columns + column, others))
     }
+    // With no favorites, the Space's name above the list is the way up to them: a tab over it opens the Add to
+    // Favorites slot (the strip above the list was all that was left once the name came in).
+    if !drag.entry.isFolder, drag.entry.kind != .favorite, !spaceHeader.isHidden,
+       !favorites.contains(where: { $0 !== drag.entry }), convert(point, to: content).y < listTop {
+      return .favorites(0)
+    }
     let height = Self.rowHeight
     // Measured from the list's first row (the Space's name sits above it).
     let centre = convert(point, to: content).y - listTop - drag.grab.y + (drag.ghost?.frame.height ?? height) / 2

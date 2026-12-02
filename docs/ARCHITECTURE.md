@@ -403,7 +403,8 @@ back to shows nothing, never its first pin. Today rows whose tab closes to chang
 switch ends a rename (Done) and puts a dragged row back (`endInteractionsForSpaceSwitch`). A tab a page in another
 Space opens stays there, unseen, with an "Opened in ‹Space›" note.
 
-**Sidebar.** The Space's name heads its list (`SpaceHeaderView`). Its icons sit in the footer (`SpaceDockView`: 26 pt
+**Sidebar.** The Space's name heads its list (`SpaceHeaderView`); with no favorites, a tab dragged over it opens the Add to
+Favorites slot (`dropTarget`), since the name took the strip that used to lead there. Its icons sit in the footer (`SpaceDockView`: 26 pt
 cells, dots past what fits, hidden with one Space) with a + for New Space. The + is a menu: New Space…, New Folder,
 New Tab. Menus: the footer icon's and the name's (Edit Space…, Move Left and Right, New Space…, Delete Space…), Move
 to in row menus, and the Spaces menu (⌃1–9, ⌥⌘→ and ⌥⌘←). The command bar's tab rows of another Space say
