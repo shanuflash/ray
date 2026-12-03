@@ -146,13 +146,32 @@ final class JumpCloudRelay {
     // Give the page a moment: signed in already, JumpCloud's script moves the tab on to the console by itself. Signed out,
     // the page may still rewrite its own address (a step, a query), so only reaching the console counts.
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.settleDelay) { [weak self, weak tab, weak controller] in
-      guard let self, let tab, let controller, !tab.closed, tab.committedOrigin == match.origin,
-            !JumpCloudLogin.reachedConsole(tab.url) else { return }
+      guard let self, let tab, let controller, !tab.closed, tab.committedOrigin == match.origin else { return }
+      // Signed in already, the login page sends the tab to the console, not on to the app the sign-in was for: go on to it.
+      if JumpCloudLogin.reachedConsole(tab.url) {
+        return self.continueSignedIn(match, pageURL: pageURL, tab: tab)
+      }
       guard RaySettings.shared[.jumpCloudRelay] else { return self.showNotice(in: controller) }
       // Signed in, the page may have moved on to a step-up by itself: relay that, not a sign-in.
       let now = JumpCloudLogin.match(committedOrigin: tab.committedOrigin, url: tab.url)
       self.trigger(now?.stepUp == true ? now! : match, pageURL: pageURL, tab: tab, controller: controller)
     }
+  }
+
+  /// A login page for an app (`context` and `redirectTo`, as it committed or as the page script reported it before the page
+  /// rewrote it) that went on to the console by itself: send the tab on to the app's sign-in instead. Once per address within
+  /// `loopWindow`, so a sign-in JumpCloud keeps sending back here stops.
+  private func continueSignedIn(_ match: JumpCloudLogin.Match, pageURL: String, tab: RayCoreTab) {
+    guard RaySettings.shared[.jumpCloudRelay] else { return }
+    let now = ProcessInfo.processInfo.systemUptime
+    let flow = pendingFlows[tab.tabId].flatMap { now - $0.at < Self.flowLifetime ? $0.url : nil }
+    guard let next = JumpCloudLogin.continuation(of: pageURL, consoleHost: match.consoleHost)
+      ?? flow.flatMap({ JumpCloudLogin.continuation(of: $0, consoleHost: match.consoleHost) }) else { return }
+    pendingFlows[tab.tabId] = nil
+    if let last = lastContinued[tab.tabId], last.url == next, now - last.at < Self.loopWindow { return }
+    lastContinued[tab.tabId] = (next, now)
+    continuations += 1
+    tab.loadURL(next, userInitiated: true)
   }
 
   /// The relay is off and the user is about to sign in to JumpCloud: say once per launch that Ray can do JumpCloud Go, with
