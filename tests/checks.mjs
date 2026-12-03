@@ -112,7 +112,9 @@ function serve(req, res) {
   const url = new URL(req.url, "http://x");
   if (url.pathname.startsWith("/safe-storage/")) {
     safeStorageRequests.push({ path: url.pathname, cookie: req.headers.cookie ?? "" });
-    const headers = { "content-type": "text/html" };
+    // no-store: a relaunch restores the tab with its history, and a restored page is shown from the HTTP cache when it
+    // can be (Chrome's session restore), so without it the relaunch would never ask the server and show its cookie.
+    const headers = { "content-type": "text/html", "cache-control": "no-store" };
     // Only when the browser didn't send it: a relaunch reloads this page, and must show the stored cookie, not a new one.
     if (url.pathname === "/safe-storage/set" && !/ray_safe=/.test(req.headers.cookie ?? ""))
       headers["set-cookie"] = `ray_safe=${url.searchParams.get("v")}; Max-Age=86400; Path=/`;
