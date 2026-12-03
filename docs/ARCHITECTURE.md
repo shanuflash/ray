@@ -1131,6 +1131,9 @@ tab to the console. `page_script.js` therefore posts `jumpCloudFlow` (the top fr
 jumpcloud.com with `context=` in the query); `JumpCloudRelay.flowReported` keeps it per tab for 5 minutes
 (`flowLifetime`) when the engine's origin is a JumpCloud login host and `continuation` accepts it, and `done` uses it
 third, after the committed and current addresses. State log `flowReports`.
+After a sign-in goes on to an app, `lastContinued` keeps that address per tab for `flowLifetime`: a step-up relay whose
+history holds no pending sign-in (the login page rewrote itself to bare `/login`) goes on to it again, never back to the
+page the sign-in started from.
 
 **Step-up.** `/login/stepup` asking for JumpCloud Go (`factors` or `mfaType` with `durt`; an app's policy wants a
 fresh check on a session Ray has, which Ray cannot answer) relays too (`Match.stepUp`, also when a signed-in login
