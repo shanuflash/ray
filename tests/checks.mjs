@@ -6033,6 +6033,11 @@ const checks = {
           `if (sessionStorage.went) return; sessionStorage.went = 1; ` +
           `location.href = "https://console.jumpcloud.com/login/stepup?factors=durt&step=mfa&mfaType=durt&extra=x" }, 300))</script>`);
       }
+      if (url.pathname === "/saml2/argostep") {
+        // The app's policy answers the sign-in with a step-up: JumpCloud sends the tab on to it.
+        res.writeHead(302, { location: "https://console.jumpcloud.com/login/stepup?factors=durt&step=mfa&mfaType=durt" });
+        return res.end();
+      }
       if (url.pathname === "/login/stepup") {
         res.writeHead(200, { "content-type": "text/html" });
         return res.end("<title>JumpCloud</title><p>verify</p>");
@@ -6258,6 +6263,15 @@ const checks = {
       state = await relay();
       assert(state.stepUps === ups + 1 && state.lastResult === "signedIn", `step-up ${JSON.stringify(state)}`);
       assert(navigations().includes(stepUpURL), `Chrome went to ${JSON.stringify(navigations())}`);
+      // The login page dropped its query (rewrote itself to a bare /login) and the app's sign-in then needs a step-up: the
+      // step-up's relay goes on to the app's sign-in again, never back to the page the sign-in started from.
+      const argostep = () => requests.filter((r) => r.host === "sso.jumpcloud.com" && r.path === "/saml2/argostep?samlToken=t5").length;
+      const backBefore = (await relay()).backToApp;
+      await signOut();
+      await goTo("/login?context=sso&redirectTo=saml2%2Fargostep%3FsamlToken%3Dt5&drop=1", true);
+      await until("went on to the app again after the step-up", () => argostep() >= 2, 20000);
+      state = await relay();
+      assert(state.stepUps === ups + 1 && state.backToApp === backBefore, `step-up after a bare login ${JSON.stringify(state)}`);
       // ...or, with no such page (the app's sign-in went straight to the step-up), back to the app's own page.
       const appVisits = () => requests.filter((r) => r.host === "argocd.ray.test").length;
       ups = state.stepUps;

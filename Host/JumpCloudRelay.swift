@@ -56,6 +56,10 @@ final class JumpCloudRelay {
   /// `redirectTo`). The login page rewrites its address to a bare `/login` as it starts, which can come before Ray hears of
   /// the commit, so the committed address alone may have lost the sign-in the relay has to go on to.
   private var pendingFlows: [Int32: (url: String, at: TimeInterval)] = [:]
+  /// Per tab, where the last sign-in for an app went on to (`ssoRedirectUrl` + `redirectTo`). The app's policy may answer that
+  /// with a step-up, whose own address carries nothing, and the page the step-up came from has by then rewritten itself to a
+  /// bare `/login`: the step-up's relay goes on to the same place again.
+  private var lastContinued: [Int32: (url: String, at: TimeInterval)] = [:]
   private var terminating: NSObjectProtocol?
 
   // For the state log.
@@ -496,9 +500,18 @@ final class JumpCloudRelay {
         ?? JumpCloudLogin.continuation(of: tab.url, consoleHost: console)
         ?? remembered.flatMap { JumpCloudLogin.continuation(of: $0, consoleHost: console) }).map(JumpCloudLogin.AfterStepUp.go) ?? .stay
       if after == .stay, relay.match.stepUp { after = JumpCloudLogin.afterStepUp(tab.navigationEntries, consoleHost: console) }
+      // A step-up with no pending sign-in in the history (the login page it came from rewrote itself) and not the app's own
+      // page to go back to blindly: the app sign-in the last relay went on to.
+      let now = ProcessInfo.processInfo.systemUptime
+      if relay.match.stepUp, case .go = after {} else if relay.match.stepUp, let last = lastContinued[tab.tabId],
+                                                         now - last.at < Self.flowLifetime {
+        after = .go(last.url)
+      }
+      lastContinued[tab.tabId] = nil
       switch after {
       case .go(let next):
         continuations += 1
+        if !relay.match.stepUp { lastContinued[tab.tabId] = (next, now) }
         tab.loadURL(next, userInitiated: true)
       case .back(let offset):
         backToApp += 1
