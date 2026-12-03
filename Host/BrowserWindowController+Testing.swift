@@ -405,6 +405,7 @@ extension BrowserWindowController {
       "openLittleRayInRay": MainMenu.keyEquivalent(of: #selector(AppController.openLittleRayInRay(_:))) ?? NSNull(),
     ] as [String: Any]
     state["shortcuts"] = MenuShortcuts.debug
+    state["hangs"] = HangWatch.debug
     state["welcomeAgainItem"] = MainMenu.alternateInfo(of: #selector(AppController.showWelcomeAgain(_:))) ?? NSNull()
     state["pageFullscreen"] = pageFullscreenDebug
     state["dragPeek"] = dragPeekState
@@ -424,7 +425,7 @@ extension BrowserWindowController {
     state["tabPictures"] = tabPictures.ids.map(\.uuidString)
     guard let data = try? JSONSerialization.data(withJSONObject: state),
           let json = String(data: data, encoding: .utf8) else { return }
-    FileHandle.standardError.write("[ray-state] \(json)\n".data(using: .utf8)!)
+    TestEnvironment.writeError("[ray-state] \(json)\n")
   }
 }
 

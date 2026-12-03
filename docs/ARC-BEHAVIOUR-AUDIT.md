@@ -237,4 +237,4 @@ restore). Ranked by what a switcher hits first:
 13. Launch on an empty Space opened its first pinned tab. Fixed.
 14. A peeking sidebar slid away mid-rename. Fixed.
 
-Pages keep their keys first (owner: as Chrome). What's left is `docs/MISSING.md` Known limitations 81.
+Pages keep their keys first (owner: as Chrome). What's left is `docs/MISSING.md` Known limitations 82.

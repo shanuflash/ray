@@ -137,6 +137,15 @@ shortcut either. Shifted key equivalents must be uppercase ("C" for ⇧⌘C).
 ### Model and persistence
 
 `Host/SidebarModel.swift` holds `SidebarEntry`, `SidebarState` and `SidebarStore`, which saves Sidebar.json.
+
+**Never losing a saved file** (`Host/SavedFile.swift`, check `saved-files`). Sidebar.json and Settings.json are read
+once at launch and written whole with `.atomic`, Sidebar.json 0.4 s after a change (and at once on quit or a window
+close), Settings.json 0.2 s after. Every list in Sidebar.json decodes one row at a time (`LossyList`): a damaged
+entry, a Space without an id or an entry kind a newer version wrote is left out, never the file; when anything is left
+out, the whole original is kept as `Sidebar.unreadable-<time>.json`. A file that won't read at all (bad JSON, or no
+Space reads) is moved aside under that name and `<name>.backup.json` loads instead, the copy written at each launch
+whose file read. If the damaged file can't be moved, that store doesn't save for the session rather than write over
+it. The same goes for Settings.json (its keys are already read one by one). A crash loses at most the last 0.4 s.
 Folders are `SidebarEntry`s of kind `.folder` in `state.pinned` (nested) or `state.today` (one level). They are kept
 in tree order with `parentID` links. `normalizePinned()` and `normalizeToday()` rebuild a valid tree after every
 change and on load: a Today folder with no tab goes, as Chrome's group does. Each entry has `color`
@@ -1179,7 +1188,7 @@ Observers run on the next turn, not inside `set`, so code that changes a setting
 `RaySettings.shared[.key]` itself.
 
 Settings.json in the data dir, next to Sidebar.json, is a dictionary saved 0.2 s after a change and on quit, with
-sorted keys. A missing or invalid value loads as its default, and keys this build does not know are written back as
+sorted keys; a damaged one is kept aside and its backup loads (`SavedFile`, "Model and persistence"). A missing or invalid value loads as its default, and keys this build does not know are written back as
 they were. It also holds Ray's own state as typed fields, not settings: the hosts the user zoomed, `zoomAdopted`, the
 Settings window's frame and `onboarded`. Private windows read it and never write to it (their zoomed hosts stay in
 memory). Every setting's value is written, so a changed default never reaches an existing profile by itself.
@@ -1625,6 +1634,18 @@ Tests: state log `updater`; check `updater-config`.
   `screencapture -l` of the state log's `windowNumber`.
 - The state log (`[ray-state]`, with `RAY_LOG_STATE`) has the keys named under each feature.
 - `Host/TestEnvironment.swift` and the `RAY_*` overrides exist only in the test app (`-D RAY_TEST_HOOKS`).
+- `Host/HangWatch.swift` (test app only): a run-loop observer that times each stretch the main thread is busy between
+  waits; over 100 ms counts as a hang. State log `hangs` (`count`, `longestMs`, `recent` with the test command that
+  ran last); `hangs reset` clears it. The `long-session` check cycles tabs, ⌃Tab, the command bar, the library, site
+  controls, a peek and the sidebar on its own instance and fails on any hang or anything left open.
+- Before every check but boot, quit and restore, the runner's `baseline()` sends `reset` (closes the command bar,
+  find bar, site controls, library, panels, notes, a peek, a drag or rename, the ⌃Tab switcher, a sheet and the
+  Settings window, and docks a hidden sidebar) and opens the start page (/a) again if a check closed it. Every
+  DevTools `send` gives up after 30 s and every check after 5 min, so one stuck call fails that check, not the run.
+  A check that leans on another's leftovers (`folderIDs`) names it in `affected.mjs`'s `needs`.
+- `ownInstance(name, env, { dir, files })` in `checks.mjs` starts an instance of its own, optionally on an existing
+  data dir or with files written into it first; `crash()` kills it without a quit, `stop({ keep: true })` keeps its
+  data dir for a relaunch.
 - Performance tooling is `tests/perf.mjs`, `tests/perf-rusage.py` and `docs/PERFORMANCE.md`.
 
 ## Reference clones and upstream watch

@@ -27,6 +27,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
   private var questionPanels: Panels?
 
   var isOpen: Bool { window?.isVisible ?? false }
+
+  /// Test checks: the next ⌘, opens as the first one does.
+  func forgetLastPane() { lastPane = nil }
   var isKey: Bool { window?.isKeyWindow ?? false }
 
   /// Brings the window forward at a pane: `name` is a pane's id; nil is the last pane shown, or General. A pane the window

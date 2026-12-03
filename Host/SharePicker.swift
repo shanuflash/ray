@@ -257,7 +257,7 @@ final class SharePicker {
         }
       }))
     shown = (request, view, handle)
-    if let entry = controller.state.entry(for: request.tab!) { pictureTab(entry) }
+    if let tab = request.tab, let entry = controller.state.entry(for: tab) { pictureTab(entry) }
     reload()
     refresher?.invalidate()
     refresher = Timer.scheduledTimer(withTimeInterval: 2.5, repeats: true) { [weak self] _ in self?.reload() }

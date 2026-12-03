@@ -475,7 +475,7 @@ enum TestCommands {
   }
 
   private static func respond(_ line: String, _ result: String) {
-    FileHandle.standardError.write("[ray-test] \(line) -> \(result)\n".data(using: .utf8)!)
+    TestEnvironment.writeError("[ray-test] \(line) -> \(result)\n")
   }
 
   /// The command's answer as JSON text; "null" when the value isn't JSON (a top-level null or string).
@@ -579,15 +579,46 @@ enum TestCommands {
     let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
     guard let command = parts.first else { return }
     let argument = parts.count > 1 ? parts[1] : ""
+    HangWatch.lastCommand = String(line.prefix(80))
     let window = AppController.shared.current?.window
     let editor = window?.firstResponder as? NSTextView
     var result = "ok"
     switch command {
+    case "reset":
+      // Between checks: whatever a check left open closes, so the next one starts from a quiet window.
+      for controller in AppController.shared.windows {
+        controller.closeCommandBar(focus: false)
+        controller.closeFind()
+        controller.closeSiteControls()
+        controller.closeLibrary()
+        controller.panels.close()
+        controller.notes.dismiss(overlapping: .infinite)
+        controller.endPeek(animated: false)
+        controller.sidebar.endInteractionsForSpaceSwitch()
+        controller.tabSwitcher.cancel("reset")
+        if let sheet = controller.window.attachedSheet { controller.window.endSheet(sheet, returnCode: .cancel) }
+        if controller.state.sidebarHidden { controller.toggleSidebar() }
+      }
+      SettingsWindowController.shared.close()
+      SettingsWindowController.shared.forgetLastPane()
+      // `reset <n>`: Today keeps its first n tabs (and the start page and the tab on screen), so a long run's
+      // leftovers never push rows out of the sidebar's view.
+      if let keep = Int(argument), let controller = AppController.shared.current {
+        let start = TestEnvironment["RAY_START_URL"] ?? ""
+        let tabs = controller.state.today.filter { !$0.isFolder }
+        for entry in tabs.dropFirst(keep) where entry.id != controller.state.activeEntryID && entry.currentURL != start {
+          if entry.isLive { controller.closeByUser(entry) } else { controller.state.remove(entry) }
+        }
+        controller.changed("reset")
+      }
+    case "hangs" where argument == "reset":
+      HangWatch.reset()
     case "menu":
       // History's Reopen Closed Tab and Recently Closed answer from their own target.
       let action = Selector(argument + ":")
-      let target: AnyObject = ClosedTabsMenu.shared.responds(to: action) ? ClosedTabsMenu.shared : AppController.shared
-      if !NSApp.sendAction(action, to: target, from: nil) { result = "no action" }
+      // A name nothing answers is a failed command, not an unrecognized-selector exception that ends the app.
+      let target: AnyObject? = [ClosedTabsMenu.shared, AppController.shared].first { $0.responds(to: action) }
+      if target == nil || !NSApp.sendAction(action, to: target, from: nil) { result = "no action" }
     case "type":
       if let editor { editor.insertText(argument, replacementRange: editor.selectedRange()) } else { result = "no editor" }
     case "enter" where argument == "cmd":
@@ -778,7 +809,7 @@ enum TestCommands {
       result = navHistory(argument)
     case "extinstall":
       AppController.shared.current?.extensions.installUnpacked(argument) { id in
-        FileHandle.standardError.write("[ray-test] installed \(id ?? "nothing")\n".data(using: .utf8)!)
+        TestEnvironment.writeError("[ray-test] installed \(id ?? "nothing")\n")
       }
     case "extrun":
       if let controller = AppController.shared.current, let tab = controller.activeTab {
@@ -1016,7 +1047,7 @@ enum TestCommands {
     default:
       result = "unknown"
     }
-    FileHandle.standardError.write("[ray-test] \(line) -> \(result)\n".data(using: .utf8)!)
+    TestEnvironment.writeError("[ray-test] \(line) -> \(result)\n")
   }
 
   // MARK: Bookmarks

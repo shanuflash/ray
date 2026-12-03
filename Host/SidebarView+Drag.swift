@@ -224,7 +224,8 @@ extension SidebarView {
       let count = others + 1
       let columns = min(count, 4)
       let rows = Int(ceil(Double(count) / Double(columns)))
-      let tileWidth = (bounds.width - inset * 2 - CGFloat(columns - 1) * 8) / CGFloat(columns)
+      // A sidebar narrower than its tiles' gaps would divide by nothing: Int(inf) traps.
+      let tileWidth = max(1, (bounds.width - inset * 2 - CGFloat(columns - 1) * 8) / CGFloat(columns))
       let column = min(max(Int((point.x - inset) / (tileWidth + 8)), 0), columns - 1)
       let row = min(max(Int((point.y - tilesView.frame.minY) / (Self.tileHeight + 8)), 0), rows - 1)
       // Into favorites from elsewhere, they light up as a whole and the tab goes at the end.

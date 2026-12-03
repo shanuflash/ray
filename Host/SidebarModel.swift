@@ -239,28 +239,32 @@ final class SidebarState: Codable {
 
   init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
-    defaultFavorites = try c.decodeIfPresent([SidebarEntry].self, forKey: .favorites) ?? []
-    profileFavorites = try c.decodeIfPresent([String: [SidebarEntry]].self, forKey: .profileFavorites) ?? [:]
+    defaultFavorites = try c.decodeIfPresent(LossyList<SidebarEntry>.self, forKey: .favorites)?.items ?? []
+    profileFavorites = (try? c.decodeIfPresent([String: LossyList<SidebarEntry>].self, forKey: .profileFavorites))?
+      .map { $0.mapValues(\.items) } ?? [:]
     profiles = (try? c.decodeIfPresent([ProfileInfo].self, forKey: .profiles)) ?? []
-    sidebarHidden = try c.decodeIfPresent(Bool.self, forKey: .sidebarHidden) ?? false
-    fullScreen = try c.decodeIfPresent(Bool.self, forKey: .fullScreen)
-    pageToolbar = try c.decodeIfPresent(Bool.self, forKey: .pageToolbar)
-    fullAddress = try c.decodeIfPresent(Bool.self, forKey: .fullAddress)
-    let saved = (try? c.decodeIfPresent([Space].self, forKey: .spaces)) ?? nil
+    sidebarHidden = (try? c.decodeIfPresent(Bool.self, forKey: .sidebarHidden)) ?? false
+    fullScreen = try? c.decodeIfPresent(Bool.self, forKey: .fullScreen)
+    pageToolbar = try? c.decodeIfPresent(Bool.self, forKey: .pageToolbar)
+    fullAddress = try? c.decodeIfPresent(Bool.self, forKey: .fullAddress)
+    let saved = try c.decodeIfPresent(LossyList<Space>.self, forKey: .spaces)?.items
     if let saved, !saved.isEmpty {
       spaces = saved
+    } else if c.contains(.spaces) {
+      // Spaces that all failed to read are a damaged file, not one from before Spaces: never start it over empty.
+      throw DecodingError.dataCorruptedError(forKey: .spaces, in: c, debugDescription: "no Space could be read")
     } else {
       // A file from before Spaces: everything goes into one Space.
       let first = Space(name: Space.firstName)
-      first.pinned = try c.decodeIfPresent([SidebarEntry].self, forKey: .pinned) ?? []
-      first.today = try c.decodeIfPresent([SidebarEntry].self, forKey: .today) ?? []
-      first.activeEntryID = try c.decodeIfPresent(UUID.self, forKey: .activeEntryID)
+      first.pinned = try c.decodeIfPresent(LossyList<SidebarEntry>.self, forKey: .pinned)?.items ?? []
+      first.today = try c.decodeIfPresent(LossyList<SidebarEntry>.self, forKey: .today)?.items ?? []
+      first.activeEntryID = try? c.decodeIfPresent(UUID.self, forKey: .activeEntryID)
       spaces = [first]
     }
     // A Space id seen twice (a hand-edited file) keeps its first.
     var seen = Set<UUID>()
     spaces = spaces.filter { seen.insert($0.id).inserted }
-    let wanted = try c.decodeIfPresent(UUID.self, forKey: .currentSpaceID)
+    let wanted = try? c.decodeIfPresent(UUID.self, forKey: .currentSpaceID)
     let list = spaces
     currentSpaceID = wanted.flatMap { id in list.first { $0.id == id }?.id } ?? list[0].id
     // Favorites of a profile no Space uses any more stay (the profile's data does too); entries of a kind that
@@ -433,16 +437,28 @@ final class SidebarStore {
     url = directory.map { URL(fileURLWithPath: $0).appendingPathComponent("Sidebar.json") }
   }
 
+  /// The saved sidebar, or nil on a first run. A damaged file is kept aside and the last one that read loads instead
+  /// (`SavedFile`); one that can't be moved aside turns saving off for this session rather than be written over.
   func load() -> SidebarState? {
-    guard let url, let data = try? Data(contentsOf: url),
-          let state = try? JSONDecoder().decode(SidebarState.self, from: data) else { return nil }
+    guard let url else { return nil }
+    let read = SavedFile.read(url) { data -> (value: SidebarState, lossy: Bool)? in
+      let decoder = JSONDecoder()
+      let count = LossyCount()
+      decoder.userInfo[LossyCount.key] = count
+      guard let state = try? decoder.decode(SidebarState.self, from: data) else { return nil }
+      return (state, count.dropped > 0)
+    }
+    writable = read.writable
+    guard let state = read.value else { return nil }
     state.normalizePinned()
     state.normalizeToday()
     return state
   }
 
+  private var writable = true
+
   func save(_ state: SidebarState) {
-    guard url != nil else { return }
+    guard url != nil, writable else { return }
     pending?.cancel()
     let work = DispatchWorkItem { [weak self] in self?.write(state, now: false) }
     pending = work
@@ -456,7 +472,7 @@ final class SidebarStore {
   }
 
   private func write(_ state: SidebarState, now: Bool) {
-    guard let url else { return }
+    guard let url, writable else { return }
     state.allEntries.forEach { $0.remember() }
     guard let data = try? JSONEncoder().encode(state) else { return }
     if now {

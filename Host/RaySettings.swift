@@ -43,13 +43,20 @@ final class RaySettings {
   static let sidebarWidthDidChange = Notification.Name("RaySidebarWidthDidChange")
 
   private let url: URL?
+  /// False when an unreadable Settings.json couldn't be moved aside: it's never written over.
+  private let writable: Bool
   private var pending: DispatchWorkItem?
   private var themeObservation: SettingsObservation?
 
   init(directory: String?) {
     url = directory.map { URL(fileURLWithPath: $0).appendingPathComponent("Settings.json") }
-    var file = url.flatMap { try? Data(contentsOf: $0) }
-      .flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] ?? [:]
+    let read = url.map { url in
+      SavedFile.read(url) { data in
+        (try? JSONSerialization.jsonObject(with: data) as? [String: Any]).map { (value: $0, lossy: false) }
+      }
+    }
+    writable = read?.writable ?? true
+    var file = read?.value ?? [:]
     for (old, new) in AnySettingKey.aliases where file[new] == nil {
       if let value = file[old] { file[new] = value }
     }
@@ -240,7 +247,7 @@ final class RaySettings {
   }
 
   private func save() {
-    guard url != nil else { return }
+    guard url != nil, writable else { return }
     pending?.cancel()
     let work = DispatchWorkItem { [weak self] in self?.flush() }
     pending = work
@@ -250,7 +257,7 @@ final class RaySettings {
   func flush() {
     pending?.cancel()
     pending = nil
-    guard let url else { return }
+    guard let url, writable else { return }
     var file = unknown
     for key in AnySettingKey.all { file[key.id] = values[key.id].flatMap { key.json(of: $0) } }
     file["zoomedHosts"] = zoomedHosts

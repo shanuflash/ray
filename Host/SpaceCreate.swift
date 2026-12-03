@@ -541,6 +541,7 @@ final class SpaceIconGrid: NSView {
 
   private func index(at point: NSPoint) -> Int? {
     let step = bounds.width / CGFloat(columns)
+    guard step > 0, point.x.isFinite, point.y.isFinite else { return nil }
     let index = Int(point.y / Self.cell) * columns + Int(point.x / step)
     return items.indices.contains(index) ? index : nil
   }

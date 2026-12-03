@@ -10,7 +10,7 @@ import { tmpdir, homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync, crc32 } from "node:zlib";
-import { createDecipheriv, createHash, generateKeyPairSync, pbkdf2Sync, sign } from "node:crypto";
+import { createDecipheriv, createHash, generateKeyPairSync, pbkdf2Sync, randomUUID, sign } from "node:crypto";
 
 /** A square PNG of one colour, for fixture icons. */
 function solidPNG(size) {
@@ -259,10 +259,18 @@ async function connect() {
     } else events.push(msg);
   };
 }
-function send(method, params = {}, sessionId) {
+// Every DevTools call has its deadline: one that never answers (a page held by a dialog, a worker that stopped) used
+// to stall the whole suite for an hour.
+function send(method, params = {}, sessionId, ms = 30000) {
   const id = nextId++;
   ws.send(JSON.stringify({ id, method, params, sessionId }));
-  return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(`DevTools ${method} didn't answer in ${ms / 1000} s`));
+    }, ms);
+    pending.set(id, { resolve: (v) => { clearTimeout(timer); resolve(v); }, reject: (e) => { clearTimeout(timer); reject(e); } });
+  });
 }
 async function targets() {
   return (await send("Target.getTargets")).targetInfos.filter((t) => t.type === "page");
@@ -382,6 +390,20 @@ async function closeSettingsWindow() {
   await command("settings close");
   await until("settings window closed", async () => { await command("state"); return state().settingsWindow.open === false; });
 }
+/** Before every check: nothing a check left open stays open (`reset`), and the start page (/a) is there, so a check
+ * never depends on what ran before it. */
+async function baseline() {
+  await command("reset 6");
+  await command("state");
+  if (!tabFor("/a")) {
+    // Reached from another page, as the start page is, so its Back is plain Back (a tab opened bare counts as opened
+    // by the tab in front, and Back would close it).
+    await send("Target.createTarget", { url: `${origin}/c?apre` });
+    const pre = await session("/c?apre");
+    await evaluate(pre.sessionId, `location.href = "/a"`);
+    await until("the start page back", async () => { await command("state"); return tabFor("/a"); });
+  }
+}
 /** Each setting back to its default, so a check leaves nothing for the next. */
 async function resetSettings() {
   for (const [name, value] of [["minimalURL", "off"], ["loadingProgress", "on"], ["theme", "default"], ["defaultZoom", "1"],
@@ -395,8 +417,8 @@ async function resetSettings() {
 /** A hidden instance of its own (own data dir, DevTools port and pasteboard), for checks that need launch settings the
  * shared one hasn't (RAY_REAUTH, RAY_TEST_SECRETS). `cmd` answers as `commandResult` does; `now()` logs and returns its
  * state; `stop()` quits it (killed after 15 s) and deletes its data dir. */
-function ownInstance(name, env) {
-  const dir = mkdtempSync(join(tmpdir(), `ray-${name}-`));
+function ownInstance(name, env, { dir = mkdtempSync(join(tmpdir(), `ray-${name}-`)), files = {} } = {}) {
+  for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, file), text);
   const it = { dir, log: "", states: [], port: 10100 + Math.floor(Math.random() * 200) };
   let partial = "";
   it.proc = spawn(join(app, "Contents/MacOS/Ray"), [], {
@@ -445,11 +467,16 @@ function ownInstance(name, env) {
       throw new Error(`${error.message}; passwords ${JSON.stringify(s.passwordsPane)}, autofill ${JSON.stringify(s.autofillPane)}`);
     }
   };
-  it.stop = async () => {
+  /** Ends it the way a crash or a power cut would: no quit, no last save. */
+  it.crash = async () => {
+    it.proc.kill("SIGKILL");
+    await Promise.race([it.exit, sleep(10000)]);
+  };
+  it.stop = async ({ keep = false } = {}) => {
     it.proc.stdin.write("menu quit\n");
     const code = await Promise.race([it.exit, sleep(15000).then(() => "timeout")]);
     if (code === "timeout") it.proc.kill("SIGKILL");
-    rmSync(it.dir, { recursive: true, force: true });
+    if (!keep) rmSync(it.dir, { recursive: true, force: true });
     assert(code !== "timeout", `the ${name} instance didn't quit within 15 s`);
   };
   return it;
@@ -739,6 +766,11 @@ const checks = {
     await command("escape");
   },
   async "bar-switch-to-tab"() {
+    // A Page B tab to switch to (page-channel's, or its own when run alone).
+    if (!state().tabs.some((t) => t.title === "Page B")) {
+      await send("Target.createTarget", { url: `${origin}/b` });
+      await until("a Page B tab", async () => { await command("state"); return state().tabs.some((t) => t.title === "Page B"); });
+    }
     // From another tab: the current one is never offered.
     if (activeTabState()?.title === "Page B") {
       await command(`row ${entryOfTab(tabFor("/a").id).id}`);
@@ -755,8 +787,7 @@ const checks = {
     await command("enter");
     await until("bar closed", () => state().commandBar === null);
     assert(state().tabs.length === before, "switching opened a tab");
-    const active = state().tabs.find((t) => t.id === state().active);
-    assert(active.title === "Page B" && oneVisibleActive(), `active is ${active.title}`);
+    await until("Page B shown", async () => { await command("state"); return activeTabState()?.title === "Page B" && oneVisibleActive(); });
   },
   async "bar-history"() {
     const { sessionId } = await session("/a");
@@ -2053,10 +2084,12 @@ const checks = {
     await command(`rowclick ${t2} cmd`);
     assert(same(await selection(), [t0, t1, t2]), `picked ${state().sidebar.selection}`);
     await command(`rowclick ${t0} cmd`);
+    // The folder this makes, not one an earlier check left in Today.
+    const older = new Set(state().sidebar.today.filter((e) => e.kind === "folder").map((e) => e.id));
     await command("selaction newfolder");
     const folder = await until("folder with both", async () => {
       await command("state");
-      const f = state().sidebar.today.find((e) => e.kind === "folder");
+      const f = state().sidebar.today.find((e) => e.kind === "folder" && !older.has(e.id));
       const byId = (id) => state().sidebar.today.find((e) => e.id === id);
       return f && byId(t1)?.parent === f.id && byId(t2)?.parent === f.id && state().sidebar.selection.length === 0 ? f : null;
     });
@@ -2144,7 +2177,8 @@ const checks = {
     const live = async () => { await command("state"); return state(); };
 
     await todayTabs(state().sidebar.today.length + 3);
-    const tabs = today().filter((e) => e.live && e.url.includes("/c?n=")).slice(0, 3).map((e) => e.tab);
+    // Tabs in no folder yet (an earlier check may have left one in Today).
+    const tabs = today().filter((e) => e.live && !e.parent && e.url.includes("/c?n=")).slice(0, 3).map((e) => e.tab);
     assert(tabs.length === 3, `fixture tabs ${JSON.stringify(today())}`);
 
     // The extension groups two tabs and names it: a Today folder appears over them, in its colour, with its name.
@@ -5467,9 +5501,10 @@ const checks = {
   },
   async "settings-zoom"() {
     await resetSettings();
-    await command(`row ${entryOfTab(tabFor("/a").id).id}`);
-    await until("/a active", () => state().active === tabFor("/a").id);
-    const { sessionId } = await session("/a");
+    // A page of its own: with several /a tabs open, DevTools' first could be another than the one on screen.
+    await goTo(`${origin}/a?zoom`, true);
+    await until("its page active", async () => { await command("state"); return activeTabState()?.url.endsWith("/a?zoom"); });
+    const { sessionId } = await session("/a?zoom");
     const dpr = async () => evaluate(sessionId, `window.devicePixelRatio`);
     const base = await dpr();
     let zoomed = 0;
@@ -6905,10 +6940,11 @@ const checks = {
 
     // Deleting a page from history takes its closed tab out of Recently Closed too.
     await closeActive("?reopenX");
-    const listedBefore = closed().items.length;
+    // Counted in the whole list: the menu shows only the newest, so after a long run its length doesn't move.
+    const listedBefore = closed().kinds.length;
     assert(closed().items[0]?.title === "Page B", `Recently Closed ${JSON.stringify(closed().items)}`);
     await command(`historydelete ${origin}/b?reopenX`);
-    await until("closed tab gone with its history", async () => { await command("state"); return closed().items.length === listedBefore - 1; }, 5000);
+    await until("closed tab gone with its history", async () => { await command("state"); return closed().kinds.length === listedBefore - 1; }, 5000);
 
     // A private window: its own list, empty to begin with; what it closes never reaches the normal window's.
     const listedNow = () => JSON.stringify(closed().items.map((i) => [i.title, i.tooltip, i.icon]));
@@ -8358,7 +8394,11 @@ const checks = {
   async "link-preview"() {
     // A real hover over /a's link: the engine's status text shows its address at the page's bottom left.
     await resetSettings();
-    await todayTabs(2);
+    // A second loaded tab to switch to at the end (Today's other rows may be unloaded).
+    if (state().tabs.length < 2) {
+      await send("Target.createTarget", { url: `${origin}/c?n=lp` });
+      await until("a second tab", async () => { await command("state"); return state().tabs.length >= 2; });
+    }
     const { target, sessionId } = await session("/a");
     await send("Target.activateTarget", { targetId: target.targetId });
     await until("/a active", () => state().active === tabFor("/a")?.id);
@@ -9963,6 +10003,127 @@ const checks = {
     await command("state");
     savedSettings = state().settings;
   },
+  async "closed-log-pipe"() {
+    // A test instance outlives its runner's end of the log pipe (writing raised and ended the app), and a menu
+    // action nothing answers is a failed command, not a crash.
+    assert((await commandResult("menu noSuchAction")) === "no action", "an unknown menu action didn't fail cleanly");
+    const it = ownInstance("closed-log-pipe", {});
+    try {
+      await it.until("up", (x) => x?.tabs?.length > 0, 25000);
+      it.proc.stderr.destroy();
+      for (let i = 0; i < 5; i++) { it.proc.stdin.write("state\n"); await sleep(200); }
+      assert(it.proc.exitCode === null && it.proc.signalCode === null, `it ended: ${it.proc.exitCode ?? it.proc.signalCode}`);
+      it.proc.stdin.write("menu quit\n");
+      const code = await Promise.race([it.exit, sleep(15000).then(() => "timeout")]);
+      assert(code === 0, `quit with ${code}`);
+    } finally {
+      if (it.proc.exitCode === null && it.proc.signalCode === null) await it.crash();
+      rmSync(it.dir, { recursive: true, force: true });
+    }
+  },
+  async "long-session"() {
+    // An hour of use in a minute: tabs opened, cycled and closed, the command bar, panels, the library, a peek and
+    // the sidebar, over and over. Nothing stays stuck open, tabs don't pile up, and the main thread never stalls
+    // past 250 ms after the warm-up (HangWatch; stalls over 100 ms are reported).
+    const it = ownInstance("long-session", {});
+    try {
+      let s = await it.until("up", (x) => x?.tabs?.length === 1 && x.tabs[0].url.endsWith("/b"), 25000);
+      const baseTabs = s.tabs.length;
+      const cycle = async (round) => {
+        for (let i = 0; i < 6; i++) {
+          await it.ok("menu newTab");
+          await it.ok(`type ${origin}/c?n=soak${round}-${i}`);
+          await it.ok("enter");
+        }
+        await it.until("six tabs", (x) => x.tabs.length === baseTabs + 6 && x.commandBar === null);
+        for (let i = 0; i < 8; i++) await it.ok("menu nextTab");
+        await it.ok("menu newTab");
+        await it.ok("type soak");
+        await it.ok("escape");
+        await it.cmd("escape");
+        await it.ok("library toggle");
+        await it.ok("library toggle");
+        await it.ok("menu toggleSiteControls");
+        await it.ok("menu toggleSiteControls");
+        await it.ok("peek on");
+        await it.ok("peek off");
+        await it.ok("menu toggleSidebar");
+        await it.ok("menu toggleSidebar");
+        const soak = (await it.now()).sidebar.today.filter((e) => e.url.includes(`n=soak${round}-`));
+        for (const e of soak) {
+          await it.ok(`row ${e.id}`);
+          await it.ok("menu closeTab");
+        }
+      };
+      await cycle(0);
+      await sleep(1500);
+      await it.ok("hangs reset");
+      for (let round = 1; round <= 5; round++) await cycle(round);
+      s = await it.until("all settled", (x) => x.tabs.length === baseTabs && x.commandBar === null && x.panels.open === null
+        && x.sidebar.drag === null && x.sidebar.peeking === false && x.sidebar.hidden === false, 15000);
+      assert(s.sidebar.today.filter((e) => e.url.includes("n=soak")).length === 0, `soak tabs left: ${JSON.stringify(s.sidebar.today.map((e) => [e.url, e.live]))} tabs ${JSON.stringify(s.tabs.map((t) => t.url))}`);
+      // Alone it sees none; with other work on the Mac, ⌘T and ⌃Tab have stalled 110-170 ms (docs/MISSING.md).
+      if (s.hangs.count) console.log(`     note: ${s.hangs.count} stalls over 100 ms, longest ${s.hangs.longestMs} ms`);
+      assert(s.hangs.longestMs < 250, `main thread stalled: ${JSON.stringify(s.hangs)}`);
+      await it.stop();
+    } finally {
+      if (it.proc.exitCode === null && it.proc.signalCode === null) await it.crash();
+      rmSync(it.dir, { recursive: true, force: true });
+    }
+  },
+  async "saved-files"() {
+    // Sidebar.json and Settings.json never lose what they hold: a damaged row costs only itself, a file that won't
+    // read is kept aside and the last one that read loads, and a crash keeps what was saved before it.
+    const now = Date.now() / 1000 - 978307200;
+    const entry = (kind, url, extra = {}) => ({ id: randomUUID().toUpperCase(), kind, url, title: url, pinnedURL: kind === "today" ? undefined : url, lastActive: now, ...extra });
+    const work = randomUUID().toUpperCase(), home = randomUUID().toUpperCase();
+    const keep = [entry("pinned", `${origin}/c?n=pin`), entry("today", `${origin}/c?n=today`), entry("today", `${origin}/c?n=work`), entry("favorite", `${origin}/c?n=fav`)];
+    const sidebar = {
+      currentSpaceID: home,
+      favorites: [keep[3], { id: randomUUID(), kind: "favorite", title: "no url" }],
+      spaces: [
+        { id: home, name: "Home", pinned: [keep[0], entry("split", `${origin}/c?n=newer`)], today: [keep[1]] },
+        { id: work, name: "Work", icon: 5, color: ["not", "a", "colour"], today: [keep[2]] },
+        { name: "no id" },
+      ],
+    };
+    const files = { "Sidebar.json": JSON.stringify(sidebar), "Settings.json": JSON.stringify({ onboarded: true, loadingProgress: false }) };
+    const ids = (s) => s.sidebar.spaces.list.flatMap((sp) => [...sp.pinned, ...sp.today]).map((e) => e.id).concat(s.sidebar.favorites.map((e) => e.id));
+    const allKept = (s) => s?.sidebar?.spaces?.list.length === 2 && keep.every((e) => ids(s).includes(e.id));
+    let it = ownInstance("saved-files", {}, { files });
+    const dir = it.dir;
+    const listed = () => readdirSync(dir);
+    try {
+      let s = await it.until("every row that reads", allKept, 25000);
+      assert(ids(s).length === keep.length, `rows that don't read came in: ${JSON.stringify(ids(s))}`);
+      assert(s.sidebar.spaces.list[1].name === "Work" && s.settings.loadingProgress === false, `Work or the settings ${JSON.stringify(s.sidebar.spaces.list[1])}`);
+      await until("the original kept and a backup made", () => listed().some((f) => f.startsWith("Sidebar.unreadable-"))
+        && listed().includes("Sidebar.backup.json") && listed().includes("Settings.backup.json"), 5000);
+      await it.stop({ keep: true });
+
+      // Both files damaged (a power cut mid-write on a disk that lost the rename): the backups load, the damaged ones stay.
+      for (const f of ["Sidebar.json", "Settings.json"]) writeFileSync(join(dir, f), "{\"spaces\": [");
+      const before = listed().filter((f) => f.includes(".unreadable-")).length;
+      it = ownInstance("saved-files", {}, { dir });
+      s = await it.until("the backup loaded", allKept, 25000);
+      assert(s.settings.loadingProgress === false, `settings from the backup ${s.settings.loadingProgress}`);
+      assert(listed().filter((f) => f.includes(".unreadable-")).length >= before + 2, `damaged files not kept ${listed()}`);
+
+      // A crash right after a change: what was saved (0.4 s later) comes back.
+      await it.ok("menu newTab");
+      await it.ok(`type ${origin}/c?n=aftercrash`);
+      await it.ok("enter");
+      await it.until("the new tab", (x) => x.sidebar.today.some((e) => e.url.includes("n=aftercrash")));
+      await sleep(1500);
+      await it.crash();
+      it = ownInstance("saved-files", {}, { dir });
+      s = await it.until("it came back after the crash", (x) => allKept(x) && x.sidebar.spaces.list.some((sp) => sp.today.some((e) => e.url.includes("n=aftercrash"))), 25000);
+      await it.stop();
+    } finally {
+      if (it.proc.exitCode === null && it.proc.signalCode === null) await it.crash();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
   async quit() {
     savedSidebar = state().sidebar;
     savedActive = state().activeEntry;
@@ -10041,12 +10202,18 @@ const order = Object.keys(checks).filter(
   (name) => !wanted.length || wanted.includes(name) || name === "boot" || name === "quit" || name === "restore");
 let failed = 0;
 let skipped = 0;
+const checkLimit = 5 * 60000;
 try {
   await connect();
   for (const name of order) {
     const started = Date.now();
     try {
-      await checks[name]();
+      if (!["boot", "quit", "restore"].includes(name)) await baseline();
+      // No check may hold up the rest: past its limit it fails and the suite goes on.
+      let limit;
+      await Promise.race([checks[name](), new Promise((_, reject) => {
+        limit = setTimeout(() => reject(new Error(`still running after ${checkLimit / 60000} min`)), checkLimit);
+      })]).finally(() => clearTimeout(limit));
       console.log(`ok   ${name} (${Date.now() - started} ms)`);
     } catch (error) {
       if (error instanceof Skip) {
@@ -10056,6 +10223,8 @@ try {
       }
       failed++;
       console.log(`FAIL ${name}: ${error.message}`);
+      // A slip in the check itself (not a failed assert): where it happened.
+      if (error instanceof TypeError) console.log(`     at: ${error.stack.split("\n").slice(1, 3).map((l) => l.trim()).join(" < ")}`);
       console.log(`     state: ${JSON.stringify(state())}`);
       const notes = stderr.split("\n").filter((l) => l.includes("[ray] ") && !l.includes("loaded") && !l.includes("inserted")).slice(-3);
       for (const note of notes) console.log(`     log: ${note.slice(note.indexOf("[ray]"))}`);
