@@ -60,6 +60,10 @@ final class JumpCloudRelay {
   /// with a step-up, whose own address carries nothing, and the page the step-up came from has by then rewritten itself to a
   /// bare `/login`: the step-up's relay goes on to the same place again.
   private var lastContinued: [Int32: (url: String, at: TimeInterval)] = [:]
+  /// Per tab, the last page outside JumpCloud that committed: for Argo CD it is Dex's auto-posting SAML page, which Chrome
+  /// replaces in the history with JumpCloud's page, so going back skips it for Argo's own login page, where nothing signs in
+  /// until the user clicks again. Loading it restarts the app's sign-in.
+  private var appPages: [Int32: (url: String, at: TimeInterval)] = [:]
   private var terminating: NSObjectProtocol?
 
   // For the state log.
@@ -139,6 +143,12 @@ final class JumpCloudRelay {
   }
 
   func documentCommitted(_ tab: RayCoreTab, in controller: BrowserWindowController) {
+    if RaySettings.shared[.jumpCloudRelay], !controller.isPrivate, let parts = URLComponents(string: tab.url),
+       ["http", "https"].contains(parts.scheme?.lowercased() ?? ""), let host = parts.host, !JumpCloudLogin.isJumpCloudDomain(host) {
+      let now = ProcessInfo.processInfo.systemUptime
+      appPages = appPages.filter { now - $0.value.at < Self.flowLifetime }
+      appPages[tab.tabId] = (tab.url, now)
+    }
     guard !controller.isPrivate, tab.profile?.offTheRecord != true,
           RaySettings.shared[.jumpCloudRelay] || !noticeShown,
           let match = JumpCloudLogin.match(committedOrigin: tab.committedOrigin, url: tab.url) else { return }
@@ -527,6 +537,12 @@ final class JumpCloudRelay {
         after = .go(last.url)
       }
       lastContinued[tab.tabId] = nil
+      // No pending sign-in to go on to: restart the app's own, from the page that sent the tab to JumpCloud, rather than
+      // back to a login page of the app's that waits for a click.
+      if relay.match.stepUp, case .go = after {} else if relay.match.stepUp, let app = appPages[tab.tabId],
+                                                         now - app.at < Self.flowLifetime {
+        after = .go(app.url)
+      }
       switch after {
       case .go(let next):
         continuations += 1

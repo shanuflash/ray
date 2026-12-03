@@ -1131,6 +1131,10 @@ tab to the console. `page_script.js` therefore posts `jumpCloudFlow` (the top fr
 jumpcloud.com with `context=` in the query); `JumpCloudRelay.flowReported` keeps it per tab for 5 minutes
 (`flowLifetime`) when the engine's origin is a JumpCloud login host and `continuation` accepts it, and `done` uses it
 third, after the committed and current addresses. State log `flowReports`.
+A step-up with no pending sign-in anywhere goes on to `appPages`, the last non-JumpCloud page the tab committed (Argo CD's
+Dex auto-posting SAML page, which Chrome replaces in the history), which restarts the app's sign-in; going back would
+land on Argo's own login page, which waits for a click.
+
 A login page for an app that Ray is already signed in for goes to `/userconsole#/` by itself and never on to the app: when
 the tab reaches the console within `settleDelay`, `continueSignedIn` loads the same continuation (committed address, else
 the page script's report), once per address per `loopWindow`.
