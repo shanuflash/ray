@@ -584,6 +584,33 @@ enum TestCommands {
     let editor = window?.firstResponder as? NSTextView
     var result = "ok"
     switch command {
+    case "reset":
+      // Between checks: whatever a check left open closes, so the next one starts from a quiet window.
+      for controller in AppController.shared.windows {
+        controller.closeCommandBar(focus: false)
+        controller.closeFind()
+        controller.closeSiteControls()
+        controller.closeLibrary()
+        controller.panels.close()
+        controller.notes.dismiss(overlapping: .infinite)
+        controller.endPeek(animated: false)
+        controller.sidebar.endInteractionsForSpaceSwitch()
+        controller.tabSwitcher.cancel("reset")
+        if let sheet = controller.window.attachedSheet { controller.window.endSheet(sheet, returnCode: .cancel) }
+        if controller.state.sidebarHidden { controller.toggleSidebar() }
+      }
+      SettingsWindowController.shared.close()
+      SettingsWindowController.shared.forgetLastPane()
+      // `reset <n>`: Today keeps its first n tabs (and the start page and the tab on screen), so a long run's
+      // leftovers never push rows out of the sidebar's view.
+      if let keep = Int(argument), let controller = AppController.shared.current {
+        let start = TestEnvironment["RAY_START_URL"] ?? ""
+        let tabs = controller.state.today.filter { !$0.isFolder }
+        for entry in tabs.dropFirst(keep) where entry.id != controller.state.activeEntryID && entry.currentURL != start {
+          if entry.isLive { controller.closeByUser(entry) } else { controller.state.remove(entry) }
+        }
+        controller.changed("reset")
+      }
     case "hangs" where argument == "reset":
       HangWatch.reset()
     case "menu":

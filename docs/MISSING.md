@@ -551,6 +551,11 @@ Smaller gaps found while building the items above. Each says where the fix goes.
     (the engine has no cookie export) or cards (each number needs its own re-auth). Arc's profile colours
     and avatars aren't imported (Ray's profiles start grey). Deleting a profile deletes the engine's copy only after
     loading it; a profile whose Spaces were all deleted stays in Settings › Spaces until deleted there.
+81. **Test suite in one go** (2026-12-03). The runner now resets between checks (`reset 6`), every DevTools call and
+    check has a deadline, and the order-dependent checks set up their own state; each pair that failed in a full run
+    passes. Not yet seen: one full run green, because the display slept during the night runs (run it with
+    `caffeinate -d` and the test window on the visible desktop). Under load, ⌘T and ⌃Tab stalled the main thread
+    110–170 ms in `long-session` (none when run alone): worth a look with Instruments.
 80. **App icon leftovers** (2026-11-25). The chosen icon shows in the Dock (running or not) and the app switcher, but Finder, Launchpad, the Applications folder and Spotlight keep the default Neon CRT: a custom Finder icon would write into the signed bundle and break its signature (Ardia, Circa and Crest keep the default there too). The icon is reapplied at every launch, so a Sparkle update keeps it. The `.icon` drafts in `Branding/alternates/` were written as files and never opened in Icon Composer by the owner: check what it draws differently (glow, glass). Themed icons don't switch by season by themselves. Hidden test instances can't see the Dock: `app-icon` checks the plug-in's files, the preference and the notice, so how the Dock draws it is checked by hand.
 
 ## Done

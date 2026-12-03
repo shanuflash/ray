@@ -1619,6 +1619,11 @@ Tests: state log `updater`; check `updater-config`.
   waits; over 100 ms counts as a hang. State log `hangs` (`count`, `longestMs`, `recent` with the test command that
   ran last); `hangs reset` clears it. The `long-session` check cycles tabs, ⌃Tab, the command bar, the library, site
   controls, a peek and the sidebar on its own instance and fails on any hang or anything left open.
+- Before every check but boot, quit and restore, the runner's `baseline()` sends `reset` (closes the command bar,
+  find bar, site controls, library, panels, notes, a peek, a drag or rename, the ⌃Tab switcher, a sheet and the
+  Settings window, and docks a hidden sidebar) and opens the start page (/a) again if a check closed it. Every
+  DevTools `send` gives up after 30 s and every check after 5 min, so one stuck call fails that check, not the run.
+  A check that leans on another's leftovers (`folderIDs`) names it in `affected.mjs`'s `needs`.
 - `ownInstance(name, env, { dir, files })` in `checks.mjs` starts an instance of its own, optionally on an existing
   data dir or with files written into it first; `crash()` kills it without a quit, `stop({ keep: true })` keeps its
   data dir for a relaunch.
