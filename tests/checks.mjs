@@ -557,6 +557,14 @@ const checks = {
     await evaluate(b.sessionId, "setTimeout(() => window.close(), 50), 1");
     await until("window went with it", async () => (await popups()).length === 0);
     assert(state().tabs.length === before, "closing the pop-up changed the tabs");
+    // A sign-in's hand-back: the pop-up still has its opener, posts the result to it and closes itself.
+    await evaluate(sessionId, `window.__got = null; addEventListener("message", (e) => { window.__got = e.data })`);
+    popup = await openPopup("popupD");
+    const d = await session("?popupD");
+    assert((await evaluate(d.sessionId, `!!window.opener && !window.opener.closed`)) === true, "the pop-up lost its opener");
+    await evaluate(d.sessionId, `window.opener.postMessage("signed-in", "*"); setTimeout(() => window.close(), 50), 1`);
+    await until("the opener got the result", async () => (await evaluate(sessionId, "window.__got")) === "signed-in", 5000);
+    await until("window went with it", async () => (await popups()).length === 0);
     // The window's own close.
     popup = await openPopup("popupC");
     await command("popup close");
