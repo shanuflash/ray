@@ -1,6 +1,6 @@
 import AppKit
 
-// A 0.14.0 copy updated by Sparkle arrives as Ray.app: it becomes Stingray.app first (Host/BundleRename.swift).
+// A 0.15 copy updated by Sparkle arrives as Stingray.app: it becomes Ray.app first (Host/BundleRename.swift).
 BundleRename.moveIfNeeded()
 
 let environment = ProcessInfo.processInfo.environment
@@ -39,9 +39,9 @@ TestEnvironment.log("safe storage: \(safeStorage.mode.rawValue), \(safeStorage.n
 if safeStorage.mode == .blocked {
   NSLog("[ray] safe storage: %@", safeStorage.note)
   let alert = NSAlert()
-  alert.messageText = "Stingray couldn't finish updating your saved data."
-  alert.informativeText = "Your cookies and saved passwords are being moved to Stingray's key in your login keychain, "
-    + "and that stopped part way. Nothing is lost: quit and open Stingray again to finish."
+  alert.messageText = "Ray couldn't finish updating your saved data."
+  alert.informativeText = "Your cookies and saved passwords are being moved to Ray's key in your login keychain, "
+    + "and that stopped part way. Nothing is lost: quit and open Ray again to finish."
   alert.addButton(withTitle: "Quit")
   alert.runModal()
   exit(1)

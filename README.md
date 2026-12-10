@@ -1,14 +1,14 @@
-# Stingray
+# Ray
 
 A Mac browser with Arc's sidebar, built on real, de-Googled Chromium.
 
 <!-- Screenshot or short GIF here: the sidebar, ⌘S hiding it, and the command bar. -->
 
-Arc stops getting updates on December 22, 2026. Stingray keeps what made it good: the sidebar with Favorites, Pinned
+Arc stops getting updates on December 22, 2026. Ray keeps what made it good: the sidebar with Favorites, Pinned
 and Today, Spaces, the command bar, the ⌃Tab switcher, a small window for links from other apps. It's a native AppKit app on a real Chromium engine, so Chrome
 extensions work, and it brings your Arc setup over in one step, still signed in.
 
-[Download](https://github.com/shanuflash/stingray/releases/latest) ·
+[Download](https://github.com/shanuflash/ray/releases/latest) ·
 [Coming from Arc](#coming-from-arc) ·
 [Building](#building-from-source) ·
 [Contributing](CONTRIBUTING.md)
@@ -18,21 +18,21 @@ extensions work, and it brings your Arc setup over in one step, still signed in.
 macOS 14 or later on Apple Silicon.
 
 ```sh
-brew install shanuflash/tap/stingray
+brew install shanuflash/tap/ray
 ```
 
 Coming from Ray? Same app, new name: it updates itself, and your tabs, passwords and settings stay.
 
-Or download `Stingray-<version>.dmg` from the [latest release](https://github.com/shanuflash/stingray/releases/latest), open
-it and drag Stingray to Applications.
+Or download `Ray-<version>.dmg` from the [latest release](https://github.com/shanuflash/ray/releases/latest), open
+it and drag Ray to Applications.
 
-Stingray isn't notarized, so macOS asks once before the first launch:
+Ray isn't notarized, so macOS asks once before the first launch:
 
-- **macOS 15 and later:** open Stingray, close the warning, then go to System Settings › Privacy & Security and click
+- **macOS 15 and later:** open Ray, close the warning, then go to System Settings › Privacy & Security and click
   **Open Anyway**.
-- **macOS 14:** right-click Stingray in Applications and choose **Open**.
+- **macOS 14:** right-click Ray in Applications and choose **Open**.
 
-After that Stingray updates itself (Stingray › Check for Updates…).
+After that Ray updates itself (Ray › Check for Updates…).
 
 ## Features
 
@@ -42,7 +42,7 @@ After that Stingray updates itself (Stingray › Check for Updates…).
   separate logins and history. Swipe between them or press ⌃1–9.
 - **Command bar.** ⌘T and ⌘L. Open tabs, history, bookmarks, menu commands and settings in one list. Tab to search
   YouTube, GitHub, Wikipedia and other sites.
-- **Little Stingray.** Links from other apps open in a small window for a quick look; ⌘O keeps the page.
+- **Little Ray.** Links from other apps open in a small window for a quick look; ⌘O keeps the page.
 - **Real Chromium.** Chromium 158 with Helium's de-Googling patches. Chrome Web Store extensions, passwords,
   autofill, screen sharing and picture in picture work as they do in Chrome.
 - **A Mac app.** AppKit and Core Animation throughout, no Electron or web UI. Arc's motion, measured on every
@@ -68,14 +68,14 @@ The full list is in [docs/MISSING.md](docs/MISSING.md).
 
 ## Building from source
 
-You need Xcode, Node and Stingray's engine. The engine is a Chromium build: it takes several hours and about 45 GB the
+You need Xcode, Node and Ray's engine. The engine is a Chromium build: it takes several hours and about 45 GB the
 first time, in `~/chromium-build`. Run the steps in `engine/patches/build/` in the order 1, 3, 4, 2, 5, each with
 `--apply`. Then:
 
 ```sh
-scripts/build-app.sh   # build/Stingray.app, and build/RayTests.app for the tests
+scripts/build-app.sh   # build/Ray.app, and build/RayTests.app for the tests
 scripts/test.sh        # unit tests, then checks on a hidden test build
-open build/Stingray.app
+open build/Ray.app
 ```
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the app is put together.
@@ -84,19 +84,19 @@ open build/Stingray.app
 
 - Helium's patches, based on ungoogled-chromium, take Google's services out of Chromium. Safe Browsing is
   compiled out.
-- Pages run in Chromium's sandbox with site isolation. Stingray's own code never parses web content.
-- Passwords and cookies are encrypted with Stingray's own key in your login keychain.
+- Pages run in Chromium's sandbox with site isolation. Ray's own code never parses web content.
+- Passwords and cookies are encrypted with Ray's own key in your login keychain.
 - Imports read another browser only when you ask, and send nothing anywhere.
-- Updates are signed with Stingray's key and checked before they install.
+- Updates are signed with Ray's key and checked before they install.
 - A site that asks to share your screen gets only the tab, window or screen you pick.
 - Third-party cookies are allowed outside private windows, as in Chrome and Arc, because sites that embed other
   sites (Teams' app tabs, for one) need them. chrome://settings/cookies blocks them.
-- Preloading is on, as in Chrome: Stingray may connect to a site you're about to open before you press Return. Turn it
+- Preloading is on, as in Chrome: Ray may connect to a site you're about to open before you press Return. Turn it
   off under Preload pages in chrome://settings/performance.
 
 ## Status
 
-Stingray is a young project used daily by its author. Releases are frequent and update themselves. The roadmap is in
+Ray is a young project used daily by its author. Releases are frequent and update themselves. The roadmap is in
 [PLAN.md](PLAN.md); what's missing compared to Arc and Chrome is in [docs/MISSING.md](docs/MISSING.md).
 
 ## Contributing
@@ -105,13 +105,13 @@ Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## License and credits
 
-Stingray is licensed under the [GPL-3.0](LICENSE).
+Ray is licensed under the [GPL-3.0](LICENSE).
 
-Stingray's engine and importer come from [Ardia](https://github.com/mantrakp04/ardia) (Apache-2.0,
+Ray's engine and importer come from [Ardia](https://github.com/mantrakp04/ardia) (Apache-2.0,
 [LICENSE.Apache-2.0](LICENSE.Apache-2.0)). The engine is [Chromium](https://www.chromium.org) with
 [Helium](https://github.com/imputnet/helium)'s patches. Some sidebar code is adapted from
 [Circa](https://github.com/okafrancois/circa) and [Open Arc](https://github.com/St0neWan9/open-arc-browser). Updates
 use [Sparkle](https://sparkle-project.org). [NOTICE](NOTICE) lists each of them and their licences.
 
-Thanks to [Cra](https://github.com/VictorKildahl/cra) and [Crest](https://github.com/pauljoda/Crest), whose work Stingray
+Thanks to [Cra](https://github.com/VictorKildahl/cra) and [Crest](https://github.com/pauljoda/Crest), whose work Ray
 learns from.

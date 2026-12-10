@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds build/Stingray.app (the user's app) and build/RayTests.app (same code plus test hooks, its own bundle id),
+# Builds build/Ray.app (the user's app) and build/RayTests.app (same code plus test hooks, its own bundle id),
 # both linked against the prebuilt engine and signed ad hoc for local use.
 #   scripts/build-app.sh [ray|tests]     (default: both)
 set -euo pipefail
@@ -16,7 +16,7 @@ done < "$root/VERSION"
 # accepted only with an EdDSA signature that matches this public key (Branding/sparkle-public-key.txt; the private
 # half lives in the maintainer's login keychain, see CLAUDE.md "Shipping to friends").
 sparkle_dir=$("$root/scripts/fetch-sparkle.sh")
-feed_url="https://github.com/shanuflash/stingray/releases/latest/download/appcast.xml"
+feed_url="https://github.com/shanuflash/ray/releases/latest/download/appcast.xml"
 sparkle_key=$(grep -v '^#' "$root/Branding/sparkle-public-key.txt" | tr -d '[:space:]')
 [[ "$sparkle_key" =~ ^[A-Za-z0-9+/=_]+$ ]] || { echo "error: Branding/sparkle-public-key.txt is malformed" >&2; exit 1; }
 if [[ "$sparkle_key" == REPLACE_* ]]; then
@@ -51,7 +51,7 @@ if [ ! -f "$logos/ray-256.png" ] || [ -n "$(find "$root/Branding/Ray.icon" -newe
   done
 fi
 
-# The alternate app icons (Branding/alternates/<name>.icon; only stingray since 0.15.0): each exported once per
+# The alternate app icons (Branding/alternates/<name>.icon; only stingray): each exported once per
 # change as the artwork alone, 412 px (the 824 of macOS's 1024 icon grid, halved), for Settings' cards and the Dock
 # (Host/AppIcon.swift, DockTile/). Icon Composer's ictool renders them. A PNG whose .icon is gone is removed.
 alts="$root/build/alternates"
@@ -230,8 +230,9 @@ PLIST
 
 which=${1:-both}
 if [ "$which" = both ] || [ "$which" = ray ]; then
-  build "$root/build/Stingray.app" "$bundle_id" "Stingray"
+  build "$root/build/Ray.app" "$bundle_id" "Ray"
+  rm -rf "$root/build/Stingray.app"  # 0.15's folder name; relaunch.sh installs Ray.app
 fi
 if [ "$which" = both ] || [ "$which" = tests ]; then
-  build "$root/build/RayTests.app" "$bundle_id.tests" "Stingray Tests" -D RAY_TEST_HOOKS
+  build "$root/build/RayTests.app" "$bundle_id.tests" "Ray Tests" -D RAY_TEST_HOOKS
 fi

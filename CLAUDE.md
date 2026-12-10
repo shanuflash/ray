@@ -1,14 +1,14 @@
-# Stingray (code name Ray)
+# Ray
 
 A macOS 14+ (Apple Silicon) Chromium browser with Arc's sidebar, Spaces, pinned tabs and favorites. Native AppKit
 and Core Animation on Ardia's engine.
 
-**Name:** users see "Stingray" (renamed from Ray in 0.15.0, owner 2026-12-01): every UI string, the app's display
-name and folder (`Stingray.app`), the DMG, the cask (`stingray`), the repo (`shanuflash/stingray`). Everything
-internal stays Ray: type and file names, the executable (`Contents/MacOS/Ray`), the bundle id `dev.shanus.ray`, the
-data dir, "Ray Safe Storage", `RayCore`, the test app (`RayTests.app`), test hooks (`RAY_*`), `[ray-state]`. 0.15.0's
-update zip holds `Ray.app` (Sparkle installs over the old path) and the app renames itself on first launch
-(`Host/BundleRename.swift`). New UI copy says Stingray.
+**Name:** Ray, with the stingray icon ("From Below"). 0.15.x was called Stingray (owner renamed it 2026-12-01 and
+back 2026-12-10; the icon stayed): every UI string, `Ray.app`, the DMG, the cask (`ray`) and the repo
+(`shanuflash/ray`) say Ray again. Internal names never changed: the executable (`Contents/MacOS/Ray`), the bundle id
+`dev.shanus.ray`, the data dir, "Ray Safe Storage", `RayCore`, `RAY_*`, `[ray-state]`. 0.15.x copies live in
+`Stingray.app`: the app renames itself to `Ray.app` on first launch (`Host/BundleRename.swift`), and docs/RELEASING.md
+"The name" says what each release's update zip must hold. The icon's own name stays `stingray`.
 
 **Read first, every session:** PLAN.md's "Goal and roadmap" and "Open decisions (owner)". The goal: the most
 Arc-feeling browser on real, de-Googled Chromium for Mac, launching into Arc's shutdown on 2026-12-22. Weigh every
@@ -55,14 +55,15 @@ Never post publicly or create accounts.
 
 ## Build and run
 
-- `scripts/build-app.sh` builds `build/Stingray.app` and `build/RayTests.app` (same code with `-D RAY_TEST_HOOKS`, bundle
+- `scripts/build-app.sh` builds `build/Ray.app` and `build/RayTests.app` (same code with `-D RAY_TEST_HOOKS`, bundle
   id `….tests`). Test hooks, `RAY_*` overrides, URL logs and the DevTools port exist only in the test app.
-- Don't quit the owner's Stingray to build: builds write `build/`, not the running `/Applications/Stingray.app`. Quit it only
+- Don't quit the owner's Ray to build: builds write `build/`, not the running `/Applications/Ray.app`. Quit it only
   when a build would rewrite the running bundle (macOS App Management blocks that with EPERM and leaves a half-built
   app).
-- After a build the owner should look at, once checks pass, run `scripts/relaunch.sh`: it quits their Stingray
-  normally, installs `build/Stingray.app` as `/Applications/Stingray.app` (their one copy, in the Dock) and opens it
-  in front on their data dir. Never run `build/Stingray.app` directly for them: two copies on one profile make the Dock icon hand off and
+- After a build the owner should look at, once checks pass, run `scripts/relaunch.sh`: it quits their Ray
+  normally, installs `build/Ray.app` as `/Applications/Ray.app` (their one copy, in the Dock) and opens it
+  in front on their data dir (an old `/Applications/Stingray.app` is updated in place and renames itself, so the Dock
+  keeps one item). Never run `build/Ray.app` directly for them: two copies on one profile make the Dock icon hand off and
   quit.
 - While the owner is trying a build, build and test the next change in a temporary worktree
   (`git worktree add --detach .claude/worktrees/<name> HEAD`, `git diff | git -C <wt> apply`), commit in the main

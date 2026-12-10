@@ -41,12 +41,12 @@ final class AboutPaneContent: SettingsPaneContent {
     }
     return [
       SettingsSection(
-        id: "about.version", title: "Stingray", place: .top, view: SettingsRowList(rows: rows),
+        id: "about.version", title: "Ray", place: .top, view: SettingsRowList(rows: rows),
         search: [
-          SettingsSearchEntry(title: "Version", detail: "Stingray's version and build", keywords: ["about", "build", "release"]),
-          SettingsSearchEntry(title: "Check for updates", detail: "Whether a newer Stingray is out",
+          SettingsSearchEntry(title: "Version", detail: "Ray's version and build", keywords: ["about", "build", "release"]),
+          SettingsSearchEntry(title: "Check for updates", detail: "Whether a newer Ray is out",
                               keywords: ["update", "upgrade", "sparkle", "new version"]),
-          SettingsSearchEntry(title: "Engine", detail: "The Chromium version under Stingray", keywords: ["chromium", "chrome"]),
+          SettingsSearchEntry(title: "Engine", detail: "The Chromium version under Ray", keywords: ["chromium", "chrome"]),
         ])
     ]
   }

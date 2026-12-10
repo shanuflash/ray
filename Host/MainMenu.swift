@@ -4,8 +4,8 @@ enum MainMenu {
   static func install(target: AppController) {
     let main = NSMenu()
 
-    main.addItem(submenu("Stingray", [
-      item("About Stingray", #selector(AppController.showAbout(_:)), nil, target: target),
+    main.addItem(submenu("Ray", [
+      item("About Ray", #selector(AppController.showAbout(_:)), nil, target: target),
       item("Check for Updates…", #selector(AppController.checkForUpdates(_:)), nil, target: target),
       .separator(),
       item("Settings…", #selector(AppController.showSettings(_:)), ",", target: target),
@@ -13,11 +13,11 @@ enum MainMenu {
       optionAlternate(item("Show Welcome Again", #selector(AppController.showWelcomeAgain(_:)), ",", [.command, .option], target: target)),
       item("Clear Browsing Data…", #selector(AppController.clearBrowsingData(_:)), backspace, [.command, .shift], target: target),
       .separator(),
-      item("Hide Stingray", #selector(NSApplication.hide(_:)), "h", target: NSApp),
+      item("Hide Ray", #selector(NSApplication.hide(_:)), "h", target: NSApp),
       item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option], target: NSApp),
       item("Show All", #selector(NSApplication.unhideAllApplications(_:)), nil, target: NSApp),
       .separator(),
-      item("Quit Stingray", #selector(AppController.quit(_:)), "q", target: target),
+      item("Quit Ray", #selector(AppController.quit(_:)), "q", target: target),
     ]))
 
     main.addItem(submenu("File", [
@@ -26,7 +26,7 @@ enum MainMenu {
       item("New Window", #selector(AppController.newWindow(_:)), "n", target: target),
       item("New Private Window", #selector(AppController.newPrivateWindow(_:)), "n", [.command, .shift], target: target),
       item("Open Location…", #selector(AppController.focusAddress(_:)), "l", target: target),
-      item("Open in Stingray", #selector(AppController.openLittleRayInRay(_:)), "o", target: target),
+      item("Open in Ray", #selector(AppController.openLittleRayInRay(_:)), "o", target: target),
       .separator(),
       item("Close Tab", #selector(AppController.closeTab(_:)), "w", target: target),
       .separator(),

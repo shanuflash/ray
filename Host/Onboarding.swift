@@ -1066,7 +1066,7 @@ fileprivate final class WelcomeStepView: OnboardingStepView {
     icon.image = NSApp.applicationIconImage
     icon.imageScaling = .scaleProportionallyUpOrDown
     addSubview(icon)
-    titleLabel.stringValue = "Welcome to Stingray"
+    titleLabel.stringValue = "Welcome to Ray"
     titleLabel.font = .systemFont(ofSize: 26, weight: .semibold)
     titleLabel.alignment = .center
     subtitleLabel.stringValue = "Arc's sidebar on real Chromium. Bring your tabs, logins and history over in a minute."
@@ -1430,7 +1430,7 @@ fileprivate final class ItemsStepView: OnboardingStepView {
     super.init(flow: flow)
     let source = flow.selectedSource
     titleLabel.stringValue = "Bring from \(source?.name ?? "your browser")"
-    subtitleLabel.stringValue = "Settings stay Stingray's own."
+    subtitleLabel.stringValue = "Settings stay Ray's own."
     for item in ImportItem.allCases where source?.items.contains(item) == true {
       let row = CheckRowView(item: item)
       row.onToggle = { [weak flow] in flow?.toggle(item) }
@@ -1622,7 +1622,7 @@ fileprivate final class ImportingStepView: OnboardingStepView {
       subtitleLabel.stringValue = "Your sidebar fills in as it goes."
     } else if failures == 0 {
       titleLabel.stringValue = "You're moved in"
-      subtitleLabel.stringValue = "Everything you chose from \(flow.importSourceName) is in Stingray now."
+      subtitleLabel.stringValue = "Everything you chose from \(flow.importSourceName) is in Ray now."
     } else {
       titleLabel.stringValue = "You're moved in"
       subtitleLabel.stringValue = failures == flow.rows.count
@@ -1829,7 +1829,7 @@ fileprivate final class DefaultBrowserStepView: OnboardingStepView {
 
   override init(flow: OnboardingView) {
     super.init(flow: flow)
-    titleLabel.stringValue = "Open links in Stingray?"
+    titleLabel.stringValue = "Open links in Ray?"
     subtitleLabel.stringValue = "Links from Mail, Slack and other apps open as tabs here."
     addSubview(art)
   }
@@ -1916,7 +1916,7 @@ fileprivate final class ThemeStepView: OnboardingStepView {
   override init(flow: OnboardingView) {
     super.init(flow: flow)
     titleLabel.stringValue = "Make it yours"
-    subtitleLabel.stringValue = "Stingray's colour, for loading, selection and highlights. Settings › Appearance has it too."
+    subtitleLabel.stringValue = "Ray's colour, for loading, selection and highlights. Settings › Appearance has it too."
     swatches.onChoose = { hex in RaySettings.shared.apply(.theme, hex ?? "default") }
     swatches.onCustomHex = { hex in RaySettings.shared.apply(.theme, hex) }
     addSubview(swatches)

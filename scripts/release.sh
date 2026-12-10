@@ -1,33 +1,37 @@
 #!/bin/bash
-# Prepares a Stingray release for Sparkle: bumps VERSION, builds build/Stingray.app, zips it, signs the zip with the EdDSA
+# Prepares a Ray release for Sparkle: bumps VERSION, builds build/Ray.app, zips it, signs the zip with the EdDSA
 # private key in your login keychain and writes the appcast, then the DMG for first installs, all under
-# build/release/<version>/, with the Homebrew cask (stingray.rb) pointing at that DMG. It publishes nothing: it prints the
+# build/release/<version>/, with the Homebrew cask (ray.rb) pointing at that DMG. It publishes nothing: it prints the
 # `gh release create` command, the commit to make first and the tap's commit to make after.
 # Delta updates: the last few published releases' zips (downloaded once from GitHub, checked to be signed by this
 # app's team, cached in ~/Library/Caches/Ray/releases) go next to the new zip, so generate_appcast writes a
 # small .delta from each to this version; each is applied and checked before the release is ready.
 #   scripts/release.sh <version> [--notes <file.md|.html|.txt>] [--deltas <n, default 3; 0 for none>]
-#                      [--sparkle-folder <Stingray.app | Ray.app>]
+#                      [--delta-from <version>]... [--sparkle-folder <Ray.app | Stingray.app>]
+# --delta-from adds a delta from that release as well as the last <n>.
 # --sparkle-folder names the app's folder inside the update zip. Sparkle installs over the running app's path and only
-# when the zip's folder has that name, so 0.15.0 (the first Stingray) ships its zip as Ray.app for 0.14.0 and older;
-# it renames itself on its first launch (Host/BundleRename.swift). Later releases use the default. The DMG is always
-# Stingray.app.
+# from a zip whose folder has that name (a delta patches the installed folder, whatever its name). Copies from 0.15
+# (when the app was called Stingray) live in Stingray.app, so the first release after them ships its zip as
+# Stingray.app and renames itself to Ray.app on its first launch (Host/BundleRename.swift). docs/RELEASING.md, "The
+# name", says which release uses what. The DMG is always Ray.app.
 # Needs Branding/sparkle-public-key.txt to be the real key (Sparkle's generate_keys, once; see CLAUDE.md).
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-repo=shanuflash/stingray
+repo=shanuflash/ray
 die() { echo "error: $*" >&2; exit 1; }
 
 version=${1:-}
 notes=""
 deltas=3
-sparkle_folder=Stingray.app
+delta_from=()
+sparkle_folder=Ray.app
 shift || true
 while [ $# -gt 0 ]; do
   case "$1" in
     --notes) notes=${2:-}; [ -n "$notes" ] || die "--notes needs a file"; shift 2 ;;
     --deltas) deltas=${2:-}; [[ "$deltas" =~ ^[0-9]+$ ]] || die "--deltas needs a number"; shift 2 ;;
-    --sparkle-folder) sparkle_folder=${2:-}; [[ "$sparkle_folder" =~ ^(Stingray|Ray)\.app$ ]] || die "--sparkle-folder is Stingray.app or Ray.app"; shift 2 ;;
+    --delta-from) [[ "${2:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "--delta-from needs a version"; delta_from+=("$2"); shift 2 ;;
+    --sparkle-folder) sparkle_folder=${2:-}; [[ "$sparkle_folder" =~ ^(Ray|Stingray)\.app$ ]] || die "--sparkle-folder is Ray.app or Stingray.app"; shift 2 ;;
     *) die "unknown argument $1" ;;
   esac
 done
@@ -69,7 +73,7 @@ trap '[ "$finished" = 1 ] || printf "%s\n" "$original_version" > "$root/VERSION"
 printf 'version=%s\nbuild=%s\n' "$version" "$build" > "$root/VERSION"
 
 "$root/scripts/build-app.sh" ray >/dev/null
-app="$root/build/Stingray.app"
+app="$root/build/Ray.app"
 plist_version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")
 plist_build=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Contents/Info.plist")
 plist_key=$(/usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" "$app/Contents/Info.plist")
@@ -79,7 +83,7 @@ plist_key=$(/usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" "$app/Contents/Inf
 out="$root/build/release/$version"
 rm -rf "$out"
 mkdir -p "$out"
-archive="Stingray-$version.zip"
+archive="Ray-$version.zip"
 # The zip holds the app under $sparkle_folder (see the usage above).
 staged=$(mktemp -d)
 ditto "$app" "$staged/$sparkle_folder"
@@ -96,11 +100,11 @@ codesign -dvv "$check/$sparkle_folder" 2>&1 | grep -E '^TeamIdentifier=[A-Z0-9]{
   || die "the app has no Team ID: build with your Apple Development certificate (Xcode › Settings › Apple Accounts)"
 
 if [ -n "$notes" ]; then
-  notes_file="$out/Stingray-$version.${notes##*.}"
+  notes_file="$out/Ray-$version.${notes##*.}"
   cp "$notes" "$notes_file"
 else
-  notes_file="$out/Stingray-$version.txt"
-  printf 'Stingray %s\n' "$version" > "$notes_file"
+  notes_file="$out/Ray-$version.txt"
+  printf 'Ray %s\n' "$version" > "$notes_file"
 fi
 
 # MARK: Deltas
@@ -109,44 +113,56 @@ fi
 # from its version, or a bundle changed since) gets the full zip from Sparkle.
 old_zips=()
 cache="$HOME/Library/Caches/Ray/releases"
-if [ "$deltas" -gt 0 ]; then
+# One published release's zip, downloaded into the cache once, next to the new zip. Returns 1 when the release has
+# none. 0.15.x named theirs Stingray-<version>.zip. Called in an || list, where set -e is off: failures die themselves.
+add_old() {
+  local tag=$1 old=${1#v} zip="" name part old_app
+  for name in "Ray-$old.zip" "Stingray-$old.zip"; do [ -f "$cache/$name" ] && zip=$name && break; done
+  if [ -z "$zip" ]; then
+    part="$cache/$old.part"
+    rm -rf "$part"
+    mkdir -p "$part"
+    for name in "Ray-$old.zip" "Stingray-$old.zip"; do
+      gh release download "$tag" --repo "$repo" -p "$name" -D "$part" >/dev/null 2>&1 && zip=$name && break
+    done
+    [ -n "$zip" ] || { rm -rf "$part"; echo "note: $tag has no Ray-$old.zip or Stingray-$old.zip; no delta from it" >&2; return 1; }
+    # Only a Ray signed by the same team as this one (friends' installs check the same).
+    ditto -x -k "$part/$zip" "$part/app" || die "can't unzip $tag's $zip"
+    old_app=$(ls -d "$part/app"/*.app | head -1)
+    codesign --verify --deep --strict "$old_app" \
+      && [ "$(codesign -dvv "$old_app" 2>&1 | grep '^TeamIdentifier=')" = "$(codesign -dvv "$check/$sparkle_folder" 2>&1 | grep '^TeamIdentifier=')" ] \
+      || { rm -rf "$part"; die "$tag's $zip isn't a Ray signed by this app's team"; }
+    mv "$part/$zip" "$cache/$zip" || die "can't cache $zip"
+    rm -rf "$part"
+  fi
+  cp -c "$cache/$zip" "$out/$zip" 2>/dev/null || cp "$cache/$zip" "$out/$zip" || die "can't copy $zip"
+  old_zips+=("$zip")
+}
+if [ "$deltas" -gt 0 ] || [ "${#delta_from[@]}" -gt 0 ]; then
   command -v gh >/dev/null || die "deltas need gh (or pass --deltas 0)"
   mkdir -p "$cache"
   tags=$(gh release list --repo "$repo" --limit 30 --exclude-drafts --exclude-pre-releases --json tagName -q '.[].tagName') \
     || die "gh can't list $repo's releases (gh auth status), or pass --deltas 0"
   for tag in $tags; do
+    [ "${#old_zips[@]}" -lt "$deltas" ] || break
     old=${tag#v}
     [[ "$old" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "$old" != "$version" ] || continue
     [ "$(printf '%s\n%s\n' "$old" "$version" | sort -V | tail -1)" = "$version" ] || continue
-    # Releases before the rename (0.14.0 and older) named their zip Ray-<version>.zip.
-    zip="Stingray-$old.zip"
-    [ -f "$cache/$zip" ] || [ ! -f "$cache/Ray-$old.zip" ] || zip="Ray-$old.zip"
-    if [ ! -f "$cache/$zip" ]; then
-      part="$cache/$old.part"
-      rm -rf "$part"
-      mkdir -p "$part"
-      gh release download "$tag" --repo "$repo" -p "$zip" -D "$part" >/dev/null 2>&1 \
-        || { zip="Ray-$old.zip"; gh release download "$tag" --repo "$repo" -p "$zip" -D "$part" >/dev/null; } \
-        || { rm -rf "$part"; echo "note: $tag has no Stingray-$old.zip or Ray-$old.zip; no delta from it" >&2; continue; }
-      # Only a Ray signed by the same team as this one (friends' installs check the same).
-      ditto -x -k "$part/$zip" "$part/app"
-      old_app=$(ls -d "$part/app"/*.app | head -1)
-      codesign --verify --deep --strict "$old_app" \
-        && [ "$(codesign -dvv "$old_app" 2>&1 | grep '^TeamIdentifier=')" = "$(codesign -dvv "$check/$sparkle_folder" 2>&1 | grep '^TeamIdentifier=')" ] \
-        || { rm -rf "$part"; die "$tag's $zip isn't a Ray signed by this app's team"; }
-      mv "$part/$zip" "$cache/$zip"
-      rm -rf "$part"
-    fi
-    cp -c "$cache/$zip" "$out/$zip" 2>/dev/null || cp "$cache/$zip" "$out/$zip"
-    old_zips+=("$zip")
-    [ "${#old_zips[@]}" -lt "$deltas" ] || break
+    add_old "$tag" || continue
+  done
+  for old in ${delta_from[@]+"${delta_from[@]}"}; do
+    case " ${old_zips[*]-} " in *" Ray-$old.zip "*|*" Stingray-$old.zip "*) continue ;; esac
+    [ "$(printf '%s\n%s\n' "$old" "$version" | sort -V | tail -1)" = "$version" ] && [ "$old" != "$version" ] \
+      || die "--delta-from $old isn't older than $version"
+    case " $(echo $tags) " in *" v$old "*) ;; *) die "--delta-from $old: $repo has no published release v$old" ;; esac
+    add_old "v$old" || die "--delta-from $old: v$old has no zip"
   done
 fi
 
 # generate_appcast reads the archives' Info.plists, signs the new zip and each delta with the keychain key and writes
 # the XML itself: one version in the feed, the older zips only as delta sources.
 "$sparkle_dir/bin/generate_appcast" ${key_args[@]+"${key_args[@]}"} --embed-release-notes --disable-signing-warning \
-  --maximum-versions 1 --maximum-deltas "$deltas" \
+  --maximum-versions 1 --maximum-deltas "${#old_zips[@]}" \
   --download-url-prefix "https://github.com/$repo/releases/download/v$version/" \
   --link "https://github.com/$repo" -o "$out/appcast.xml" "$out" >/dev/null
 for zip in ${old_zips[@]+"${old_zips[@]}"}; do rm -f "$out/$zip"; done
@@ -220,29 +236,29 @@ rm -f "$check.deltas"
 
 # MARK: DMG and cask
 # First installs: a DMG whose window says how to open an un-notarized Ray (scripts/make-dmg.sh checks it), and the
-# cask (scripts/stingray-cask.rb with this version and the DMG's sha256) for the owner's tap, shanuflash/homebrew-tap
-# (`brew install shanuflash/tap/stingray`; homebrew/cask takes no app that fails Gatekeeper). Made after generate_appcast,
+# cask (scripts/ray-cask.rb with this version and the DMG's sha256) for the owner's tap, shanuflash/homebrew-tap
+# (`brew install shanuflash/tap/ray`; homebrew/cask takes no app that fails Gatekeeper). Made after generate_appcast,
 # which would list a DMG in the folder as a second item. Updates stay on the zip.
-dmg="Stingray-$version.dmg"
+dmg="Ray-$version.dmg"
 "$root/scripts/make-dmg.sh" "$app" "$out/$dmg"
 dmg_sha=$(shasum -a 256 "$out/$dmg" | cut -d' ' -f1)
 sed -E -e "s/^  version \"[^\"]*\"$/  version \"$version\"/" -e "s/^  sha256 .*$/  sha256 \"$dmg_sha\"/" \
-  "$root/scripts/stingray-cask.rb" > "$out/stingray.rb"
-grep -qx "  version \"$version\"" "$out/stingray.rb" && grep -qx "  sha256 \"$dmg_sha\"" "$out/stingray.rb" \
-  || die "scripts/stingray-cask.rb has no version or sha256 line to update"
+  "$root/scripts/ray-cask.rb" > "$out/ray.rb"
+grep -qx "  version \"$version\"" "$out/ray.rb" && grep -qx "  sha256 \"$dmg_sha\"" "$out/ray.rb" \
+  || die "scripts/ray-cask.rb has no version or sha256 line to update"
 
 finished=1
 echo
-echo "Stingray $version (build $build) is ready in $out:"
+echo "Ray $version (build $build) is ready in $out:"
 ls -lh "$out" | sed 's/^/  /'
 echo
 echo "Nothing is published. When you've tried it, run these in order:"
 printf '  git add VERSION && git commit -m "chore: release %s" && git push\n' "$version"
 printf '  gh release create v%s \\\n    "%s" \\\n    "%s" \\\n    "%s" \\\n' "$version" "$out/$archive" "$out/appcast.xml" "$out/$dmg"
 for delta in ${delta_files[@]+"${delta_files[@]}"}; do printf '    "%s" \\\n' "$delta"; done
-printf '    --repo %s --target %s --title "Stingray %s" \\\n    --notes-file "%s" --latest\n' "$repo" "$branch" "$version" "$notes_file"
+printf '    --repo %s --target %s --title "Ray %s" \\\n    --notes-file "%s" --latest\n' "$repo" "$branch" "$version" "$notes_file"
 echo "Then, once the release is up, the tap (the first time: gh repo clone shanuflash/homebrew-tap ~/homebrew-tap):"
-# The cask was "ray" before the rename: cask_renames.json moves `brew install shanuflash/tap/ray` installs over.
-printf '  mkdir -p ~/homebrew-tap/Casks && cp "%s" ~/homebrew-tap/Casks/stingray.rb && git -C ~/homebrew-tap rm -q --ignore-unmatch Casks/ray.rb\n' "$out/stingray.rb"
-printf '  [ -f ~/homebrew-tap/cask_renames.json ] || echo '"'"'{ "ray": "stingray" }'"'"' > ~/homebrew-tap/cask_renames.json\n'
-printf '  git -C ~/homebrew-tap add Casks/stingray.rb cask_renames.json && git -C ~/homebrew-tap commit -m "stingray %s" && git -C ~/homebrew-tap push\n' "$version"
+# 0.15's cask was "stingray": cask_renames.json moves `brew install shanuflash/tap/stingray` installs over.
+printf '  mkdir -p ~/homebrew-tap/Casks && cp "%s" ~/homebrew-tap/Casks/ray.rb && git -C ~/homebrew-tap rm -q --ignore-unmatch Casks/stingray.rb\n' "$out/ray.rb"
+printf '  echo '"'"'{ "stingray": "ray" }'"'"' > ~/homebrew-tap/cask_renames.json\n'
+printf '  git -C ~/homebrew-tap add Casks/ray.rb cask_renames.json && git -C ~/homebrew-tap commit -m "ray %s" && git -C ~/homebrew-tap push\n' "$version"
