@@ -6248,6 +6248,23 @@ const checks = {
         assert(state.lastResult === "signedIn" && state.continuations === continued + 1, `continuation ${JSON.stringify(state)}`);
       }
       assert(!requests.some((r) => r.host === "evil.test"), "a redirectTo left JumpCloud");
+
+      // A JumpCloud login opened from another app, in a Little Ray (its tab lives in its own engine window, with no notes):
+      // it relays the same, and the page goes on to the app's sign-in.
+      {
+        const little = async () => (await now()).littleRays?.[0];
+        const continued = (await relay()).continuations;
+        await signOut();
+        await ok("littleray open https://console.jumpcloud.com/login?context=sso&redirectTo=saml2%2Flittle%3FsamlToken%3Dt6");
+        await until("a Little Ray went on to the app", () => requests.some((r) => r.host === "sso.jumpcloud.com" && r.path === "/saml2/little?samlToken=t6"), 15000);
+        state = await relay();
+        assert(state.lastResult === "signedIn" && state.continuations === continued + 1, `little ray relay ${JSON.stringify(state)}`);
+        const shown = await until("its note", async () => (await little())?.relayNote?.includes("Signed in") && (await little()), 5000);
+        assert(shown.pageInCard, "the Little Ray lost its page");
+        await ok("littleray close");
+        await until("little ray gone", async () => !(await little()), 5000);
+        await until("relay idle", async () => (await relay()).state === "idle", 8000);
+      }
       // The page script reported each login page's first address (an app's sign-in the page's own script then drops), for
       // the case Ray only hears of the commit after that rewrite.
       assert((await relay()).flowReports >= 4, `page script reports: ${JSON.stringify(await relay())}`);
@@ -6267,23 +6284,26 @@ const checks = {
       // step-up's relay goes on to the app's sign-in again, never back to the page the sign-in started from.
       const argostep = () => requests.filter((r) => r.host === "sso.jumpcloud.com" && r.path === "/saml2/argostep?samlToken=t5").length;
       const backBefore = (await relay()).backToApp;
+      const upsBefore = (await relay()).stepUps;
       await signOut();
       await goTo("/login?context=sso&redirectTo=saml2%2Fargostep%3FsamlToken%3Dt5&drop=1", true);
       await until("went on to the app again after the step-up", () => argostep() >= 2, 20000);
       state = await relay();
-      assert(state.stepUps === ups + 1 && state.backToApp === backBefore, `step-up after a bare login ${JSON.stringify(state)}`);
-      // ...or, with no such page (the app's sign-in went straight to the step-up), back to the app's own page.
+      assert(state.stepUps === upsBefore + 1 && state.backToApp === backBefore, `step-up after a bare login ${JSON.stringify(state)}`);
+      // ...or, with no such page (the app's sign-in went straight to the step-up), the app's own page again: the last page
+      // outside JumpCloud loads once more (Argo CD's auto-posting Dex page restarts its sign-in; going back would land on a
+      // login page that waits for a click).
       const appVisits = () => requests.filter((r) => r.host === "argocd.ray.test").length;
       ups = state.stepUps;
-      const back = state.backToApp;
+      const gone = state.continuations;
       await ok("menu newTab");
       await ok("type https://argocd.ray.test/login");
       await ok("enter");
       const activeURL = (s) => [...(s.sidebar?.today ?? []), ...(s.sidebar?.pinned ?? [])].find((e) => e.id === s.activeEntry)?.url ?? "";
       try {
-        await until("back on the app's page", async () => {
+        await until("on the app's page again", async () => {
           const s = await now();
-          return s.jumpCloudRelay.backToApp === back + 1 && activeURL(s).startsWith("https://argocd.ray.test/");
+          return s.jumpCloudRelay.continuations === gone + 1 && appVisits() >= 2 && activeURL(s).startsWith("https://argocd.ray.test/");
         }, 12000);
       } catch (error) {
         const s = await now();

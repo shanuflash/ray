@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Ray JumpCloud note</title>
+<style>
+:root { --desk:#E9E9EC; --ink:#1C1C1E; --ink2:#6C6C70; --hair:rgba(0,0,0,.1); --side:#E8E5EF; --page:#fff; --field:rgba(0,0,0,.055);
+  --chip:#fff; --accent:#8257E5; --onAccent:#fff; --glass:rgba(255,255,255,.7); }
+:root[data-theme="dark"] { --desk:#0E0E10; --ink:#F5F5F7; --ink2:#9C9CA4; --hair:rgba(255,255,255,.12); --side:#1D1B22; --page:#242428;
+  --field:rgba(255,255,255,.07); --chip:#28282D; --accent:#A486F0; --onAccent:#000; --glass:rgba(40,40,45,.75); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk:#0E0E10; --ink:#F5F5F7; --ink2:#9C9CA4; --hair:rgba(255,255,255,.12);
+  --side:#1D1B22; --page:#242428; --field:rgba(255,255,255,.07); --chip:#28282D; --accent:#A486F0; --onAccent:#000; --glass:rgba(40,40,45,.75); } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--desk); color:var(--ink); font:13px/1.4 -apple-system,system-ui,sans-serif; padding:0 16px 48px; }
+.wrap { max-width: 980px; margin: 0 auto; }
+h1 { font-size:20px; margin:22px 0 4px; } h2 { font-size:14px; margin:0 0 6px; }
+p { color:var(--ink2); margin:0 0 10px; max-width:720px; }
+.theme { float:right; margin-top:22px; font:inherit; font-size:12px; padding:3px 9px; border-radius:7px; border:1px solid var(--hair); background:var(--chip); color:var(--ink); cursor:pointer; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:14px; margin-top:14px; }
+.opt { background:var(--chip); border:1px solid var(--hair); border-radius:12px; padding:12px; }
+.rec { font-size:10px; font-weight:700; background:var(--accent); color:var(--onAccent); border-radius:4px; padding:1px 5px; margin-left:4px; }
+/* A Little Ray: header row (lights, address, buttons) over the page card */
+.lr { background:var(--side); border-radius:12px; padding:6px; height:210px; position:relative; box-shadow:0 0 0 .5px rgba(0,0,0,.25), 0 8px 22px rgba(0,0,0,.18); overflow:hidden; }
+.head { display:flex; align-items:center; gap:8px; height:30px; padding:0 4px; }
+.lights { display:flex; gap:5px; } .lights i { width:10px; height:10px; border-radius:50%; background:var(--hair); display:block; }
+.addr { flex:1; height:22px; border-radius:7px; background:var(--field); display:flex; align-items:center; gap:6px; padding:0 8px; font-size:11.5px; min-width:0; white-space:nowrap; overflow:hidden; }
+.addr .h { font-weight:600; } .addr .p { color:var(--ink2); }
+.btn { width:22px; height:22px; border-radius:6px; background:var(--field); }
+.card { background:var(--page); border-radius:9px; margin-top:6px; height:162px; position:relative; display:grid; place-items:center; color:var(--ink2); font-size:12px; }
+.spin { width:11px; height:11px; border:2px solid var(--hair); border-top-color:var(--accent); border-radius:50%; flex:none; animation:s 1s linear infinite; }
+@keyframes s { to { transform:rotate(360deg); } }
+.strip { position:absolute; left:0; right:0; top:0; height:24px; background:color-mix(in srgb,var(--accent) 14%,var(--page)); display:flex; align-items:center; justify-content:center; gap:7px; font-size:11.5px; border-radius:9px 9px 0 0; }
+.pill { position:absolute; left:50%; transform:translateX(-50%); top:10px; background:var(--glass); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--hair); border-radius:999px; padding:5px 12px; font-size:11.5px; display:flex; gap:7px; align-items:center; box-shadow:0 4px 14px rgba(0,0,0,.14); white-space:nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<button class="theme" onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'">Light / dark</button>
+<h1>Little Ray: where "Signing in with JumpCloud Go…" shows</h1>
+<p>A JumpCloud login opened from another app relays through Chrome like it does in a window. Little Ray has no notes, so the relay's status
+(“Signing in with JumpCloud Go…”, then “Signed in” or a problem) needs a place. Pick one. Until then it runs with no text.</p>
+<div class="grid">
+  <div class="opt"><h2>A. In the address pill <span class="rec">suggested</span></h2>
+    <p>The pill's text is replaced while a relay runs, then goes back to the address. No new surface.</p>
+    <div class="lr"><div class="head"><div class="lights"><i></i><i></i><i></i></div>
+      <div class="addr"><span class="spin"></span><span>Signing in with JumpCloud Go…</span></div><div class="btn"></div><div class="btn"></div></div>
+      <div class="card">console.jumpcloud.com/login</div></div></div>
+  <div class="opt"><h2>B. A strip on top of the page</h2>
+    <p>A thin band inside the page card, same wording; slides away after the result.</p>
+    <div class="lr"><div class="head"><div class="lights"><i></i><i></i><i></i></div>
+      <div class="addr"><span class="h">console.jumpcloud.com</span><span class="p">/login</span></div><div class="btn"></div><div class="btn"></div></div>
+      <div class="card"><div class="strip"><span class="spin"></span>Signing in with JumpCloud Go…</div>console.jumpcloud.com/login</div></div></div>
+  <div class="opt"><h2>C. A note pill over the page</h2>
+    <p>The same pill Ray's windows use at the top centre, drawn inside the Little Ray.</p>
+    <div class="lr"><div class="head"><div class="lights"><i></i><i></i><i></i></div>
+      <div class="addr"><span class="h">console.jumpcloud.com</span><span class="p">/login</span></div><div class="btn"></div><div class="btn"></div></div>
+      <div class="card"><div class="pill"><span class="spin"></span>Signing in with JumpCloud Go…</div>console.jumpcloud.com/login</div></div></div>
+</div>
+<p style="margin-top:18px">If Chrome has to open a window (headless didn't finish), it never comes forward over Little Ray, which sits over other apps' full screens.
+The text for that case would be “Finish signing in to JumpCloud in Chrome”, with the same placement.</p>
+</div>
+</body>
+</html>

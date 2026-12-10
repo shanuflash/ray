@@ -196,6 +196,8 @@ Smaller gaps found while building the items above. Each says where the fix goes.
     `--remote-debugging-pipe`. Chrome loads the console's own login page headless (`--headless=new`, ordinary
     Chrome's user agent and client hints, no window, no Dock icon, never activated, so a full-screen Ray stays on its
     Space). On reaching /userconsole, Ray copies only jumpcloud.com cookies in and reloads the tab.
+    - 2026-12-10: the relay runs in Little Ray too (`RelayHost`), but its "Signing in…" and "Finish signing in in Chrome"
+      notes have no place there yet: pick one in docs/mocks/little-ray-relay.html.
     - 2026-12-02: Argo CD (Dex SAML) sometimes ended on the console after the relay: the login page rewrote its
       address before Ray read it. The page script now reports the first address (`jumpCloudFlow`). The race itself
       isn't forced by a check, only the report arriving.

@@ -23,7 +23,7 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
   /// link from full-screen Slack swiped to Ray's Space or to the desktop), so the page lives in `panel`.
   private let coreWindow: RayCoreWindow
   private let panel: LittleRayPanel
-  private let profile: RayCoreProfile
+  let profile: RayCoreProfile
   private let root = LittleRayRootView()
   private let lights = WindowLights()
   private let address = PopupAddressView()
@@ -37,6 +37,8 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
   private var closed = false
   private var remembered = false
   private var copiedReset: DispatchWorkItem?
+  /// The JumpCloud relay's latest note: shown nowhere yet (docs/mocks/little-ray-relay.html), kept for the state log.
+  private(set) var relayNote = ""
 
   var window: NSWindow { panel }
 
@@ -382,6 +384,16 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
   func tabDidChangeSecurity(_ tab: RayCoreTab) {
     address.show(url: tab.url, security: ConnectionLook.level(tab.securityInfo))
   }
+  /// JumpCloud's login page in a Little Ray relays like one in a window (Settings › Passwords).
+  func tabDidCommitDocument(_ tab: RayCoreTab) {
+    guard tab === self.tab, !closed else { return }
+    JumpCloudRelay.shared.documentCommitted(tab, in: self)
+  }
+  func tab(
+    _ tab: RayCoreTab, didReceivePageMessage kind: String, json: String, frame frameId: String, main: Bool, origin: String
+  ) {
+    if kind == "jumpCloudFlow" && main && tab === self.tab { JumpCloudRelay.shared.flowReported(tab, json: json, origin: origin) }
+  }
   func tab(_ tab: RayCoreTab, requestsActivation reason: String) {
     if !launchedInBackground { panel.makeKeyAndOrderFront(nil) }
   }
@@ -396,7 +408,7 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
      "key": window.isKeyWindow, "private": profile.offTheRecord,
      "profile": (profile.path as NSString).lastPathComponent, "openLabel": openButton.title, "openInSpaces": spaceTitles,
      "copied": copyButton.image?.accessibilityDescription == "Copied",
-     "fullScreenAuxiliary": window.collectionBehavior.contains(.fullScreenAuxiliary)]
+     "fullScreenAuxiliary": window.collectionBehavior.contains(.fullScreenAuxiliary), "relayNote": relayNote]
   }
 }
 
@@ -616,4 +628,12 @@ final class LinkActivationOrder {
     }
     return result
   }
+}
+
+extension LittleRay: RelayHost {
+  var isPrivate: Bool { profile.offTheRecord }
+  /// Chrome's window never comes forward over it: it opens over another app's full screen, where macOS would swipe away.
+  var relayCoversSpace: Bool { true }
+  func showNote(_ note: Note) { relayNote = note.text }
+  func bringRelayHostBack() { if !closed { panel.makeKeyAndOrderFront(nil) } }
 }

@@ -13,6 +13,28 @@ import Security
 // gets a note with a button that brings Chrome forward). Chrome is driven over `--remote-debugging-pipe` (fds 3 and 4,
 // NUL-separated JSON), never a port, so nothing else on the Mac can reach it. Nothing here reads the Keychain.
 
+// MARK: Host
+
+/// Where a relay runs: a browser window, or a Little Ray panel (whose tab lives in its own hidden engine window).
+protocol RelayHost: AnyObject {
+  var isPrivate: Bool { get }
+  var profile: RayCoreProfile { get }
+  var window: NSWindow { get }
+  /// Chrome's window must not be brought forward over it: Ray's full-screen window, or a Little Ray over another app.
+  var relayCoversSpace: Bool { get }
+  func showNote(_ note: Note)
+  func bringRelayHostBack()
+}
+
+extension BrowserWindowController: RelayHost {
+  var relayCoversSpace: Bool { window.styleMask.contains(.fullScreen) }
+  func showNote(_ note: Note) { notes.show(note) }
+  func bringRelayHostBack() {
+    NSApp.activate()
+    window.makeKeyAndOrderFront(nil)
+  }
+}
+
 // MARK: Relay
 
 final class JumpCloudRelay {
@@ -85,7 +107,7 @@ final class JumpCloudRelay {
     /// `redirectTo` before the relay ends.
     let pageURL: String
     weak var tab: RayCoreTab?
-    weak var controller: BrowserWindowController?
+    weak var controller: RelayHost?
     var targetID: String?
     var deadline: DispatchWorkItem?
     var importing = false
@@ -97,7 +119,7 @@ final class JumpCloudRelay {
     /// Chrome was brought forward for it, so Ray comes back to the front when it ends.
     var activated = false
 
-    init(match: JumpCloudLogin.Match, pageURL: String, tab: RayCoreTab, controller: BrowserWindowController) {
+    init(match: JumpCloudLogin.Match, pageURL: String, tab: RayCoreTab, controller: RelayHost) {
       self.match = match
       self.pageURL = pageURL
       self.tab = tab
@@ -142,7 +164,7 @@ final class JumpCloudRelay {
     flowReports += 1
   }
 
-  func documentCommitted(_ tab: RayCoreTab, in controller: BrowserWindowController) {
+  func documentCommitted(_ tab: RayCoreTab, in controller: RelayHost) {
     if RaySettings.shared[.jumpCloudRelay], !controller.isPrivate, let parts = URLComponents(string: tab.url),
        ["http", "https"].contains(parts.scheme?.lowercased() ?? ""), let host = parts.host, !JumpCloudLogin.isJumpCloudDomain(host) {
       let now = ProcessInfo.processInfo.systemUptime
@@ -186,11 +208,11 @@ final class JumpCloudRelay {
 
   /// The relay is off and the user is about to sign in to JumpCloud: say once per launch that Ray can do JumpCloud Go, with
   /// a button to the setting.
-  private func showNotice(in controller: BrowserWindowController) {
+  private func showNotice(in controller: RelayHost) {
     guard !noticeShown else { return }
     noticeShown = true
     notices += 1
-    controller.notes.show(Note("JumpCloud Go works in Stingray: turn it on in Settings", icon: .symbol("key.fill"),
+    controller.showNote(Note("JumpCloud Go works in Stingray: turn it on in Settings", icon: .symbol("key.fill"),
                                actions: [NoteAction("Settings") { [weak self] in self?.openSetting() }],
                                spot: .top, lasts: .seconds(8), key: Self.noteKey))
     changed()
@@ -203,7 +225,7 @@ final class JumpCloudRelay {
       detail: key.ui.detail, keywords: key.ui.keywords, group: SettingGroup.signIn.title ?? ""))
   }
 
-  private func trigger(_ match: JumpCloudLogin.Match, pageURL: String, tab: RayCoreTab, controller: BrowserWindowController) {
+  private func trigger(_ match: JumpCloudLogin.Match, pageURL: String, tab: RayCoreTab, controller: RelayHost) {
     if let relay {
       if relay.tab === tab { return }
       return finish("busy", note: "JumpCloud sign-in is already open in Chrome", in: controller)
@@ -217,7 +239,7 @@ final class JumpCloudRelay {
     start(match, pageURL: pageURL, tab: tab, controller: controller)
   }
 
-  private func start(_ match: JumpCloudLogin.Match, pageURL: String, tab: RayCoreTab, controller: BrowserWindowController) {
+  private func start(_ match: JumpCloudLogin.Match, pageURL: String, tab: RayCoreTab, controller: RelayHost) {
     guard isSetUp else {
       return finish("notSetUp", note: "Set up JumpCloud Go in Chrome first", in: controller,
                     action: NoteAction("Set Up") { [weak self] in self?.setUp() })
@@ -227,7 +249,7 @@ final class JumpCloudRelay {
     if match.stepUp { stepUps += 1 }
     self.relay = relay
     // Headless Chrome shows nothing: say it's happening until the relay ends (its result replaces this note).
-    controller.notes.show(Note("Signing in with JumpCloud Go…", icon: .spinner, spot: .top, lasts: .held, key: Self.noteKey))
+    controller.showNote(Note("Signing in with JumpCloud Go…", icon: .spinner, spot: .top, lasts: .held, key: Self.noteKey))
     let deadline = DispatchWorkItem { [weak self, weak relay] in
       guard let self, let relay, self.relay === relay, !relay.importing else { return }
       self.fail(relay, "timedOut", note: "JumpCloud sign-in didn't finish")
@@ -307,7 +329,7 @@ final class JumpCloudRelay {
       relay.targetID = target
       self.place(target, bounds: bounds, in: chrome)
       if self.isFullScreen(relay.controller) {
-        relay.controller?.notes.show(Note(
+        relay.controller?.showNote(Note(
           "Finish signing in to JumpCloud in Chrome", icon: .symbol("arrow.up.forward.app"),
           actions: [NoteAction("Show Chrome") { [weak self] in self?.showChrome() }], spot: .top, lasts: .seconds(8),
           key: Self.noteKey))
@@ -340,9 +362,9 @@ final class JumpCloudRelay {
     bringForward(chrome)
   }
 
-  private func isFullScreen(_ controller: BrowserWindowController?) -> Bool {
-    guard let window = controller?.window else { return false }
-    return window.styleMask.contains(.fullScreen) || (TestEnvironment.isTestBuild && simulatesFullScreen)
+  private func isFullScreen(_ controller: RelayHost?) -> Bool {
+    guard let controller else { return false }
+    return controller.relayCoversSpace || (TestEnvironment.isTestBuild && simulatesFullScreen)
   }
 
   // MARK: Chrome session
@@ -572,11 +594,12 @@ final class JumpCloudRelay {
   static let noteKey = "jumpcloud"
 
   private func finish(_ result: String, note: String, icon: NoteIcon = .warning, lasts: NoteLasting = .auto,
-                      in controller: BrowserWindowController?, action: NoteAction? = nil) {
+                      in controller: RelayHost?, action: NoteAction? = nil) {
     lastResult = result
     // Never logs addresses or cookies, in any build.
     NSLog("[ray] JumpCloud relay: %@", result)
-    (controller ?? AppController.shared.current)?.notes.show(Note(
+    let host: RelayHost? = controller ?? AppController.shared.current
+    host?.showNote(Note(
       note, icon: icon, actions: action.map { [$0] } ?? [], spot: .top, lasts: lasts, key: Self.noteKey))
     changed()
   }
@@ -633,8 +656,7 @@ final class JumpCloudRelay {
   /// Ray back in front after a relay that brought Chrome forward; one that never left Ray takes no focus.
   private func bringRayBack(_ relay: Relay) {
     guard relay.activated, !launchedInBackground, let controller = relay.controller else { return }
-    NSApp.activate()
-    controller.window.makeKeyAndOrderFront(nil)
+    controller.bringRelayHostBack()
   }
 
   private func changed() {
