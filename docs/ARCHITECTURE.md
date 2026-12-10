@@ -1488,9 +1488,11 @@ check `default-browser-ask`.
 `Stingray.app`, and Sparkle installs an update over the running app's path (docs/RELEASING.md, "The name"). On a
 launch from a folder in `BundleRename.oldNames` (not on a disk image or App Translocation, no `Ray.app` beside it, a
 writable folder) it renames the folder to `Ray.app` and `execv`s the same executable there, before anything opens a
-file in the bundle; if that fails it puts the folder back and carries on. A rename keeps the folder's file id, so the
-Dock's item (a bookmark) follows it; `scripts/relaunch.sh` updates the owner's `/Applications/Stingray.app` in place
-and lets it rename itself for the same reason. Test builds do it only with `RAY_TEST_BUNDLE_RENAME=1`; check
+file in the bundle; if that fails it puts the folder back and carries on. The Dock keeps its items as plain paths
+(`_CFURLString`, no bookmark), so before the `execv` it points the Dock's item for the old folder at `Ray.app`
+(`com.apple.dock` `persistent-apps`, label too) and restarts the Dock (`repointDock`; never in test builds);
+`scripts/relaunch.sh` updates the owner's `/Applications/Stingray.app` in place and lets it rename itself, so the one
+Dock item moves with it. Test builds do it only with `RAY_TEST_BUNDLE_RENAME=1`; check
 `bundle-rename` (copies of the test app: `Stingray.app` becomes `Ray.app`, a `Stingray.app` beside a `Ray.app`
 stays, `Ray.app` stays).
 

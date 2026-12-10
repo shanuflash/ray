@@ -2,7 +2,7 @@
 # Quits the user's running Ray (a normal macOS quit, whichever copy is running), installs build/Ray.app as
 # /Applications/Ray.app (the owner's one copy, the one in the Dock) and opens it in front, on the default data dir.
 # A /Applications/Stingray.app (0.15's name) is updated in place instead and renames itself to Ray.app when it opens
-# (Host/BundleRename.swift), as friends' copies do: a rename keeps the Dock's item, a new copy beside it would add one.
+# (Host/BundleRename.swift), as friends' copies do: the rename repoints the Dock's item, a new copy beside it would add one.
 # The owner asked for this (2026-10-29): two copies sharing one profile made the Dock icon hand off and quit.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
