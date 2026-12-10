@@ -319,6 +319,7 @@ export const areas = {
   // Links and files from other apps (and the one that launched Ray), and where they open.
   "Host/LinksFromApps.swift": [...otherApps, "little-ray"],
   "Host/LittleRay.swift": ["little-ray", "spaces", "jumpcloud-relay"],
+  "Host/RelayStrip.swift": ["little-ray", "jumpcloud-relay"],
   "Host/BrowserWindowController.swift#Links from other apps": otherApps,
   // The settings: storage and observers, and the catalog of what they are (each entry's window row and test command).
   "Host/RaySettings.swift": [...settingReaders, "undo-reopens-default-on"],

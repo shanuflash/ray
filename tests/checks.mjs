@@ -6267,8 +6267,22 @@ const checks = {
         await until("a Little Ray went on to the app", () => requests.some((r) => r.host === "sso.jumpcloud.com" && r.path === "/saml2/little?samlToken=t6"), 15000);
         state = await relay();
         assert(state.lastResult === "signedIn" && state.continuations === continued + 1, `little ray relay ${JSON.stringify(state)}`);
-        const shown = await until("its note", async () => (await little())?.relayNote?.includes("Signed in") && (await little()), 5000);
+        // The result shows in the strip between the header row and the page (which moves down for it), then goes.
+        const shown = await until("its strip", async () => {
+          const l = await little();
+          return l?.relayStrip?.text.includes("Signed in") && l.relayStrip.shown && l.relayStrip.height === 28 && l;
+        }, 6000);
         assert(shown.pageInCard, "the Little Ray lost its page");
+        const cardTop = Number(shown.card.match(/[-\d.]+/g)[1]);
+        assert(cardTop >= 38 + 28, `the page didn't make room for the strip: card ${shown.card}`);
+        try {
+          await until("the strip went", async () => {
+            const l = await little();
+            return l && !l.relayStrip.shown && l.relayStrip.height === 0 && Number(l.card.match(/[-\d.]+/g)[1]) === 38;
+          }, 10000);
+        } catch (error) {
+          throw new Error(`${error.message}: ${JSON.stringify(await little())}`);
+        }
         await ok("littleray close");
         await until("little ray gone", async () => !(await little()), 5000);
         await until("relay idle", async () => (await relay()).state === "idle", 8000);

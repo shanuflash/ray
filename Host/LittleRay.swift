@@ -37,8 +37,8 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
   private var closed = false
   private var remembered = false
   private var copiedReset: DispatchWorkItem?
-  /// The JumpCloud relay's latest note: shown nowhere yet (docs/mocks/little-ray-relay.html), kept for the state log.
-  private(set) var relayNote = ""
+  /// The JumpCloud relay's status, between the header row and the page (docs/mocks/little-ray-relay.html).
+  private let relayStrip = RelayStrip()
 
   var window: NSWindow { panel }
 
@@ -122,7 +122,8 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
     openButton.onClick = { [weak self] in self?.openInRay() }
     spaceButton.target = self
     spaceButton.action = #selector(showSpaces)
-    [lights, address, copyButton, openButton, spaceButton, card].forEach(root.addSubview)
+    relayStrip.onMove = { [weak self] in self?.layout() }
+    [lights, address, copyButton, openButton, spaceButton, relayStrip, card].forEach(root.addSubview)
     tab.view.removeFromSuperview()
     tab.view.autoresizingMask = [.width, .height]
     card.addSubview(tab.view)
@@ -177,8 +178,10 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
     copyButton.frame = NSRect(x: openButton.frame.minX - 4 - 28, y: (row - 28) / 2, width: 28, height: 28)
     let side = max(lights.frame.maxX, bounds.width - copyButton.frame.minX) + 10
     address.frame = NSRect(x: side, y: (row - 20) / 2, width: max(0, bounds.width - side * 2), height: 20)
-    card.frame = NSRect(x: Self.inset, y: row, width: max(0, bounds.width - Self.inset * 2),
-                        height: max(0, bounds.height - row - Self.inset)).integral
+    let strip = relayStrip.reserved
+    relayStrip.frame = NSRect(x: Self.inset, y: row, width: max(0, bounds.width - Self.inset * 2), height: strip)
+    card.frame = NSRect(x: Self.inset, y: row + strip, width: max(0, bounds.width - Self.inset * 2),
+                        height: max(0, bounds.height - row - strip - Self.inset)).integral
     if tab.view.superview === card { tab.view.frame = card.bounds }
   }
 
@@ -408,7 +411,7 @@ final class LittleRay: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
      "key": window.isKeyWindow, "private": profile.offTheRecord,
      "profile": (profile.path as NSString).lastPathComponent, "openLabel": openButton.title, "openInSpaces": spaceTitles,
      "copied": copyButton.image?.accessibilityDescription == "Copied",
-     "fullScreenAuxiliary": window.collectionBehavior.contains(.fullScreenAuxiliary), "relayNote": relayNote]
+     "fullScreenAuxiliary": window.collectionBehavior.contains(.fullScreenAuxiliary), "relayStrip": relayStrip.debug]
   }
 }
 
@@ -634,6 +637,6 @@ extension LittleRay: RelayHost {
   var isPrivate: Bool { profile.offTheRecord }
   /// Chrome's window never comes forward over it: it opens over another app's full screen, where macOS would swipe away.
   var relayCoversSpace: Bool { true }
-  func showNote(_ note: Note) { relayNote = note.text }
+  func showNote(_ note: Note) { relayStrip.show(note) }
   func bringRelayHostBack() { if !closed { panel.makeKeyAndOrderFront(nil) } }
 }

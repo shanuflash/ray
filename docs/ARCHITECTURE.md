@@ -1155,8 +1155,10 @@ forward.
 pop-up (an app's sign-in window) forwards the same two events; its notes show in its opener's window, and Chrome never
 comes forward over it when that window is full screen. A
 Little Ray's tab lives in its own hidden engine window, so `LittleRay` forwards `tabDidCommitDocument` and the page script's
-`jumpCloudFlow` to the relay. It has no Notes: its notes land in `relayNote` (state log `littleRays`) and show nowhere
-until the owner picks a place (docs/mocks/little-ray-relay.html). It counts as covering the Space (`relayCoversSpace`), so
+`jumpCloudFlow` to the relay. It has no Notes: its notes show in `RelayStrip` (`Host/RelayStrip.swift`, docs/mocks/little-ray-relay.html option B), a
+band between the header row and the page card that moves the card down on the sidebar's spring (a fade with Reduce Motion),
+holds "Signing in with JumpCloud Go…" until the result replaces it, and carries the note's one button (Show Chrome). State
+log `littleRays[].relayStrip` (`text`, `shown`, `height`, `button`). A pop-up's notes show in its opener's window. It counts as covering the Space (`relayCoversSpace`), so
 Chrome's window is never brought forward over it. The check `jumpcloud-relay` opens one with `littleray open`.
 
 **Set Up…** (Passwords' own row, `SettingsJumpCloud.swift`) opens a visible Chrome on JumpCloud Go's Web Store page.
