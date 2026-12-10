@@ -8,7 +8,7 @@ extension JumpCloudSetupRow {
       id: "jumpCloudRelay.setup", place: .after(SettingGroup.signIn.id), view: JumpCloudSetupRow(),
       search: [
         SettingsSearchEntry(
-          title: "Set up JumpCloud Go in Chrome", detail: "Install JumpCloud Go in Stingray's own Chrome profile, once",
+          title: "Set up JumpCloud Go in Chrome", detail: "Install JumpCloud Go in Ray's own Chrome profile, once",
           keywords: ["jumpcloud", "jumpcloud go", "extension", "chrome", "set up"]),
       ])
   }

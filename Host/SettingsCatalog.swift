@@ -45,7 +45,7 @@ extension AnySettingKey {
     },
     ui: SettingUI(
       pane: .appearance, group: .theme, title: "Theme colour",
-      detail: "", about: "Stingray's highlights: loading, selection, drop targets and switches.",
+      detail: "", about: "Ray's highlights: loading, selection, drop targets and switches.",
       keywords: ["colour", "color", "accent", "highlight", "theme"], control: .color),
     log: { hex in
       let accent = ProfileColor.accent
@@ -62,7 +62,7 @@ extension AnySettingKey {
     "appearanceMode", default: "auto",
     ui: SettingUI(
       pane: .appearance, group: .theme, title: "Light or dark",
-      detail: "", about: "Stingray's sidebar, toolbar, panels and Settings. Pages that have a dark look use it too. Automatic follows macOS.",
+      detail: "", about: "Ray's sidebar, toolbar, panels and Settings. Pages that have a dark look use it too. Automatic follows macOS.",
       keywords: ["dark mode", "light mode", "appearance", "night"],
       control: .picture(
         [SettingChoice(title: "Automatic", value: "auto"), SettingChoice(title: "Light", value: "light"),
@@ -109,7 +109,7 @@ extension AnySettingKey {
     "scrollBars", default: "system",
     ui: SettingUI(
       pane: .appearance, group: .page, title: "Show scroll bars",
-      detail: "", about: "In pages and Stingray's own lists. Automatic follows System Settings › Appearance.",
+      detail: "", about: "In pages and Ray's own lists. Automatic follows System Settings › Appearance.",
       keywords: ["scroll bars", "scrollbar", "scrolling"],
       control: .segmented([
         SettingChoice(title: "Automatic", value: "system"), SettingChoice(title: "When scrolling", value: "scrolling"),
@@ -127,9 +127,9 @@ extension AnySettingKey {
       keywords: ["toolbar", "url bar", "address bar", "arc", "dia", "top bar"], control: .toggle))
 
   /// The icon in the Dock and the app switcher: an icon's name (`AppIconSet.styles`), a colour's (`space-blue`), or
-  /// `colour` (the one nearest the theme colour). `default` is the bundle's own icon, `stingray`. Only Stingray exists
-  /// since 0.15.0 (the Neon CRT ones went with the Ray name), so the row is unbuilt until there's a second icon, and a
-  /// profile's old `crt` or theme loads as the default.
+  /// `colour` (the one nearest the theme colour). `default` is the bundle's own icon, `stingray`. It's the only one
+  /// (the Neon CRT ones are gone), so the row is unbuilt until there's a second icon, and a profile's old `crt` or
+  /// theme loads as the default.
   static let appIcon = SettingKey<String>(
     "appIcon", default: "stingray", validate: AppIconSet.validated, built: AppIconSet.allNames.count > 1,
     ui: SettingUI(
@@ -246,7 +246,7 @@ extension AnySettingKey {
     "jumpCloudRelay", default: false,
     ui: SettingUI(
       pane: .passwords, group: .signIn, title: "Sign in with JumpCloud Go through Chrome",
-      detail: "Chrome runs in the background for Touch ID.", about: "On JumpCloud's sign-in page, Stingray's own Google Chrome signs in out of sight (Touch ID), then you're signed in here. If that stalls, a small Chrome window opens to finish.",
+      detail: "Chrome runs in the background for Touch ID.", about: "On JumpCloud's sign-in page, Ray's own Google Chrome signs in out of sight (Touch ID), then you're signed in here. If that stalls, a small Chrome window opens to finish.",
       keywords: ["jumpcloud", "jumpcloud go", "sso", "single sign-on", "touch id", "passwordless", "work", "chrome"],
       control: .toggle))
 
@@ -285,7 +285,7 @@ enum SettingPane: String, CaseIterable {
   // One line per pane, a blank line between them, so changes to different panes merge cleanly.
   var info: Info {
     switch self {
-    case .general: return Info(title: "General", subtitle: "Opening and quitting Stingray, downloads and updates.", symbol: "gearshape", section: .main)
+    case .general: return Info(title: "General", subtitle: "Opening and quitting Ray, downloads and updates.", symbol: "gearshape", section: .main)
 
     case .tabs: return Info(title: "Tabs and sidebar", subtitle: "Where new tabs go and how you move between them.", symbol: "sidebar.left", section: .main)
 
@@ -297,15 +297,15 @@ enum SettingPane: String, CaseIterable {
 
     case .privacy: return Info(title: "Privacy", subtitle: "What sites may do, and clearing what they keep.", symbol: "hand.raised", section: .data)
 
-    case .passwords: return Info(title: "Passwords", subtitle: "Saved passwords and passkeys, and when Stingray offers to save them.", symbol: "key", section: .data)
+    case .passwords: return Info(title: "Passwords", subtitle: "Saved passwords and passkeys, and when Ray offers to save them.", symbol: "key", section: .data)
 
-    case .autofill: return Info(title: "Autofill", subtitle: "Addresses and cards Stingray fills in for you.", symbol: "creditcard", section: .data)
+    case .autofill: return Info(title: "Autofill", subtitle: "Addresses and cards Ray fills in for you.", symbol: "creditcard", section: .data)
 
     case .extensions: return Info(title: "Extensions", subtitle: "What you've installed, and what each may reach.", symbol: "puzzlepiece.extension", section: .data)
 
     case .shortcuts: return Info(title: "Shortcuts", subtitle: "Every command's key, and which keys go to the page.", symbol: "command", section: .more)
 
-    case .about: return Info(title: "About Stingray", subtitle: "Stingray's version and the engine under it.", symbol: "info.circle", section: .more)
+    case .about: return Info(title: "About Ray", subtitle: "Ray's version and the engine under it.", symbol: "info.circle", section: .more)
     }
   }
 
@@ -344,7 +344,7 @@ struct SettingGroup: Equatable {
   static let switching = SettingGroup(id: "switching", title: "Switching tabs")
   static let sidebar = SettingGroup(id: "sidebar", title: "Sidebar and address bar")
   static let media = SettingGroup(id: "media", title: "Media")
-  static let keys = SettingGroup(id: "keys", title: "Stingray's keys")
+  static let keys = SettingGroup(id: "keys", title: "Ray's keys")
   static let signIn = SettingGroup(id: "signIn", title: "Signing in")
 }
 

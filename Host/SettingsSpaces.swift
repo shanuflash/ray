@@ -386,7 +386,7 @@ final class SpaceSettingsEditor: NSView, SettingsSizing, NSTextFieldDelegate {
     icons.onChoose = { [weak self] value in self?.change { $0.icon = value.isEmpty ? nil : value } }
     let icon = SettingsRowView(title: "Icon", detail: "", control: icons)
 
-    let windowSwatches = SwatchRow(entries: [(nil, "Stingray's")] + SpaceTheme.windows.map { ($0 as String?, $0) },
+    let windowSwatches = SwatchRow(entries: [(nil, "Ray's")] + SpaceTheme.windows.map { ($0 as String?, $0) },
                                    none: SidebarColors.background)
     windowSwatches.compact = true
     windowSwatches.selection = space.color

@@ -170,7 +170,7 @@ final class BrowserWindowController: NSObject, RayCoreWindowDelegate, RayCoreTab
     if window.frame != frame { window.setFrame(frame, display: false) }
     window.titlebarAppearsTransparent = true
     window.titleVisibility = .hidden
-    window.title = isPrivate ? "Stingray — Private" : "Stingray"
+    window.title = isPrivate ? "Ray — Private" : "Ray"
     if isPrivate {
       // Private windows are always dark and purple-tinted, with a Private badge.
       window.appearance = NSAppearance(named: .darkAqua)

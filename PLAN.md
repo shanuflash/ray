@@ -38,8 +38,8 @@ window. Every decision serves three things:
 4. **Distribution:** Sparkle + GitHub Releases, self-signed (Apple Development, free Personal Team), no
    notarization: a DMG with first-open instructions and the owner's own Homebrew tap, shanuflash/homebrew-tap (owner,
    2026-11-03: no paid Apple Developer Program). **Done 2026-11-03:** `scripts/release.sh` makes the zip, appcast
-   and DMG and the tap's `ray.rb` (`brew install shanuflash/tap/ray`; `stingray.rb` and `shanuflash/tap/stingray` since the
-   rename to Stingray in 0.15.0, owner 2026-12-01).
+   and DMG and the tap's `ray.rb` (`brew install shanuflash/tap/ray`; 0.15.x was `stingray`, owner renamed it
+   2026-12-01 and back 2026-12-10).
 5. **Launch prep:** a README that opens with a short motion video/GIF, a one-line pitch and the install command; a
    side-by-side video with Arc; CONTRIBUTING and good-first-issue labels; regular tagged releases with readable
    notes.
@@ -75,7 +75,7 @@ Recorded for the owner to decide. Don't act on them until they do.
 |---|---|
 | Platform | macOS 14 Sonoma or later, Apple Silicon only |
 | Spaces | Arc-style: many Spaces per Profile; a Space picks its profile (Default, another Space's or a new one). Favorites belong to the profile. Theme: a Window colour and an Accent (owner, 2026-11-24) |
-| Distribution | Sparkle + GitHub Releases, self-signed (Apple Development, free Personal Team), no notarization: a DMG with first-open instructions and the owner's own Homebrew tap, shanuflash/homebrew-tap (`brew install shanuflash/tap/stingray`; `ray` before 0.15.0). Owner, 2026-11-03: no paid Apple Developer Program |
+| Distribution | Sparkle + GitHub Releases, self-signed (Apple Development, free Personal Team), no notarization: a DMG with first-open instructions and the owner's own Homebrew tap, shanuflash/homebrew-tap (`brew install shanuflash/tap/ray`; `stingray` in 0.15.x). Owner, 2026-11-03: no paid Apple Developer Program |
 | Engine | Ardia's engine, renamed and built from source (Phase B, since 0.2.0). Phase A (Ardia's prebuilt) is over |
 | Import | Ardia's import core (`Importer/`, Apache-2.0) for reading; Ray writes through the engine's `ac_*` calls; never another browser's settings |
 | Onboarding | Once per profile (new ones, and every profile from 0.2.0 and earlier on its next launch), as an overlay in the browser window in Ray's own style; Arc first and recommended |

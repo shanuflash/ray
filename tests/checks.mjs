@@ -587,7 +587,7 @@ const checks = {
     assert(state().active === activeBefore, "the link changed the window's active tab");
     assert(first.private === false, "Little Ray is private");
     assert(first.address.startsWith("127.0.0.1"), `address ${first.address}`);
-    assert(first.openLabel.startsWith("Open in Stingray") && first.openLabel.includes("⌘O"), `button ${first.openLabel}`);
+    assert(first.openLabel.startsWith("Open in Ray") && first.openLabel.includes("⌘O"), `button ${first.openLabel}`);
     const [w, h] = first.content.match(/[\d.]+/g).map(Number);
     assert(w <= 900 && h <= 640 && w >= 432 && h >= 344, `first size ${first.content}`);
     assert(state().menuKeys.openLittleRayInRay === "o", `Open in Ray's key: ${JSON.stringify(state().menuKeys.openLittleRayInRay)}`);
@@ -3094,7 +3094,7 @@ const checks = {
     // Self-update (Sparkle): the feed, the key and the version keys are in Info.plist, Sparkle.framework is embedded
     // and signed, and the test build never starts the updater (so a check run can't reach the feed).
     const plist = JSON.parse(execFileSync("plutil", ["-convert", "json", "-o", "-", join(app, "Contents/Info.plist")], { encoding: "utf8" }));
-    assert(plist.SUFeedURL === "https://github.com/shanuflash/stingray/releases/latest/download/appcast.xml", `SUFeedURL is ${plist.SUFeedURL}`);
+    assert(plist.SUFeedURL === "https://github.com/shanuflash/ray/releases/latest/download/appcast.xml", `SUFeedURL is ${plist.SUFeedURL}`);
     assert(typeof plist.SUPublicEDKey === "string" && plist.SUPublicEDKey.length > 0, "Info.plist lacks SUPublicEDKey");
     assert(plist.SUPublicEDKey === readFileSync(join(root, "Branding/sparkle-public-key.txt"), "utf8").trim(), "SUPublicEDKey isn't Branding/sparkle-public-key.txt");
     assert(plist.SUEnableAutomaticChecks === true && plist.SUScheduledCheckInterval === 86400, "automatic daily checks aren't on");
@@ -3543,7 +3543,7 @@ const checks = {
       assert(pane(s).locked && pane(s).count === 0, "closing Settings left Passwords unlocked");
       // Export: a warning, then the engine's re-auth, then the file (whatever is saved, as plain text).
       await it.ok("settings open passwords");
-      const exported = join(files, "Stingray Passwords.csv");
+      const exported = join(files, "Ray Passwords.csv");
       await it.ok(`passwords export ${exported}`);
       await it.until("export warning", (s) => pane(s).confirming === "exportPasswords");
       // Export waits half a second and Return cancels it (it gives every password away).
@@ -3579,7 +3579,7 @@ const checks = {
           assert(!logged.includes(word), `the state log names "${word}"`);
       }
       // The hook that answers re-auth isn't in Ray.app at all (only RayTests.app passes --ray-background).
-      assert(!readFileSync(join(root, "build/Stingray.app/Contents/MacOS/Ray")).includes("--ray-background"), "Ray.app has the re-auth test hook");
+      assert(!readFileSync(join(root, "build/Ray.app/Contents/MacOS/Ray")).includes("--ray-background"), "Ray.app has the re-auth test hook");
       assert(readFileSync(join(app, "Contents/MacOS/Ray")).includes("--ray-background"), "the test app lost its re-auth hook");
       await it.stop();
     } finally {
@@ -6130,7 +6130,7 @@ const checks = {
       // Off (the default): the login page loads in Ray and nothing starts, but a note says Ray can do JumpCloud Go,
       // once per launch; its button opens Settings › Passwords at the switch, flashing it.
       await goTo("/login?n=off");
-      await until("off note", async () => (await now()).noteText.includes("JumpCloud Go works in Stingray"), 6000, 50);
+      await until("off note", async () => (await now()).noteText.includes("JumpCloud Go works in Ray"), 6000, 50);
       assert((await relay()).launches === 0 && lines("launches.jsonl").length === 0, "Chrome started with the setting off");
       assert(latest().jumpCloudRelay.notices === 1, "the off note isn't recorded");
       await ok("jumpcloud opensetting");
@@ -6390,7 +6390,7 @@ const checks = {
     }
   },
   async "app-icon"() {
-    // The app icon (Host/AppIcon.swift, DockTile/): the built app carries its alternates (Stingray only since 0.15.0)
+    // The app icon (Host/AppIcon.swift, DockTile/): the built app carries its alternates (only the stingray)
     // and a signed Dock tile plug-in named in Info.plist; the choice (`appIcon`) is applied to the app and written to
     // the app's own preference for the plug-in. Test builds use their own bundle id's preference and notice only.
     await resetSettings();
@@ -6403,19 +6403,19 @@ const checks = {
       && plugInInfo.CFBundleIdentifier === `${main.CFBundleIdentifier}.docktile`, `plug-in Info.plist ${JSON.stringify(plugInInfo)}`);
     assert(existsSync(join(plugIn, "Contents/MacOS", plugInInfo.CFBundleExecutable)), "the plug-in has no executable");
     execFileSync("codesign", ["--verify", "--strict", plugIn]);
-    // Only the Stingray icon since 0.15.0: it's the bundle's own (Branding/Ray.icon, compiled) and the one alternate.
+    // Only the stingray icon: it's the bundle's own (Branding/Ray.icon, compiled) and the one alternate.
     const names = readdirSync(join(root, "Branding/alternates")).filter((n) => n.endsWith(".icon")).map((n) => n.slice(0, -5));
     assert(names.join() === "stingray", `alternates ${names}`);
     for (const name of names) assert(statSync(join(app, "Contents/Resources/AppIcons", `${name}.png`)).size > 2000, `${name}.png is missing or empty`);
     assert(existsSync(join(app, "Contents/Resources/Assets.car")) && existsSync(join(app, "Contents/Resources/Ray.icns")), "the app icon isn't compiled");
-    assert(main.CFBundleName === "Stingray Tests" && main.CFBundleDisplayName === "Stingray Tests", `name ${main.CFBundleName}`);
+    assert(main.CFBundleName === "Ray Tests" && main.CFBundleDisplayName === "Ray Tests", `name ${main.CFBundleName}`);
     const icon = async () => { await command("state"); return state().looks.appIcon; };
     let now = await icon();
     assert(now.chosen === "stingray" && now.resolved === "stingray" && now.applied === "bundle" && now.prefs === "stingray", `default ${JSON.stringify(now)}`);
     // The bundle's icon is left to the system (never applicationIconImage = nil), so macOS 26's Tinted look reaches it.
     assert(now.image === false, `the app set its own Dock image ${JSON.stringify(now)}`);
     assert(now.files === 1 && now.plugIn === true && now.plugInKey === "RayDockTile.docktileplugin", `bundle ${JSON.stringify(now)}`);
-    // The old Ray icons are gone: their names and Colour are refused, and default is Stingray.
+    // The Neon CRT icons are gone: their names and Colour are refused, and default is the stingray.
     for (const old of ["crt", "vice", "space-blue", "colour"]) {
       assert((await commandResult(`setting appIcon ${old}`)).startsWith("usage"), `${old} was taken`);
     }
@@ -6708,11 +6708,11 @@ const checks = {
       await resetSettings();
       await openPane();
       let ed = await editor();
-      for (const group of ["Stingray", "File", "Edit", "View", "History", "Window"]) assert(ed.groups.includes(group), `groups ${ed.groups}`);
+      for (const group of ["Ray", "File", "Edit", "View", "History", "Window"]) assert(ed.groups.includes(group), `groups ${ed.groups}`);
       for (const id of ["newTab", "closeTab", "copyURL", "toggleSidebar", "reopenClosedTab", "zoomIn", "selectTab1", "nextTab"])
         assert(row(ed, id), `${id} isn't listed: ${ed.rows.map((r) => r.id)}`);
       // macOS's own items aren't listed (their keys stay theirs); Quit and Settings are, and can't change.
-      assert(!ed.rows.some((r) => ["Copy", "Paste", "Undo", "Minimize", "Hide Stingray", "Enter Full Screen"].includes(r.title)), `system items listed: ${ed.rows.map((r) => r.title)}`);
+      assert(!ed.rows.some((r) => ["Copy", "Paste", "Undo", "Minimize", "Hide Ray", "Enter Full Screen"].includes(r.title)), `system items listed: ${ed.rows.map((r) => r.title)}`);
       assert(row(ed, "quit").locked && row(ed, "showSettings").locked && !row(ed, "newTab").locked, "locked rows");
       assert((await commandResult("shortcuts record quit")) === "no such command", "Quit started recording");
       assert(row(ed, "copyURL").field === "⇧⌘C" && row(ed, "zoomIn").field === "⌘+" && !ed.resetAllEnabled, `fields ${JSON.stringify(row(ed, "copyURL"))}`);
@@ -7960,7 +7960,7 @@ const checks = {
       await run(first, "general accept no");
       await run(first, "onboarding next");
       o = await reach(first, "default browser step", (o) => o.step === "defaultBrowser");
-      assert(o.dot === 4 && o.primary === "Make Default" && o.back === "Not Now" && o.title === "Open links in Stingray?", `default browser step ${JSON.stringify(o)}`);
+      assert(o.dot === 4 && o.primary === "Make Default" && o.back === "Not Now" && o.title === "Open links in Ray?", `default browser step ${JSON.stringify(o)}`);
       await snap(first, "5b-default-browser");
       await run(first, "onboarding next");
       o = await reach(first, "theme after declining", (o) => o.step === "theme");
@@ -8929,34 +8929,55 @@ const checks = {
     await until("own tab closed", () => !state().tabs.some((t) => t.id === own));
   },
   async "bundle-rename"() {
-    // A 0.14.0 copy updated by Sparkle arrives as Ray.app: its first launch renames the folder to Stingray.app and
-    // goes on from there (Host/BundleRename.swift). A copy of the test app named Ray.app in a temporary folder.
+    // A 0.15 copy (named Stingray then) updated by Sparkle arrives as Stingray.app: its first launch renames the folder
+    // to Ray.app and goes on from there (Host/BundleRename.swift). Copies of the test app in a temporary folder.
     const dir = mkdtempSync(join(tmpdir(), "ray-bundle-rename-"));
     const data = mkdtempSync(join(tmpdir(), "ray-bundle-rename-data-"));
-    let proc;
-    try {
-      execFileSync("ditto", [app, join(dir, "Ray.app")]);
+    const procs = [];
+    const launch = (folder) => {
       let log = "";
-      proc = spawn(join(dir, "Ray.app/Contents/MacOS/Ray"), [], {
+      const proc = spawn(join(dir, folder, "Contents/MacOS/Ray"), [], {
         env: { ...process.env, RAY_BACKGROUND: "1", RAY_LOG_STATE: "1", RAY_DATA_DIR: data, RAY_TEST_BUNDLE_RENAME: "1",
           RAY_REMOTE_DEBUGGING_PORT: String(10400 + Math.floor(Math.random() * 100)), RAY_START_URL: `${origin}/b` },
         stdio: ["ignore", "ignore", "pipe"],
       });
+      procs.push(proc);
       proc.stderr.setEncoding("utf8");
       proc.stderr.on("data", (chunk) => { log += chunk; });
-      await until("renamed and running", async () => existsSync(join(dir, "Stingray.app")) && log.includes(stateMarker), 30000);
-      assert(!existsSync(join(dir, "Ray.app")), "Ray.app is still there");
-      const comm = execFileSync("ps", ["-o", "comm=", "-p", String(proc.pid)], { encoding: "utf8" }).trim();
-      assert(comm.endsWith("/Stingray.app/Contents/MacOS/Ray"), `the process runs from ${comm}`);
+      return { proc, log: () => log };
+    };
+    const stop = async (proc) => {
+      if (proc.exitCode === null) { proc.kill("SIGTERM"); await new Promise((r) => { proc.on("exit", r); setTimeout(r, 10000); }); }
+    };
+    const runsFrom = (proc) => execFileSync("ps", ["-o", "comm=", "-p", String(proc.pid)], { encoding: "utf8" }).trim();
+    try {
+      execFileSync("ditto", [app, join(dir, "Stingray.app")]);
+      const first = launch("Stingray.app");
+      await until("renamed and running", async () => existsSync(join(dir, "Ray.app")) && first.log().includes(stateMarker), 30000);
+      assert(!existsSync(join(dir, "Stingray.app")), "Stingray.app is still there");
+      assert(runsFrom(first.proc).endsWith("/Ray.app/Contents/MacOS/Ray"), `the process runs from ${runsFrom(first.proc)}`);
+      await stop(first.proc);
+      // Never over an existing Ray.app: a second Stingray.app beside it stays as it is and runs from where it is.
+      execFileSync("ditto", [app, join(dir, "Stingray.app")]);
+      const second = launch("Stingray.app");
+      await until("second running", async () => second.log().includes(stateMarker), 30000);
+      assert(existsSync(join(dir, "Stingray.app")) && existsSync(join(dir, "Ray.app")), "a folder moved over the other");
+      assert(runsFrom(second.proc).endsWith("/Stingray.app/Contents/MacOS/Ray"), `the second runs from ${runsFrom(second.proc)}`);
+      await stop(second.proc);
+      // Ray.app (a 0.14 copy patched by a delta, or a new install) stays Ray.app.
+      rmSync(join(dir, "Stingray.app"), { recursive: true, force: true });
+      const third = launch("Ray.app");
+      await until("Ray.app running", async () => third.log().includes(stateMarker), 30000);
+      assert(runsFrom(third.proc).endsWith("/Ray.app/Contents/MacOS/Ray") && !existsSync(join(dir, "Stingray.app")), `Ray.app ran from ${runsFrom(third.proc)}`);
     } finally {
-      if (proc && proc.exitCode === null) { proc.kill("SIGTERM"); await new Promise((r) => { proc.on("exit", r); setTimeout(r, 10000); }); }
+      for (const proc of procs) await stop(proc);
       rmSync(dir, { recursive: true, force: true });
       rmSync(data, { recursive: true, force: true });
     }
   },
   async "stingray-icon-default"() {
-    // Ray became Stingray (0.15.0) and the Neon CRT icons are gone: a profile that saved one of them (here a theme)
-    // opens on the Stingray icon, and saving writes it. Own instance on its own data dir.
+    // The Neon CRT icons are gone: a profile that saved one of them (here a theme)
+    // opens on the stingray icon, and saving writes it. Own instance on its own data dir.
     const dir = mkdtempSync(join(tmpdir(), "ray-stingray-icon-"));
     let it;
     try {
@@ -9475,7 +9496,7 @@ const checks = {
     await command("defaultask reset");
     try {
       await run("asked");
-      assert(note()?.text === "Stingray isn't your default browser" && note().detail === "Links from other apps open elsewhere"
+      assert(note()?.text === "Ray isn't your default browser" && note().detail === "Links from other apps open elsewhere"
         && note().actions.join() === "Never,Make Default" && note().asks && !note().held && note().key === "defaultBrowser",
         `the note ${JSON.stringify(note())}`);
       assert(ask().asks === 1 && ask().daysSinceAsked === 0, `after asking ${JSON.stringify(ask())}`);
@@ -9559,7 +9580,7 @@ const checks = {
     await command("general cta");
     await seen("strip gone", () => gen().isDefault && pane().stripShown === false);
     // With the strip gone the row still says so, rather than the pane showing nothing about it.
-    await seen("default row says so", () => pane().defaultDetail.startsWith("Stingray is your default browser"));
+    await seen("default row says so", () => pane().defaultDetail.startsWith("Ray is your default browser"));
     assert((await commandResult("general cta")) === "no strip", "the strip's button still answers while it's hidden");
     await command("general default no");
     await seen("strip back", () => pane().stripShown === true && pane().defaultDetail.includes("isn't your default"));
@@ -9604,7 +9625,7 @@ const checks = {
     // Updates: both switches on (Info.plist's defaults); installing needs checking; Check Now asks Sparkle (a fake
     // here: test builds never run the updater). A build without an updater shows the version alone.
     const version = JSON.parse(execFileSync("plutil", ["-convert", "json", "-o", "-", join(app, "Contents/Info.plist")], { encoding: "utf8" })).CFBundleShortVersionString;
-    assert(gen().updates?.kind === "fake" && pane().updateRows.length === 3 && pane().updateRows[2].startsWith(`Stingray ${version}`), `update rows ${JSON.stringify(pane().updateRows)}`);
+    assert(gen().updates?.kind === "fake" && pane().updateRows.length === 3 && pane().updateRows[2].startsWith(`Ray ${version}`), `update rows ${JSON.stringify(pane().updateRows)}`);
     assert(pane().autoCheck && pane().autoInstall && pane().autoInstallEnabled && pane().checkNowShown, `updates ${JSON.stringify(pane())}`);
     await command("general autoinstall");
     await seen("install off", () => gen().updates.autoInstall === false && pane().autoInstall === false);
@@ -9756,7 +9777,7 @@ const checks = {
       // ⌘Q: the warning, and Ray still running; Cancel keeps it running.
       await run(first, "menu quit");
       s = await reach(first, "quit warning", (s) => s.general.warning.showing === "quit");
-      assert(s.general.warning.last.title === "Quit Stingray?" && s.general.warning.last.message.includes("Today's tabs close"), `warning ${JSON.stringify(s.general.warning)}`);
+      assert(s.general.warning.last.title === "Quit Ray?" && s.general.warning.last.message.includes("Today's tabs close"), `warning ${JSON.stringify(s.general.warning)}`);
       await sleep(500);
       assert(first.proc.exitCode === null, "Ray quit before the warning was answered");
       assert((await run(first, "warning cancel")) === "ok", "cancel");

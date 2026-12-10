@@ -23,9 +23,9 @@ extension AnySettingKey {
   static let littleRayLinks = SettingKey<Bool>(
     "littleRayLinks", default: true,
     ui: SettingUI(
-      pane: .general, group: .links, title: "Open links from other apps in Little Stingray",
+      pane: .general, group: .links, title: "Open links from other apps in Little Ray",
       detail: "",
-      about: "A link from Mail, Slack or another app opens in a small window for a quick look. Open in Stingray (⌘O) moves "
+      about: "A link from Mail, Slack or another app opens in a small window for a quick look. Open in Ray (⌘O) moves "
         + "it into Today; closing it puts it in Recently Closed.",
       keywords: ["little ray", "little arc", "links", "other apps", "external links", "small window", "quick look"],
       control: .toggle))
@@ -35,7 +35,7 @@ extension AnySettingKey {
     "warnBeforeQuitting", default: false,
     ui: SettingUI(
       pane: .general, group: .quitting, title: "Warn before quitting with ⌘Q",
-      detail: "", about: "Asks before Stingray quits, so a stray ⌘Q closes nothing. Pressing ⌘Q again quits.",
+      detail: "", about: "Asks before Ray quits, so a stray ⌘Q closes nothing. Pressing ⌘Q again quits.",
       keywords: ["quit", "confirm", "cmd q", "command q", "accidentally"], control: .toggle))
 
   /// Closing a window that would lose two or more tabs asks first (`CloseWarnings.allowsClose`).
@@ -52,7 +52,7 @@ extension AnySettingKey {
   static let onQuit = SettingKey<String>(
     "onQuit", default: "keep",
     ui: SettingUI(
-      pane: .general, group: .quitting, title: "When Stingray quits",
+      pane: .general, group: .quitting, title: "When Ray quits",
       detail: "Pinned tabs always stay.",
       about: "Start fresh closes Today's tabs for the next launch; ⇧⌘T and History › Recently Closed bring them back. "
         + "Pinned tabs and favorites always stay.",
@@ -99,7 +99,7 @@ final class GeneralPaneContent: SettingsPaneContent {
 
   func callToAction() -> NSView? {
     let strip = SettingsCallToAction(
-      symbol: "globe", text: "Make Stingray your default browser.",
+      symbol: "globe", text: "Make Ray your default browser.",
       button: "Make Default") { [weak self] in self?.makeDefault() }
     strip.isHidden = system.isDefaultBrowser
     self.strip = strip
@@ -116,26 +116,26 @@ final class GeneralPaneContent: SettingsPaneContent {
   private func loginSection() -> SettingsSection {
     let defaultRow = SettingsRowView(title: "Default browser", detail: defaultDetail)
     self.defaultRow = defaultRow
-    loginSwitch.setAccessibilityLabel("Open Stingray at login")
+    loginSwitch.setAccessibilityLabel("Open Ray at login")
     loginSwitch.onChange = { [weak self] on in self?.system.setOpenAtLogin(on) }
-    let row = SettingsRowView(title: "Open Stingray at login", detail: "", control: loginSwitch)
+    let row = SettingsRowView(title: "Open Ray at login", detail: "", control: loginSwitch)
     loginRow = row
     return SettingsSection(
-      id: "general.openAtLogin", title: "Opening Stingray", place: .top, view: SettingsRowList(rows: [defaultRow, row]),
+      id: "general.openAtLogin", title: "Opening Ray", place: .top, view: SettingsRowList(rows: [defaultRow, row]),
       search: [
         SettingsSearchEntry(
-          title: "Default browser", detail: "Whether links from other apps open in Stingray",
+          title: "Default browser", detail: "Whether links from other apps open in Ray",
           keywords: ["default browser", "make default", "links", "other apps", "open links"]),
         SettingsSearchEntry(
-          title: "Open Stingray at login", detail: "Stingray opens when you log in to your Mac",
+          title: "Open Ray at login", detail: "Ray opens when you log in to your Mac",
           keywords: ["startup", "launch", "login items", "boot", "start"]),
       ])
   }
 
   private var defaultDetail: String {
     system.isDefaultBrowser
-      ? "Stingray is your default browser."
-      : "Stingray isn't your default browser."
+      ? "Ray is your default browser."
+      : "Ray isn't your default browser."
   }
 
   private func downloadsSection() -> SettingsSection {
@@ -164,12 +164,12 @@ final class GeneralPaneContent: SettingsPaneContent {
     installSwitch.onChange = { [weak self] on in self?.system.setAutomaticInstall(on) }
     checkNow.onClick = { [weak self] in self?.checkForUpdates() }
     makeUpdateRows()
-    var search = [SettingsSearchEntry(title: "Check for updates now", detail: "Stingray's version, and whether a newer one is out",
+    var search = [SettingsSearchEntry(title: "Check for updates now", detail: "Ray's version, and whether a newer one is out",
                                       keywords: ["update", "version", "sparkle", "upgrade"])]
     if system.updates != nil {
       search += [
         SettingsSearchEntry(title: "Check for updates automatically", keywords: ["update", "sparkle", "automatic"]),
-        SettingsSearchEntry(title: "Install updates automatically", detail: "Updates install when Stingray quits",
+        SettingsSearchEntry(title: "Install updates automatically", detail: "Updates install when Ray quits",
                             keywords: ["update", "install", "automatic", "background"]),
       ]
     }
@@ -184,7 +184,7 @@ final class GeneralPaneContent: SettingsPaneContent {
     guard updateRowsForUpdater != hasUpdater else { return }
     updateRowsForUpdater = hasUpdater
     checkNow.isHidden = !hasUpdater
-    let version = SettingsRowView(title: "Stingray \(GeneralSystem.version)", detail: "", control: hasUpdater ? checkNow : nil)
+    let version = SettingsRowView(title: "Ray \(GeneralSystem.version)", detail: "", control: hasUpdater ? checkNow : nil)
     versionRow = version
     var rows: [NSView] = []
     if hasUpdater {
@@ -192,7 +192,7 @@ final class GeneralPaneContent: SettingsPaneContent {
         SettingsRowView(title: "Check for updates automatically", detail: "", control: checkSwitch),
         SettingsRowView(
           title: "Install updates automatically",
-          detail: "When Stingray quits.", control: installSwitch),
+          detail: "When Ray quits.", control: installSwitch),
       ]
     }
     rows.append(version)
@@ -224,7 +224,7 @@ final class GeneralPaneContent: SettingsPaneContent {
     let login = system.loginStatus
     loginSwitch.isOn = login == .enabled || login == .requiresApproval
     changed = set(loginRow, login == .requiresApproval
-      ? "Allow Stingray in System Settings › General › Login Items." : "") || changed
+      ? "Allow Ray in System Settings › General › Login Items." : "") || changed
     let downloads = system.downloads
     if let folder = downloads.folder {
       let managed = downloads.managed ? ", set by your organization" : ""
@@ -272,7 +272,7 @@ final class GeneralPaneContent: SettingsPaneContent {
     panel.canCreateDirectories = true
     panel.allowsMultipleSelection = false
     panel.prompt = "Use Folder"
-    panel.message = "Choose where Stingray saves downloaded files."
+    panel.message = "Choose where Ray saves downloaded files."
     if let folder = system.downloads.folder { panel.directoryURL = URL(fileURLWithPath: folder, isDirectory: true) }
     let done: (NSApplication.ModalResponse) -> Void = { [weak self] response in
       guard response == .OK, let url = panel.url else { return }

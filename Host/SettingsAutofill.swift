@@ -15,7 +15,7 @@ extension AnySettingKey {
     "autofillAddresses", default: true,
     ui: SettingUI(
       pane: .autofill, group: .autofillSaving, title: "Save and fill addresses",
-      detail: "", about: "Stingray offers to save the addresses you type into forms, and fills them in next time.",
+      detail: "", about: "Ray offers to save the addresses you type into forms, and fills them in next time.",
       keywords: ["addresses", "autofill", "forms", "shipping", "phone", "email"], control: .toggle))
 
   /// Chrome's "Save and fill payment methods" (`autofill.credit_card_enabled`).
@@ -23,7 +23,7 @@ extension AnySettingKey {
     "autofillCards", default: true,
     ui: SettingUI(
       pane: .autofill, group: .autofillSaving, title: "Save and fill cards",
-      detail: "", about: "Stingray offers to save the cards you pay with, and fills them in next time. It asks for Touch ID first.",
+      detail: "", about: "Ray offers to save the cards you pay with, and fills them in next time. It asks for Touch ID first.",
       keywords: ["credit card", "debit card", "payment methods", "autofill", "checkout"], control: .toggle))
 }
 
@@ -48,11 +48,11 @@ final class AutofillPaneContent: SettingsPaneContent {
       SettingsDataProfile.section("autofill"),
       SettingsSection(
         id: "autofill.addresses", place: .bottom, view: addresses, card: false,
-        search: [SettingsSearchEntry(title: "Addresses", detail: "The addresses Stingray fills into forms",
+        search: [SettingsSearchEntry(title: "Addresses", detail: "The addresses Ray fills into forms",
                                      keywords: ["address", "shipping", "billing", "home", "phone", "email", "name"])]),
       SettingsSection(
         id: "autofill.cards", place: .bottom, view: cards, card: false,
-        search: [SettingsSearchEntry(title: "Cards", detail: "The cards Stingray fills in when you pay",
+        search: [SettingsSearchEntry(title: "Cards", detail: "The cards Ray fills in when you pay",
                                      keywords: ["credit card", "debit card", "payment", "card number", "expiry"])]),
     ]
   }
@@ -302,7 +302,7 @@ final class AutofillAddressesView: NSView, SettingsSizing {
     var address: [String: String] = [:]
     for (key, _) in Self.fields { address[key] = form[key]?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
     guard let country = Self.countryCode(address["country"] ?? "") else {
-      form.errorText = "Stingray doesn't know that country. Type its name or its two-letter code."
+      form.errorText = "Ray doesn't know that country. Type its name or its two-letter code."
       return
     }
     address["country"] = country
@@ -317,7 +317,7 @@ final class AutofillAddressesView: NSView, SettingsSizing {
       self.busy = false
       guard let reply, reply["error"] == nil else {
         self.last = "error"
-        self.form?.errorText = "Stingray couldn't save this address."
+        self.form?.errorText = "Ray couldn't save this address."
         return settingsDataChanged("autofill")
       }
       self.last = self.adding ? "added" : "saved"
@@ -346,7 +346,7 @@ final class AutofillAddressesView: NSView, SettingsSizing {
   func pressDelete() -> Bool {
     guard let id = openID else { return false }
     SettingsConfirm.ask(
-      "removeAddress", title: "Delete this address?", message: "Stingray won't fill it into forms any more. This can't be undone.",
+      "removeAddress", title: "Delete this address?", message: "Ray won't fill it into forms any more. This can't be undone.",
       confirm: "Delete"
     ) { [weak self] yes in
       guard yes, let profile = settingsDataProfile else { return }
@@ -678,7 +678,7 @@ final class AutofillCardsView: NSView, SettingsSizing {
       self.busy = false
       guard let reply, reply["error"] == nil else {
         self.last = "error"
-        self.form?.errorText = "Stingray couldn't save this card."
+        self.form?.errorText = "Ray couldn't save this card."
         return settingsDataChanged("autofill")
       }
       self.last = wasAdding ? "added" : "saved"
@@ -710,7 +710,7 @@ final class AutofillCardsView: NSView, SettingsSizing {
     guard let id = openID, !adding, let card = list.first(where: { $0.id == id }) else { return false }
     SettingsConfirm.ask(
       "removeCard", title: "Delete \(Self.networkName(card.network)) •••• \(card.last4)?",
-      message: "Stingray won't fill it in when you pay any more. This can't be undone.", confirm: "Delete"
+      message: "Ray won't fill it in when you pay any more. This can't be undone.", confirm: "Delete"
     ) { [weak self] yes in
       guard yes, let profile = settingsDataProfile else { return }
       EngineCalls.call("ac_autofill_remove", profile: profile, args: ["id": id]) { [weak self] reply in

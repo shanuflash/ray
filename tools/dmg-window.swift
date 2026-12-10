@@ -118,7 +118,7 @@ func drawBackground(scale: CGFloat) -> NSBitmapImageRep {
     string.draw(at: CGPoint(x: (windowSize.width - string.size().width) / 2, y: baseline - font.ascender))
   }
   line("First time opening it?", baseline: 40, size: 12.5, weight: .bold, color: 0x5A2440)
-  line("macOS 14: right-click Stingray › Open", baseline: 57, size: 11, weight: .medium, color: 0x7A3E58)
+  line("macOS 14: right-click Ray › Open", baseline: 57, size: 11, weight: .medium, color: 0x7A3E58)
   line("macOS 15+: open it once, then Privacy & Security › Open Anyway", baseline: 72, size: 11, weight: .medium,
        color: 0x7A3E58)
 

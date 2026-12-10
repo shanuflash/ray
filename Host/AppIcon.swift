@@ -9,8 +9,8 @@ import AppKit
 // plug-in about a change.
 
 enum AppIconSet {
-  /// Only the Stingray icon since the rename (0.15.0, owner 2026-12-01: the Neon CRT family went with the Ray name).
-  /// The picker and the Dock tile plug-in stay for Stingray variants; Settings hides the row while there's one icon.
+  /// Only the stingray icon: the picker and the Dock tile plug-in stay for its variants, and Settings hides the row
+  /// while there's one icon.
   static let styles: [(name: String, title: String)] = [("stingray", "Stingray")]
   /// Icons that follow a profile colour (`space-<name>`): none yet.
   static let colors: [(name: String, title: String, hex: String)] = []

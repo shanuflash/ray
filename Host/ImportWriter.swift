@@ -516,7 +516,7 @@ final class ImportRun: @unchecked Sendable {
 
   private func safari(_ wanted: [ImportItem]) {
     guard let home = ImportPlaces.home, SafariDirect.hasAccess(home: home) else {
-      return fail(wanted, "Stingray needs Full Disk Access to read Safari's data")
+      return fail(wanted, "Ray needs Full Disk Access to read Safari's data")
     }
     let data: SafariExport
     do { data = try SafariDirect.load(home: home) } catch { return fail(wanted, Self.describe(error)) }
