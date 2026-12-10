@@ -159,7 +159,7 @@ installed app's folder or display name (Sparkle's `installSourcePathInUpdateFold
 
 `Host/BundleRename.swift` (check `bundle-rename`) renames `Stingray.app` to `Ray.app` on the first launch after such an
 update and starts again from there. The Dock keeps its items as plain paths, so the rename points the Dock's item at
-`Ray.app` (`com.apple.dock` `persistent-apps`) and restarts the Dock; without that the item shows a question mark. It stays in
+`Ray.app` (`com.apple.dock` `persistent-apps`), drops the Dock's icon cache and restarts the Dock; without that the item shows a question mark. It stays in
 every release, so a 0.15 copy that updates late still moves. The DMG and the cask install `Ray.app`.
 
 Releases:

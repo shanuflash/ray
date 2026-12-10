@@ -37,7 +37,8 @@ enum BundleRename {
     try? files.moveItem(at: target, to: bundle)
   }
 
-  /// Points the Dock's kept item for `old` at `new`, and restarts the Dock, which reads its items only when it starts.
+  /// Points the Dock's kept item for `old` at `new`, drops the Dock's icon cache and restarts the Dock, which reads its
+  /// items only when it starts.
   private static func repointDock(from old: URL, to new: URL) {
     let dock = "com.apple.dock" as CFString, key = "persistent-apps" as CFString
     guard var apps = CFPreferencesCopyAppValue(key, dock) as? [[String: Any]] else { return }
@@ -58,6 +59,13 @@ enum BundleRename {
     guard changed else { return }
     CFPreferencesSetAppValue(key, apps as CFArray, dock)
     CFPreferencesAppSynchronize(dock)
+    // The Dock's icon cache can hold a question mark for the new path (from 0.15.0's rename the other way), and it
+    // outlives a restart.
+    var buffer = [CChar](repeating: 0, count: Int(PATH_MAX))
+    if confstr(_CS_DARWIN_USER_CACHE_DIR, &buffer, buffer.count) > 0 {
+      let cache = URL(fileURLWithPath: String(cString: buffer)).appendingPathComponent("com.apple.dock.iconcache")
+      try? FileManager.default.removeItem(at: cache)
+    }
     let restart = Process()
     restart.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
     restart.arguments = ["Dock"]
