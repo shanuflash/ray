@@ -242,6 +242,17 @@ final class PopupWindow: NSObject, RayCoreWindowDelegate, RayCoreTabDelegate {
 
   // MARK: RayCoreTabDelegate
 
+  /// JumpCloud's login page in a pop-up (an app's sign-in window) relays like one in a window (Settings › Passwords).
+  func tabDidCommitDocument(_ tab: RayCoreTab) {
+    guard tab === self.tab, !closed else { return }
+    JumpCloudRelay.shared.documentCommitted(tab, in: self)
+  }
+  func tab(
+    _ tab: RayCoreTab, didReceivePageMessage kind: String, json: String, frame frameId: String, main: Bool, origin: String
+  ) {
+    if kind == "jumpCloudFlow" && main && tab === self.tab { JumpCloudRelay.shared.flowReported(tab, json: json, origin: origin) }
+  }
+
   func tabDidChangeTitle(_ tab: RayCoreTab) { updateTitle() }
   func tabDidChangeURL(_ tab: RayCoreTab) {
     updateTitle()
@@ -325,4 +336,14 @@ final class PopupAddressView: NSView {
     icon.frame = NSRect(x: start, y: ((bounds.height - 12) / 2).rounded(), width: 12, height: 12)
     label.frame = NSRect(x: start + iconWidth, y: ((bounds.height - lineHeight) / 2).rounded(), width: textWidth, height: lineHeight)
   }
+}
+
+extension PopupWindow: RelayHost {
+  var isPrivate: Bool { tab.profile?.offTheRecord == true || owner?.isPrivate == true }
+  var profile: RayCoreProfile { tab.profile ?? owner?.profile ?? RayCoreEngine.shared!.defaultProfile }
+  /// Chrome's window never comes forward when the window it sits over is full screen (macOS would leave that Space).
+  var relayCoversSpace: Bool { (parent ?? owner?.window)?.styleMask.contains(.fullScreen) == true }
+  /// A pop-up has no notes: the opener's window shows them.
+  func showNote(_ note: Note) { owner?.showNote(note) }
+  func bringRelayHostBack() { if !closed { window.makeKeyAndOrderFront(nil) } }
 }

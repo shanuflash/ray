@@ -6124,7 +6124,7 @@ const checks = {
       let seq = 1;
       const replies = new Map();
       socket.onmessage = (m) => { const msg = JSON.parse(m.data); replies.get(msg.id)?.(msg); replies.delete(msg.id); };
-      const cdp = (method, params = {}) => new Promise((r) => { const id = seq++; replies.set(id, r); socket.send(JSON.stringify({ id, method, params })); });
+      const cdp = (method, params = {}, sessionId) => new Promise((r) => { const id = seq++; replies.set(id, r); socket.send(JSON.stringify({ id, method, params, sessionId })); });
       const rayCookies = async () => (await cdp("Storage.getCookies")).result.cookies;
       // Signed out of JumpCloud in Ray again, so the next login page relays rather than moving on by itself.
       const signOut = () => cdp("Storage.clearCookies");
@@ -6271,6 +6271,25 @@ const checks = {
         assert(shown.pageInCard, "the Little Ray lost its page");
         await ok("littleray close");
         await until("little ray gone", async () => !(await little()), 5000);
+        await until("relay idle", async () => (await relay()).state === "idle", 8000);
+      }
+
+      // The same login in a pop-up window (an app's sign-in opened by its page): it relays and goes on in the pop-up.
+      {
+        await goTo("/seed", true);
+        await until("opener page", async () => (await cdp("Target.getTargets")).result.targetInfos.some((t) => t.type === "page" && t.url.endsWith("/seed")));
+        const opener = (await cdp("Target.getTargets")).result.targetInfos.find((t) => t.type === "page" && t.url.endsWith("/seed"));
+        const attached = (await cdp("Target.attachToTarget", { targetId: opener.targetId, flatten: true })).result.sessionId;
+        const continued = (await relay()).continuations;
+        await signOut();
+        await cdp("Runtime.evaluate", { userGesture: true, expression:
+          `!!window.open("/login?context=sso&redirectTo=saml2%2Fpopup%3FsamlToken%3Dt7", "signin", "width=420,height=500")` }, attached);
+        await until("the pop-up went on to the app", () => requests.some((r) => r.host === "sso.jumpcloud.com" && r.path === "/saml2/popup?samlToken=t7"), 15000);
+        state = await relay();
+        assert(state.lastResult === "signedIn" && state.continuations === continued + 1, `pop-up relay ${JSON.stringify(state)}`);
+        assert((await now()).popupWindows.length === 1, "the pop-up window went");
+        await ok("popup close");
+        await until("pop-up gone", async () => (await now()).popupWindows.length === 0, 5000);
         await until("relay idle", async () => (await relay()).state === "idle", 8000);
       }
       // The page script reported each login page's first address (an app's sign-in the page's own script then drops), for

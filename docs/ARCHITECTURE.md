@@ -1151,7 +1151,9 @@ nearest console `/login` with one in the tab's history, `JumpCloudLogin.afterSte
 page before JumpCloud's, else it reloads. Ray comes back to the front only after a relay that brought Chrome
 forward.
 
-**Little Ray.** The relay runs for a host, `RelayHost` (a browser window, or a `LittleRay`), not a window controller. A
+**Little Ray and pop-ups.** The relay runs for a host, `RelayHost` (a browser window, a `LittleRay` or a `PopupWindow`), not a window controller. A
+pop-up (an app's sign-in window) forwards the same two events; its notes show in its opener's window, and Chrome never
+comes forward over it when that window is full screen. A
 Little Ray's tab lives in its own hidden engine window, so `LittleRay` forwards `tabDidCommitDocument` and the page script's
 `jumpCloudFlow` to the relay. It has no Notes: its notes land in `relayNote` (state log `littleRays`) and show nowhere
 until the owner picks a place (docs/mocks/little-ray-relay.html). It counts as covering the Space (`relayCoversSpace`), so
